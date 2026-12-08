@@ -172,3 +172,29 @@ create trigger on_auth_user_created
 alter table public.clients add column if not exists ga4_service_account jsonb;
 alter table public.clients add column if not exists meta_access_token text;
 alter table public.metrics_daily add column if not exists spend numeric(12, 2) not null default 0;
+
+-- ============ User isolation hardening (safe to re-run) ============
+alter table public.metrics_daily add column if not exists agency_id uuid references public.profiles (id) on delete cascade;
+alter table public.metrics_breakdown add column if not exists agency_id uuid references public.profiles (id) on delete cascade;
+create index if not exists metrics_daily_agency_idx on public.metrics_daily (agency_id);
+
+-- Owners can write metrics for their own clients
+drop policy if exists "Owners write metrics_daily" on public.metrics_daily;
+create policy "Owners write metrics_daily"
+  on public.metrics_daily for all using (
+    exists (select 1 from public.clients c where c.id = client_id and c.agency_id = auth.uid())
+  ) with check (
+    exists (select 1 from public.clients c where c.id = client_id and c.agency_id = auth.uid())
+  );
+
+drop policy if exists "Owners write metrics_breakdown" on public.metrics_breakdown;
+create policy "Owners write metrics_breakdown"
+  on public.metrics_breakdown for all using (
+    exists (select 1 from public.clients c where c.id = client_id and c.agency_id = auth.uid())
+  ) with check (
+    exists (select 1 from public.clients c where c.id = client_id and c.agency_id = auth.uid())
+  );
+
+-- ============ Stripe billing columns (safe to re-run) ============
+alter table public.subscriptions add column if not exists stripe_customer_id text;
+alter table public.subscriptions add column if not exists stripe_subscription_id text;

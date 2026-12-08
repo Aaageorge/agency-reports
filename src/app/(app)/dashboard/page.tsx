@@ -12,7 +12,11 @@ export default async function DashboardPage() {
   if (!user) redirect("/login");
 
   const [{ data: clients }, { data: subscription }] = await Promise.all([
-    supabase.from("clients").select("*").order("created_at", { ascending: false }),
+    supabase
+      .from("clients")
+      .select("*")
+      .eq("agency_id", user.id)
+      .order("created_at", { ascending: false }),
     supabase.from("subscriptions").select("*").eq("agency_id", user.id).maybeSingle(),
   ]);
 

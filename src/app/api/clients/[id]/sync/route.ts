@@ -101,6 +101,7 @@ export async function POST(_request: Request, { params }: { params: { id: string
   const { error: dailyError } = await supabase.from("metrics_daily").upsert(
     Array.from(dailyRows.entries()).map(([date, m]) => ({
       client_id: client.id,
+      agency_id: client.agency_id,
       date,
       ...m,
     })),
@@ -113,7 +114,10 @@ export async function POST(_request: Request, { params }: { params: { id: string
   if (breakdownRows.length > 0) {
     const { error: breakdownError } = await supabase
       .from("metrics_breakdown")
-      .upsert(breakdownRows, { onConflict: "client_id,date,kind,name" });
+      .upsert(
+        breakdownRows.map((b) => ({ ...b, agency_id: client.agency_id })),
+        { onConflict: "client_id,date,kind,name" }
+      );
     if (breakdownError) {
       return NextResponse.json({ error: `DB write failed: ${breakdownError.message}` }, { status: 500 });
     }

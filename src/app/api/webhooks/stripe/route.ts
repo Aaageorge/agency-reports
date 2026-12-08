@@ -1,0 +1,110 @@
+import { NextResponse } from "next/server";
+import Stripe from "stripe";
+import { createClient } from "@supabase/supabase-js";
+
+const PRICE_PLAN: Record<string, string> = {
+  [process.env.NEXT_PUBLIC_STRIPE_PRICE_STARTER ?? ""]: "starter",
+  [process.env.NEXT_PUBLIC_STRIPE_PRICE_PRO ?? ""]: "pro",
+  [process.env.NEXT_PUBLIC_STRIPE_PRICE_AGENCY ?? ""]: "agency",
+};
+
+export async function POST(request: Request) {
+  const secretKey = process.env.STRIPE_SECRET_KEY;
+  const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+  if (!secretKey || !webhookSecret || !serviceKey) {
+    return NextResponse.json({ error: "Billing webhook not configured" }, { status: 503 });
+  }
+
+  const rawBody = await request.text();
+  const signature = request.headers.get("stripe-signature");
+  if (!signature) {
+    return NextResponse.json({ error: "Missing signature" }, { status: 400 });
+  }
+
+  const stripe = new Stripe(secretKey);
+  let event: Stripe.Event;
+  try {
+    event = stripe.webhooks.constructEvent(rawBody, signature, webhookSecret);
+  } catch {
+    return NextResponse.json({ error: "Invalid signature" }, { status: 400 });
+  }
+
+  const supabase = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, serviceKey, {
+    auth: { persistSession: false },
+  });
+
+  async function upsertSubscription(agencyId: string, fields: Record<string, unknown>) {
+    await supabase.from("subscriptions").upsert(
+      { agency_id: agencyId, updated_at: new Date().toISOString(), ...fields },
+      { onConflict: "agency_id" }
+    );
+  }
+
+  switch (event.type) {
+    case "checkout.session.completed": {
+      const session = event.data.object as Stripe.Checkout.Session;
+      const agencyId = session.client_reference_id ?? session.metadata?.agency_id;
+      const subId = typeof session.subscription === "string" ? session.subscription : session.subscription?.id;
+      const customerId = typeof session.customer === "string" ? session.customer : session.customer?.id;
+      if (!agencyId || !subId) break;
+
+      const sub = await stripe.subscriptions.retrieve(subId);
+      const priceId = sub.items.data[0]?.price?.id ?? "";
+      await upsertSubscription(agencyId, {
+        plan: PRICE_PLAN[priceId] ?? session.metadata?.plan ?? "starter",
+        status: sub.status === "trialing" ? "trialing" : "active",
+        stripe_customer_id: customerId ?? null,
+        stripe_subscription_id: subId,
+        current_period_end: new Date(
+          (sub.items.data[0]?.current_period_end ?? 0) * 1000
+        ).toISOString(),
+      });
+      break;
+    }
+
+    case "customer.subscription.updated":
+    case "customer.subscription.created": {
+      const sub = event.data.object as Stripe.Subscription;
+      const agencyId = sub.metadata?.agency_id;
+      if (!agencyId) break;
+      const priceId = sub.items.data[0]?.price?.id ?? "";
+      await upsertSubscription(agencyId, {
+        plan: PRICE_PLAN[priceId] ?? sub.metadata?.plan ?? undefined,
+        status: sub.status === "active" || sub.status === "trialing" ? sub.status : "past_due",
+        stripe_customer_id: typeof sub.customer === "string" ? sub.customer : sub.customer.id,
+        stripe_subscription_id: sub.id,
+        current_period_end: new Date(
+          (sub.items.data[0]?.current_period_end ?? 0) * 1000
+        ).toISOString(),
+      });
+      break;
+    }
+
+    case "customer.subscription.deleted": {
+      const sub = event.data.object as Stripe.Subscription;
+      const agencyId = sub.metadata?.agency_id;
+      if (!agencyId) break;
+      await upsertSubscription(agencyId, { status: "cancelled" });
+      break;
+    }
+
+    case "invoice.payment_failed": {
+      const invoice = event.data.object as Stripe.Invoice;
+      const subRef = invoice.parent?.subscription_details?.subscription;
+      const subId = typeof subRef === "string" ? subRef : subRef?.id;
+      if (!subId) break;
+      const sub = await stripe.subscriptions.retrieve(subId);
+      const agencyId = sub.metadata?.agency_id;
+      if (!agencyId) break;
+      await upsertSubscription(agencyId, { status: "past_due" });
+      break;
+    }
+
+    default:
+      break;
+  }
+
+  return NextResponse.json({ received: true });
+}

@@ -1,11 +1,12 @@
 import { NextResponse } from "next/server";
+import Stripe from "stripe";
 import { createClient } from "@/lib/supabase/server";
 import { PLANS } from "@/lib/plans";
 
-const VARIANT_ENV: Record<string, string | undefined> = {
-  starter: process.env.LEMON_SQUEEZY_VARIANT_STARTER,
-  pro: process.env.LEMON_SQUEEZY_VARIANT_PRO,
-  agency: process.env.LEMON_SQUEEZY_VARIANT_AGENCY,
+const PRICE_ENV: Record<string, string | undefined> = {
+  starter: process.env.NEXT_PUBLIC_STRIPE_PRICE_STARTER,
+  pro: process.env.NEXT_PUBLIC_STRIPE_PRICE_PRO,
+  agency: process.env.NEXT_PUBLIC_STRIPE_PRICE_AGENCY,
 };
 
 export async function POST(request: Request) {
@@ -22,54 +23,43 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid plan" }, { status: 400 });
   }
 
-  const variantId = VARIANT_ENV[plan];
-  const storeId = process.env.LEMON_SQUEEZY_STORE_ID;
-  const apiKey = process.env.LEMON_SQUEEZY_API_KEY;
+  const priceId = PRICE_ENV[plan];
+  const secretKey = process.env.STRIPE_SECRET_KEY;
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
 
-  if (!variantId || !storeId || !apiKey) {
+  if (!priceId || !secretKey) {
     return NextResponse.json(
-      { error: "Billing is not configured. Set Lemon Squeezy environment variables." },
+      { error: "Billing is not configured. Set Stripe environment variables." },
       { status: 503 }
     );
   }
 
+  const stripe = new Stripe(secretKey);
   const { data: profile } = await supabase
     .from("profiles")
     .select("agency_name")
     .eq("id", user.id)
     .maybeSingle();
 
-  const res = await fetch("https://api.lemonsqueezy.com/v1/checkouts", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      "Content-Type": "application/vnd.api+json",
-      Accept: "application/vnd.api+json",
-    },
-    body: JSON.stringify({
-      data: {
-        type: "checkouts",
-        attributes: {
-          checkout_data: {
-            email: user.email,
-            custom: { agency_id: user.id, agency_name: profile?.agency_name ?? "" },
-          },
-        },
-        relationships: {
-          store: { data: { type: "stores", id: storeId } },
-          variant: { data: { type: "variants", id: variantId } },
-        },
+  try {
+    const session = await stripe.checkout.sessions.create({
+      mode: "subscription",
+      line_items: [{ price: priceId, quantity: 1 }],
+      client_reference_id: user.id,
+      customer_email: user.email ?? undefined,
+      metadata: { agency_id: user.id, agency_name: profile?.agency_name ?? "", plan },
+      subscription_data: {
+        metadata: { agency_id: user.id, plan },
       },
-    }),
-  });
+      success_url: `${appUrl}/billing?checkout=success`,
+      cancel_url: `${appUrl}/billing?checkout=cancelled`,
+    });
 
-  const data = await res.json();
-  if (!res.ok) {
+    return NextResponse.json({ url: session.url });
+  } catch (e) {
     return NextResponse.json(
-      { error: data?.errors?.[0]?.detail ?? "Failed to create checkout" },
+      { error: e instanceof Error ? e.message : "Failed to create checkout session" },
       { status: 502 }
     );
   }
-
-  return NextResponse.json({ url: data.data.attributes.url });
 }

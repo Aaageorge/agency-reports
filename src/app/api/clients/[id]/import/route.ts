@@ -36,7 +36,7 @@ export async function POST(request: Request, { params }: { params: { id: string 
 
   const { data: client } = await supabase
     .from("clients")
-    .select("id")
+    .select("id, agency_id")
     .eq("id", params.id)
     .eq("agency_id", user.id)
     .maybeSingle();
@@ -126,7 +126,12 @@ export async function POST(request: Request, { params }: { params: { id: string 
   }
 
   const { error: dErr } = await supabase.from("metrics_daily").upsert(
-    Array.from(daily.entries()).map(([date, m]) => ({ client_id: client.id, date, ...m })),
+    Array.from(daily.entries()).map(([date, m]) => ({
+      client_id: client.id,
+      agency_id: client.agency_id,
+      date,
+      ...m,
+    })),
     { onConflict: "client_id,date" }
   );
   if (dErr) return NextResponse.json({ error: dErr.message }, { status: 500 });
@@ -134,7 +139,10 @@ export async function POST(request: Request, { params }: { params: { id: string 
   if (breakdown.length > 0) {
     const { error: bErr } = await supabase
       .from("metrics_breakdown")
-      .upsert(breakdown, { onConflict: "client_id,date,kind,name" });
+      .upsert(
+        breakdown.map((b) => ({ ...b, agency_id: client.agency_id })),
+        { onConflict: "client_id,date,kind,name" }
+      );
     if (bErr) return NextResponse.json({ error: bErr.message }, { status: 500 });
   }
 
