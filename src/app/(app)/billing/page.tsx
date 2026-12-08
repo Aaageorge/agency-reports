@@ -1,7 +1,29 @@
 import { redirect } from "next/navigation";
+import Stripe from "stripe";
 import { createClient } from "@/lib/supabase/server";
 import { getPlan } from "@/lib/plans";
 import { BillingPlans } from "@/components/billing-plans";
+import { ManageSubscriptionButton } from "@/components/billing-actions";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+
+interface InvoiceRow {
+  id: string;
+  number: string | null;
+  date: string;
+  amount: number;
+  currency: string;
+  status: string | null;
+  hosted_url: string | null;
+}
 
 export default async function BillingPage({
   searchParams,
@@ -21,6 +43,31 @@ export default async function BillingPage({
     .maybeSingle();
 
   const plan = getPlan(subscription?.plan);
+  const hasActiveSub = subscription && ["active", "trialing", "past_due"].includes(subscription.status);
+
+  // Fetch invoice history directly from Stripe (server-side)
+  let invoices: InvoiceRow[] = [];
+  const secretKey = process.env.STRIPE_SECRET_KEY;
+  if (hasActiveSub && subscription.stripe_customer_id && secretKey) {
+    try {
+      const stripe = new Stripe(secretKey);
+      const list = await stripe.invoices.list({
+        customer: subscription.stripe_customer_id,
+        limit: 12,
+      });
+      invoices = list.data.map((inv) => ({
+        id: inv.id ?? "",
+        number: inv.number,
+        date: new Date(inv.created * 1000).toISOString(),
+        amount: inv.amount_paid / 100,
+        currency: inv.currency.toUpperCase(),
+        status: inv.status,
+        hosted_url: inv.hosted_invoice_url ?? null,
+      }));
+    } catch {
+      // invoices are best-effort
+    }
+  }
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
@@ -40,24 +87,109 @@ export default async function BillingPage({
         </div>
       )}
 
-      {subscription && subscription.status !== "none" && (
-        <div className="rounded-xl border bg-card p-4">
-          <div className="flex flex-wrap items-center justify-between gap-4">
+      {/* Current plan */}
+      <Card>
+        <CardHeader>
+          <div className="flex items-start justify-between">
             <div>
-              <p className="font-medium">
-                Current plan: <span className="text-primary">{plan?.name ?? subscription.plan}</span>
-              </p>
-              <p className="text-sm text-muted-foreground">
-                Status: <span className="capitalize">{subscription.status}</span>
-                {subscription.current_period_end &&
-                  ` · Renews ${new Date(subscription.current_period_end).toLocaleDateString()}`}
-              </p>
+              <CardTitle>Current plan</CardTitle>
+              <CardDescription>
+                {hasActiveSub
+                  ? `You are on the ${plan?.name ?? subscription?.plan} plan`
+                  : "You don't have an active subscription yet"}
+              </CardDescription>
             </div>
+            {hasActiveSub && (
+              <Badge variant={subscription.status === "active" ? "success" : "secondary"} className="capitalize">
+                {subscription.status}
+              </Badge>
+            )}
           </div>
-        </div>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          {hasActiveSub && plan && (
+            <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+              <div className="rounded-lg border p-3">
+                <p className="text-2xl font-bold">${plan.price}</p>
+                <p className="text-xs text-muted-foreground">per month</p>
+              </div>
+              <div className="rounded-lg border p-3">
+                <p className="text-2xl font-bold">{plan.clientsLimit === 999 ? "∞" : plan.clientsLimit}</p>
+                <p className="text-xs text-muted-foreground">clients</p>
+              </div>
+              <div className="rounded-lg border p-3">
+                <p className="text-2xl font-bold capitalize">{subscription.status}</p>
+                <p className="text-xs text-muted-foreground">status</p>
+              </div>
+              <div className="rounded-lg border p-3">
+                <p className="text-2xl font-bold">
+                  {subscription.current_period_end
+                    ? new Date(subscription.current_period_end).toLocaleDateString()
+                    : "—"}
+                </p>
+                <p className="text-xs text-muted-foreground">renews on</p>
+              </div>
+            </div>
+          )}
+          {hasActiveSub && <ManageSubscriptionButton />}
+        </CardContent>
+      </Card>
+
+      {/* Invoice history */}
+      {invoices.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Billing history</CardTitle>
+            <CardDescription>Recent invoices from Stripe.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Invoice</TableHead>
+                  <TableHead>Date</TableHead>
+                  <TableHead>Amount</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead className="text-right">Receipt</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {invoices.map((inv) => (
+                  <TableRow key={inv.id}>
+                    <TableCell className="font-mono text-xs">{inv.number ?? inv.id.slice(-8)}</TableCell>
+                    <TableCell>{new Date(inv.date).toLocaleDateString()}</TableCell>
+                    <TableCell>
+                      {inv.amount.toFixed(2)} {inv.currency}
+                    </TableCell>
+                    <TableCell className="capitalize">{inv.status}</TableCell>
+                    <TableCell className="text-right">
+                      {inv.hosted_url && (
+                        <a
+                          href={inv.hosted_url}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="text-sm text-primary hover:underline"
+                        >
+                          View
+                        </a>
+                      )}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </CardContent>
+        </Card>
       )}
 
-      <BillingPlans currentPlan={subscription?.plan ?? null} />
+      {/* Available plans */}
+      <div>
+        <h2 className="mb-4 text-xl font-bold">Available plans</h2>
+        <BillingPlans currentPlan={hasActiveSub ? (subscription?.plan ?? null) : null} />
+        <p className="mt-2 text-xs text-muted-foreground">
+          All plans include a 14-day free trial. Cancel anytime from the billing portal.
+        </p>
+      </div>
     </div>
   );
 }
