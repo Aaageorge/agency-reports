@@ -1,4 +1,4 @@
-export type PlanId = "starter" | "pro" | "agency";
+export type PlanId = "free" | "starter" | "pro" | "agency";
 export type SubscriptionStatus = "active" | "past_due" | "cancelled" | "trialing" | "none";
 
 export interface Plan {
@@ -13,13 +13,27 @@ export interface Plan {
 
 export const PLANS: Plan[] = [
   {
+    id: "free",
+    name: "Free",
+    price: 0,
+    description: "Try AgencyReports with your first client",
+    clientsLimit: 1,
+    features: [
+      "1 client report",
+      "Basic analytics",
+      "Custom logo & colors",
+      "Public report link",
+      "Community support",
+    ],
+  },
+  {
     id: "starter",
     name: "Starter",
     price: 29,
     description: "Perfect for freelancers and small agencies",
-    clientsLimit: 5,
+    clientsLimit: 3,
     features: [
-      "Up to 5 client reports",
+      "Up to 3 client reports",
       "Google Analytics integration",
       "Custom logo & colors",
       "Public report links",
@@ -29,22 +43,21 @@ export const PLANS: Plan[] = [
   {
     id: "pro",
     name: "Pro",
-    price: 49,
+    price: 79,
     description: "For growing agencies that need more power",
-    clientsLimit: 20,
+    clientsLimit: 10,
     highlighted: true,
     features: [
-      "Up to 20 client reports",
+      "Up to 10 client reports",
       "Google Analytics + Meta Ads",
-      "Custom domain reports",
-      "Scheduled PDF exports",
+      "CSV / Excel import",
       "Priority support",
     ],
   },
   {
     id: "agency",
     name: "Agency",
-    price: 99,
+    price: 199,
     description: "Unlimited scale for large agencies",
     clientsLimit: 999,
     features: [
@@ -56,6 +69,8 @@ export const PLANS: Plan[] = [
     ],
   },
 ];
+
+export const PAID_PLANS = PLANS.filter((p) => p.id !== "free");
 
 export function getPlan(id: string | null | undefined): Plan | undefined {
   return PLANS.find((p) => p.id === id);

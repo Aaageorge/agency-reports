@@ -131,7 +131,7 @@ export default async function BillingPage({
               </div>
             </div>
           )}
-          {hasActiveSub && <ManageSubscriptionButton />}
+          {hasActiveSub && subscription.stripe_customer_id && <ManageSubscriptionButton />}
         </CardContent>
       </Card>
 

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
 import { Check } from "lucide-react";
-import { PLANS } from "@/lib/plans";
+import { PAID_PLANS } from "@/lib/plans";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
@@ -34,7 +34,7 @@ export function BillingPlans({ currentPlan }: { currentPlan: string | null }) {
     <div>
       {error && <p className="mb-4 text-sm text-destructive">{error}</p>}
       <div className="grid gap-6 md:grid-cols-3">
-        {PLANS.map((plan, i) => {
+        {PAID_PLANS.map((plan, i) => {
           const isCurrent = currentPlan === plan.id;
           return (
             <motion.div

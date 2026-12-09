@@ -3,6 +3,8 @@ import Stripe from "stripe";
 import { createClient } from "@/lib/supabase/server";
 import { PLANS } from "@/lib/plans";
 
+const FREE_PLAN = "free";
+
 const PRICE_ENV: Record<string, string | undefined> = {
   starter: process.env.NEXT_PUBLIC_STRIPE_PRICE_STARTER,
   pro: process.env.NEXT_PUBLIC_STRIPE_PRICE_PRO,
@@ -19,6 +21,9 @@ export async function POST(request: Request) {
   }
 
   const { plan } = await request.json();
+  if (plan === FREE_PLAN) {
+    return NextResponse.json({ error: "The Free plan does not require checkout" }, { status: 400 });
+  }
   if (!PLANS.some((p) => p.id === plan)) {
     return NextResponse.json({ error: "Invalid plan" }, { status: 400 });
   }
