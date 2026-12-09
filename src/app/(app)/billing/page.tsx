@@ -101,7 +101,7 @@ export default async function BillingPage({
             </div>
             {hasActiveSub && (
               <Badge variant={subscription.status === "active" ? "success" : "secondary"} className="capitalize">
-                {subscription.status}
+                {subscription.plan === "free" ? "Free" : subscription.status}
               </Badge>
             )}
           </div>

@@ -39,6 +39,9 @@ export default function LandingPage() {
           <nav className="flex items-center gap-2">
             <ThemeToggle />
             <Button variant="ghost" asChild>
+              <Link href="/pricing">Pricing</Link>
+            </Button>
+            <Button variant="ghost" asChild>
               <Link href="/login">Sign in</Link>
             </Button>
             <Button asChild>
