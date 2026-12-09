@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { NotificationsList } from "@/components/notifications-list";
 import { AlertsPanel } from "@/components/alerts-panel";
 import type { Plan } from "@/lib/plan-access";
 
@@ -17,11 +18,12 @@ export default async function NotificationsPage() {
     .maybeSingle();
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
+    <div className="mx-auto max-w-3xl space-y-8">
       <div>
         <h1 className="text-2xl font-bold">Notifications</h1>
-        <p className="text-muted-foreground">Alerts and updates for your client reports.</p>
+        <p className="text-muted-foreground">Updates, alerts, and account activity.</p>
       </div>
+      <NotificationsList />
       <AlertsPanel userPlan={(subscription?.plan ?? "free") as Plan} />
     </div>
   );
