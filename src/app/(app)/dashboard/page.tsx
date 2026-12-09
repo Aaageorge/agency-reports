@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getPlan } from "@/lib/plans";
 import { ClientsDashboard } from "@/components/clients-dashboard";
+import { AIInsightsPanel } from "@/components/ai-insights-panel";
 import type { Client } from "@/lib/types";
 
 export default async function DashboardPage() {
@@ -34,6 +35,7 @@ export default async function DashboardPage() {
         </p>
       </div>
       <ClientsDashboard clients={(clients ?? []) as Client[]} canAdd={!atLimit} />
+      <AIInsightsPanel userPlan={subscription?.plan ?? "free"} />
     </div>
   );
 }
