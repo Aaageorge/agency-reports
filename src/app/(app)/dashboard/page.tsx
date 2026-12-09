@@ -4,6 +4,7 @@ import { getPlan } from "@/lib/plans";
 import { ClientsDashboard } from "@/components/clients-dashboard";
 import { AIInsightsPanel } from "@/components/ai-insights-panel";
 import { AlertsPanel } from "@/components/alerts-panel";
+import { TemplateLibrary } from "@/components/template-library";
 import type { Client } from "@/lib/types";
 
 export default async function DashboardPage() {
@@ -38,6 +39,7 @@ export default async function DashboardPage() {
       <ClientsDashboard clients={(clients ?? []) as Client[]} canAdd={!atLimit} />
       <AIInsightsPanel userPlan={subscription?.plan ?? "free"} />
       <AlertsPanel userPlan={subscription?.plan ?? "free"} />
+      <TemplateLibrary userPlan={subscription?.plan ?? "free"} />
     </div>
   );
 }
