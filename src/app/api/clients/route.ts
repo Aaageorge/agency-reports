@@ -31,17 +31,19 @@ export async function POST(request: Request) {
     .select("plan")
     .eq("agency_id", user.id)
     .maybeSingle();
-  const { PLANS } = await import("@/lib/plans");
-  const plan = PLANS.find((p) => p.id === subscription?.plan) ?? PLANS[0];
+  const { getPlan } = await import("@/lib/plans");
+  const { getClientLimit } = await import("@/lib/plan-access");
+  const plan = getPlan(subscription?.plan) ?? getPlan("free")!;
+  const clientLimit = getClientLimit(subscription?.plan);
 
   const { count } = await supabase
     .from("clients")
     .select("id", { count: "exact", head: true })
     .eq("agency_id", user.id);
 
-  if ((count ?? 0) >= plan.clientsLimit) {
+  if ((count ?? 0) >= clientLimit) {
     return NextResponse.json(
-      { error: `Your ${plan.name} plan allows up to ${plan.clientsLimit} clients. Upgrade to add more.` },
+      { error: `Your ${plan.name} plan allows up to ${clientLimit === Infinity ? "unlimited" : clientLimit} clients. Upgrade to add more.` },
       { status: 403 }
     );
   }
