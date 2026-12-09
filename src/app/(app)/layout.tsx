@@ -20,5 +20,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   const userPlan = (subscription?.plan ?? "free") as Plan;
 
-  return <AppShell userPlan={userPlan}>{children}</AppShell>;
+  return (
+    <AppShell userPlan={userPlan} userEmail={user.email ?? ""}>
+      {children}
+    </AppShell>
+  );
 }
