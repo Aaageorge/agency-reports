@@ -136,7 +136,7 @@ export default function PricingPage() {
                   <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-primary/10 font-bold text-primary">
                     {t.initials}
                   </div>
-                  <p className="mb-4 text-sm italic text-muted-foreground">"{t.quote}"</p>
+                  <p className="mb-4 text-sm italic text-muted-foreground">&ldquo;{t.quote}&rdquo;</p>
                   <p className="text-sm font-medium">{t.name}</p>
                   <p className="text-xs text-muted-foreground">{t.company}</p>
                 </CardContent>
