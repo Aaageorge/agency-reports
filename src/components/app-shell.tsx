@@ -121,7 +121,7 @@ export function AppShell({
     <div className="flex min-h-screen">
       <aside
         className={cn(
-          "hidden flex-col border-r bg-card transition-all duration-300 md:flex",
+          "sticky top-0 hidden h-screen flex-col border-r bg-card transition-all duration-300 md:flex",
           collapsed ? "w-20" : "w-60"
         )}
       >
