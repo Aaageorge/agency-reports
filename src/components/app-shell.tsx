@@ -66,12 +66,14 @@ function NavSection({
   pathname,
   userPlan,
   collapsed,
+  children,
 }: {
   title: string;
   items: NavItem[];
   pathname: string;
   userPlan: Plan;
   collapsed: boolean;
+  children?: React.ReactNode;
 }) {
   return (
     <div className="space-y-1">
@@ -89,6 +91,7 @@ function NavSection({
           collapsed={collapsed}
         />
       ))}
+      {children}
     </div>
   );
 }
@@ -167,19 +170,28 @@ export function AppShell({
 
         <nav className="flex-1 space-y-4 overflow-y-auto p-4">
           <NavSection title="Main" items={mainNavigation} pathname={pathname} userPlan={userPlan} collapsed={collapsed} />
-          <NavSection title="Account" items={accountNavigation} pathname={pathname} userPlan={userPlan} collapsed={collapsed} />
+          <NavSection title="Account" items={accountNavigation} pathname={pathname} userPlan={userPlan} collapsed={collapsed}>
+            <Button
+              variant="ghost"
+              className={cn(
+                "w-full justify-start text-muted-foreground hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/40",
+                collapsed && "justify-center px-2"
+              )}
+              onClick={handleSignOut}
+              title={collapsed ? "Sign out" : undefined}
+            >
+              <SignOutIcon className="h-4 w-4" />
+              {!collapsed && footerNavigation[0].name}
+            </Button>
+          </NavSection>
           <NavSection title="Help" items={helpNavigation} pathname={pathname} userPlan={userPlan} collapsed={collapsed} />
         </nav>
-        <div className="border-t p-4">
-          <Button
-            variant="ghost"
-            className={cn("w-full justify-start", collapsed && "justify-center px-2")}
-            onClick={handleSignOut}
-            title={collapsed ? "Sign out" : undefined}
-          >
-            <SignOutIcon className="h-4 w-4" />
-            {!collapsed && footerNavigation[0].name}
-          </Button>
+        <div className="border-t p-3">
+          {!collapsed && (
+            <p className="text-center text-xs text-muted-foreground">
+              © {new Date().getFullYear()} AgencyReports
+            </p>
+          )}
         </div>
       </aside>
 
