@@ -96,6 +96,14 @@ export async function generateReportPDF(data: PublicReportData): Promise<void> {
     doc.text(`${index + 1}. ${section.title}`, margin, sectionY);
     sectionY += 8;
 
+    if (section.summary) {
+      doc.setFontSize(9);
+      doc.setTextColor(110, 110, 110);
+      const sumLines = doc.splitTextToSize(section.summary, pageWidth - 2 * margin);
+      doc.text(sumLines, margin, sectionY);
+      sectionY += sumLines.length * 4 + 3;
+    }
+
     doc.setFontSize(10);
     doc.setTextColor(60, 60, 60);
     const contentLines = doc.splitTextToSize(
@@ -129,6 +137,36 @@ export async function generateReportPDF(data: PublicReportData): Promise<void> {
       doc.setTextColor(60, 60, 60);
       section.insights.forEach((insight) => {
         const lines = doc.splitTextToSize(`• ${insight}`, pageWidth - 2 * margin - 5);
+        doc.text(lines, margin + 5, sectionY);
+        sectionY += lines.length * 4.5;
+      });
+      sectionY += 4;
+    }
+
+    if (section.keyFindings?.length) {
+      doc.setFontSize(10);
+      doc.setTextColor(pr, pg, pb);
+      doc.text("Key Findings:", margin, sectionY);
+      sectionY += 6;
+      doc.setFontSize(9);
+      doc.setTextColor(60, 60, 60);
+      section.keyFindings.forEach((finding) => {
+        const lines = doc.splitTextToSize(`• ${finding}`, pageWidth - 2 * margin - 5);
+        doc.text(lines, margin + 5, sectionY);
+        sectionY += lines.length * 4.5;
+      });
+      sectionY += 4;
+    }
+
+    if (section.recommendations?.length) {
+      doc.setFontSize(10);
+      doc.setTextColor(pr, pg, pb);
+      doc.text("Recommendations:", margin, sectionY);
+      sectionY += 6;
+      doc.setFontSize(9);
+      doc.setTextColor(60, 60, 60);
+      section.recommendations.forEach((rec) => {
+        const lines = doc.splitTextToSize(`• ${rec}`, pageWidth - 2 * margin - 5);
         doc.text(lines, margin + 5, sectionY);
         sectionY += lines.length * 4.5;
       });

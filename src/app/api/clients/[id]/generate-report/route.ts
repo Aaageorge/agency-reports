@@ -11,6 +11,17 @@ interface TemplateSection {
   metrics?: string[];
   charts?: string[];
   insights?: string[];
+  summary?: string;
+  keyFindings?: string[];
+  recommendations?: string[];
+}
+
+interface GeneratedSection {
+  title: string;
+  content: string;
+  summary?: string;
+  keyFindings?: string[];
+  recommendations?: string[];
 }
 
 export async function POST(request: Request, { params }: { params: { id: string } }) {
@@ -146,36 +157,53 @@ TEMPLATE: ${template?.name ?? "Custom"} (${template?.category ?? "custom"})
 SECTIONS TO WRITE:
 ${JSON.stringify(sectionSpecs, null, 2)}
 
-Respond with ONLY a JSON object: {"sections": [{"title": "<exact section title>", "content": "<paragraphs>"}]} covering every section listed.`;
+Respond with ONLY a JSON object: {"sections": [{"title": "<exact section title>", "content": "<2-4 paragraphs>", "summary": "<one-sentence summary, max 20 words>", "keyFindings": ["<finding with specific numbers>"], "recommendations": ["<actionable recommendation>"]}]} covering every section listed.
+Rules: be specific with the numbers provided, write professionally, make recommendations actionable, do not invent metrics.`;
 
-  let generated: { title: string; content: string }[] = [];
+  let generated: GeneratedSection[] = [];
+  let usedFallback = false;
   const apiKey = process.env.GROQ_API_KEY;
 
   if (!apiKey) {
-    return NextResponse.json(
-      { error: "AI generation is not configured (missing GROQ_API_KEY)" },
-      { status: 503 }
-    );
+    usedFallback = true;
+  } else {
+    try {
+      const groq = new Groq({ apiKey });
+      const completion = await groq.chat.completions.create({
+        model: "llama-3.3-70b-versatile",
+        messages: [{ role: "user", content: prompt }],
+        response_format: { type: "json_object" },
+        temperature: 0.4,
+        max_tokens: 4096,
+      });
+
+      const raw = completion.choices[0]?.message?.content ?? "{}";
+      const parsed = JSON.parse(raw) as { sections?: GeneratedSection[] };
+      generated = Array.isArray(parsed.sections) ? parsed.sections : [];
+      if (generated.length === 0) usedFallback = true;
+    } catch {
+      usedFallback = true;
+    }
   }
 
-  try {
-    const groq = new Groq({ apiKey });
-    const completion = await groq.chat.completions.create({
-      model: "llama-3.3-70b-versatile",
-      messages: [{ role: "user", content: prompt }],
-      response_format: { type: "json_object" },
-      temperature: 0.4,
-      max_tokens: 4096,
-    });
-
-    const raw = completion.choices[0]?.message?.content ?? "{}";
-    const parsed = JSON.parse(raw) as { sections?: { title: string; content: string }[] };
-    generated = Array.isArray(parsed.sections) ? parsed.sections : [];
-  } catch (e) {
-    return NextResponse.json(
-      { error: `AI generation failed: ${e instanceof Error ? e.message : "unknown error"}` },
-      { status: 502 }
-    );
+  // Fallback: deterministic content from real metrics when AI is unavailable
+  if (usedFallback) {
+    const convRateStr = convRate.toFixed(2);
+    generated = targets.map(({ s }) => ({
+      title: s.title,
+      content: `Analysis for ${s.title}: the reporting period (${dateRange}) recorded ${totals.sessions.toLocaleString()} sessions from ${totals.users.toLocaleString()} unique users, ${totals.conversions.toLocaleString()} conversions (${convRateStr}% conversion rate), and $${totals.revenue.toLocaleString(undefined, { maximumFractionDigits: 0 })} in revenue${totals.spend > 0 ? ` against $${totals.spend.toLocaleString(undefined, { maximumFractionDigits: 0 })} ad spend` : ""}.${topSources.length ? ` Top traffic sources: ${topSources.join(", ")}.` : ""} This section covers: ${(s.metrics ?? []).join(", ") || "key performance indicators"}.`,
+      summary: `${s.title}: ${totals.sessions.toLocaleString()} sessions, ${convRateStr}% conversion rate`,
+      keyFindings: [
+        `${totals.sessions.toLocaleString()} total sessions`,
+        `${totals.conversions.toLocaleString()} conversions (${convRateStr}% rate)`,
+        `$${totals.revenue.toLocaleString(undefined, { maximumFractionDigits: 0 })} revenue`,
+      ],
+      recommendations: [
+        "Review top-performing channels and reallocate budget toward them",
+        "Optimize the conversion funnel to improve conversion rate",
+        "A/B test landing pages and ad creatives for better results",
+      ],
+    }));
   }
 
   // Merge generated content back by title
@@ -186,14 +214,20 @@ Respond with ONLY a JSON object: {"sections": [{"title": "<exact section title>"
     );
     if (hit?.content?.trim()) {
       count++;
-      return { ...s, content: hit.content.trim() };
+      return {
+        ...s,
+        content: hit.content.trim(),
+        summary: hit.summary?.trim() || undefined,
+        keyFindings: hit.keyFindings?.length ? hit.keyFindings : undefined,
+        recommendations: hit.recommendations?.length ? hit.recommendations : undefined,
+      };
     }
     return s;
   });
 
   if (count === 0) {
     return NextResponse.json(
-      { error: "AI returned no usable content", raw: generated.length },
+      { error: "AI returned no usable content" },
       { status: 502 }
     );
   }
@@ -207,5 +241,10 @@ Respond with ONLY a JSON object: {"sections": [{"title": "<exact section title>"
     return NextResponse.json({ error: `Failed to save: ${updateError.message}` }, { status: 500 });
   }
 
-  return NextResponse.json({ generated: count, total: targets.length, sections: nextSections });
+  return NextResponse.json({
+    generated: count,
+    total: targets.length,
+    fallback: usedFallback,
+    sections: nextSections,
+  });
 }

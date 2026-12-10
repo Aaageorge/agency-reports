@@ -19,6 +19,9 @@ interface Section {
   metrics?: string[];
   charts?: string[];
   insights?: string[];
+  summary?: string;
+  keyFindings?: string[];
+  recommendations?: string[];
 }
 
 export default function ReportEditorPage() {
@@ -247,6 +250,31 @@ export default function ReportEditorPage() {
                       <li key={ins}>{ins}</li>
                     ))}
                   </ul>
+                )}
+                {section.summary && (
+                  <p className="pt-2 text-xs italic text-muted-foreground">
+                    AI summary: {section.summary}
+                  </p>
+                )}
+                {section.keyFindings && section.keyFindings.length > 0 && (
+                  <div className="pt-2">
+                    <p className="text-xs font-medium">Key findings:</p>
+                    <ul className="list-disc space-y-0.5 pl-5 text-xs text-muted-foreground">
+                      {section.keyFindings.map((f) => (
+                        <li key={f}>{f}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                {section.recommendations && section.recommendations.length > 0 && (
+                  <div className="pt-2">
+                    <p className="text-xs font-medium">Recommendations:</p>
+                    <ul className="list-disc space-y-0.5 pl-5 text-xs text-muted-foreground">
+                      {section.recommendations.map((r) => (
+                        <li key={r}>{r}</li>
+                      ))}
+                    </ul>
+                  </div>
                 )}
               </CardHeader>
               <CardContent>

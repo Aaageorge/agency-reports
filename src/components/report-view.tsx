@@ -277,6 +277,9 @@ export function ReportView({ initialData }: { initialData: PublicReportData }) {
               <Card key={i}>
                 <CardHeader>
                   <CardTitle>{section.title}</CardTitle>
+                  {section.summary && (
+                    <p className="text-sm italic text-muted-foreground">{section.summary}</p>
+                  )}
                 </CardHeader>
                 <CardContent>
                   <p className="whitespace-pre-wrap text-sm leading-6 text-muted-foreground">

@@ -155,6 +155,9 @@ export async function getPublicReportData(
             metrics?: string[];
             charts?: string[];
             insights?: string[];
+            summary?: string;
+            keyFindings?: string[];
+            recommendations?: string[];
           }[])
             .slice()
             .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
@@ -165,6 +168,9 @@ export async function getPublicReportData(
               metrics: s.metrics,
               charts: s.charts,
               insights: s.insights,
+              summary: s.summary,
+              keyFindings: s.keyFindings,
+              recommendations: s.recommendations,
             }))
             .filter((s) => s.content.trim().length > 0),
         }

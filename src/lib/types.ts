@@ -21,6 +21,9 @@ export interface Client {
         metrics?: string[];
         charts?: string[];
         insights?: string[];
+        summary?: string;
+        keyFindings?: string[];
+        recommendations?: string[];
       }[]
     | null;
   created_at: string;
@@ -73,5 +76,8 @@ export interface PublicReportData {
     metrics?: string[];
     charts?: string[];
     insights?: string[];
+    summary?: string;
+    keyFindings?: string[];
+    recommendations?: string[];
   }[];
 }
