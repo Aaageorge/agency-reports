@@ -64,6 +64,11 @@ export default async function ReportsPage() {
                   /client/{client.slug}
                 </p>
                 <div className="flex gap-2">
+                  {client.template_id && (
+                    <Button asChild size="sm">
+                      <Link href={`/clients/${client.id}/report`}>Edit report</Link>
+                    </Button>
+                  )}
                   <Button asChild size="sm" variant="outline">
                     <Link href={`/clients/${client.id}`}>Setup</Link>
                   </Button>

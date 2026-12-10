@@ -18,7 +18,7 @@ export async function getPublicReportData(
 ): Promise<PublicReportData | null> {
   const { data: client } = await supabase
     .from("clients")
-    .select("id, name, slug, logo_url, primary_color, secondary_color, is_published")
+    .select("id, name, slug, logo_url, primary_color, secondary_color, is_published, template_sections")
     .eq("slug", slug)
     .maybeSingle();
 
@@ -143,5 +143,15 @@ export async function getPublicReportData(
     lastUpdated: new Date().toISOString(),
     // expose range so the UI can label it correctly
     ...(firstDate && lastDate ? { dateRange: { from: firstDate, to: lastDate } } : {}),
+    // custom template sections with authored content
+    ...(Array.isArray(client.template_sections) && client.template_sections.length > 0
+      ? {
+          sections: (client.template_sections as { title: string; content?: string; order?: number }[])
+            .slice()
+            .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
+            .map((s) => ({ title: s.title, content: s.content ?? "" }))
+            .filter((s) => s.content.trim().length > 0),
+        }
+      : {}),
   } as PublicReportData & { dateRange?: { from: string; to: string } };
 }

@@ -12,7 +12,7 @@ export interface Client {
   meta_access_token: string | null;
   is_published: boolean;
   template_id: string | null;
-  template_sections: { title: string; order: number }[] | null;
+  template_sections: { title: string; order: number; content?: string }[] | null;
   created_at: string;
 }
 
@@ -55,4 +55,5 @@ export interface PublicReportData {
   topPages: { name: string; views: number }[];
   lastUpdated: string;
   dateRange?: { from: string; to: string };
+  sections?: { title: string; content: string }[];
 }

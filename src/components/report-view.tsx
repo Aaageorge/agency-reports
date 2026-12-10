@@ -238,6 +238,28 @@ export function ReportView({ initialData }: { initialData: PublicReportData }) {
           </motion.div>
         </div>
 
+        {data.sections && data.sections.length > 0 && (
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.2 }}
+            className="space-y-6"
+          >
+            {data.sections.map((section, i) => (
+              <Card key={i}>
+                <CardHeader>
+                  <CardTitle>{section.title}</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <p className="whitespace-pre-wrap text-sm leading-6 text-muted-foreground">
+                    {section.content}
+                  </p>
+                </CardContent>
+              </Card>
+            ))}
+          </motion.div>
+        )}
+
         <footer className="pt-4 text-center text-xs text-muted-foreground">
           Powered by AgencyReports · Data refreshes automatically every 5 minutes
         </footer>

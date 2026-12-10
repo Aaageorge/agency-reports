@@ -1,0 +1,193 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useParams, useRouter } from "next/navigation";
+import Link from "next/link";
+import { createClient } from "@/lib/supabase/client";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { Badge } from "@/components/ui/badge";
+import { ArrowLeft, Eye, EyeOff, Save } from "lucide-react";
+import type { Client } from "@/lib/types";
+
+interface Section {
+  title: string;
+  order: number;
+  content: string;
+}
+
+export default function ReportEditorPage() {
+  const params = useParams<{ id: string }>();
+  const router = useRouter();
+  const supabase = createClient();
+  const [client, setClient] = useState<Client | null>(null);
+  const [sections, setSections] = useState<Section[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
+
+  useEffect(() => {
+    async function load() {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      if (!user) {
+        router.push("/login");
+        return;
+      }
+      const { data } = await supabase
+        .from("clients")
+        .select("*")
+        .eq("id", params.id)
+        .eq("agency_id", user.id)
+        .maybeSingle();
+      if (!data) {
+        setLoading(false);
+        return;
+      }
+      setClient(data as Client);
+      const secs = (data.template_sections ?? []) as Section[];
+      setSections(
+        secs
+          .slice()
+          .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
+          .map((s) => ({ ...s, content: s.content ?? "" }))
+      );
+      setLoading(false);
+    }
+    load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [params.id]);
+
+  function flash(type: "success" | "error", text: string) {
+    setMessage({ type, text });
+    setTimeout(() => setMessage(null), 3000);
+  }
+
+  async function saveSections(next: Section[], publish?: boolean) {
+    setSaving(true);
+    const body: Record<string, unknown> = {
+      template_sections: next.map(({ title, order, content }) => ({ title, order, content })),
+    };
+    if (publish !== undefined) body.is_published = publish;
+
+    const res = await fetch(`/api/clients/${params.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    setSaving(false);
+    if (!res.ok) {
+      flash("error", "Failed to save");
+      return false;
+    }
+    return true;
+  }
+
+  async function handleSave() {
+    if (await saveSections(sections)) flash("success", "Report saved");
+  }
+
+  async function handleTogglePublish() {
+    const next = !client?.is_published;
+    // save sections first so publish always ships latest content
+    if (await saveSections(sections, next)) {
+      setClient((c) => (c ? { ...c, is_published: next } : c));
+      flash("success", next ? "Report published" : "Report unpublished");
+    }
+  }
+
+  function updateContent(index: number, content: string) {
+    setSections((prev) => prev.map((s, i) => (i === index ? { ...s, content } : s)));
+  }
+
+  if (loading) {
+    return <div className="p-8 text-muted-foreground">Loading...</div>;
+  }
+
+  if (!client) {
+    return (
+      <div className="p-8">
+        <p className="text-muted-foreground">Report not found.</p>
+        <Button asChild variant="outline" className="mt-4">
+          <Link href="/reports">Back to reports</Link>
+        </Button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="mx-auto max-w-4xl space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <Button asChild variant="ghost" size="sm">
+            <Link href="/reports">
+              <ArrowLeft className="mr-1 h-4 w-4" /> Reports
+            </Link>
+          </Button>
+          <div>
+            <h1 className="text-2xl font-bold">{client.name}</h1>
+            <p className="text-sm text-muted-foreground">Report sections editor</p>
+          </div>
+        </div>
+        <div className="flex items-center gap-2">
+          <Badge variant={client.is_published ? "default" : "secondary"}>
+            {client.is_published ? "Published" : "Draft"}
+          </Badge>
+          <Button variant="outline" size="sm" onClick={handleTogglePublish} disabled={saving}>
+            {client.is_published ? <EyeOff className="mr-1 h-4 w-4" /> : <Eye className="mr-1 h-4 w-4" />}
+            {client.is_published ? "Unpublish" : "Publish"}
+          </Button>
+          <Button size="sm" onClick={handleSave} disabled={saving}>
+            <Save className="mr-1 h-4 w-4" />
+            {saving ? "Saving..." : "Save"}
+          </Button>
+        </div>
+      </div>
+
+      {message && (
+        <div
+          className={`rounded-lg p-3 text-sm ${
+            message.type === "success"
+              ? "bg-green-50 text-green-700 dark:bg-green-950/40 dark:text-green-300"
+              : "bg-red-50 text-red-700 dark:bg-red-950/40 dark:text-red-300"
+          }`}
+        >
+          {message.text}
+        </div>
+      )}
+
+      {sections.length === 0 ? (
+        <Card>
+          <CardContent className="p-10 text-center text-muted-foreground">
+            This report has no template sections. Create it from a template in{" "}
+            <Link href="/templates" className="text-primary underline">
+              Templates
+            </Link>
+            .
+          </CardContent>
+        </Card>
+      ) : (
+        <div className="space-y-6">
+          {sections.map((section, i) => (
+            <Card key={i}>
+              <CardHeader>
+                <CardTitle className="text-base">{section.title}</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <Textarea
+                  value={section.content}
+                  onChange={(e) => updateContent(i, e.target.value)}
+                  placeholder={`Write the ${section.title} section...`}
+                  rows={8}
+                  className="resize-y"
+                />
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

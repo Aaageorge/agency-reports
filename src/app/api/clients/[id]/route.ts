@@ -11,6 +11,7 @@ const ALLOWED_FIELDS = [
   "meta_ad_account_id",
   "meta_access_token",
   "is_published",
+  "template_sections",
 ] as const;
 
 export async function PATCH(request: Request, { params }: { params: { id: string } }) {
