@@ -162,10 +162,19 @@ export function TemplateLibrary({ userPlan, clients = [] }: TemplateLibraryProps
                   )}
                   <Icon className="mb-2 h-8 w-8 text-primary" />
                   <h4 className="font-semibold">{template.name}</h4>
-                  <p className="mb-2 text-sm text-muted-foreground">{template.description}</p>
-                  <p className="mb-2 text-xs text-muted-foreground">
-                    {template.sections.length} sections
-                  </p>
+                  <p className="mb-1 text-sm text-muted-foreground">{template.description}</p>
+                  <div className="mb-2 flex flex-wrap gap-1">
+                    {template.sections.slice(0, 3).map((sec) => (
+                      <Badge key={sec.title} variant="outline" className="text-[10px] font-normal">
+                        {sec.title}
+                      </Badge>
+                    ))}
+                    {template.sections.length > 3 && (
+                      <Badge variant="outline" className="text-[10px] font-normal">
+                        +{template.sections.length - 3} more
+                      </Badge>
+                    )}
+                  </div>
                   <div className="flex items-center justify-between">
                     <Badge variant="secondary">{template.category}</Badge>
                     {isLocked ? (
