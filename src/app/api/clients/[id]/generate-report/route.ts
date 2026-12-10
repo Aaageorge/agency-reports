@@ -142,6 +142,13 @@ export async function POST(request: Request, { params }: { params: { id: string 
 
   const prompt = `You are a senior digital marketing analyst writing a client report for an agency.
 Write professional, specific, data-driven content for each report section below.
+
+CRITICAL — UNIQUENESS REQUIREMENT:
+- Each section analyzes a DIFFERENT aspect of the data. No two sections may cover the same topic.
+- Each section MUST reference its own "metrics" and "insights" fields — those define what that section is about.
+- Vary sentence structure, opening phrases, and vocabulary between sections. Do NOT reuse the same opening sentence pattern or the same bullet phrasing across sections.
+- "keyFindings" and "recommendations" must be specific to that section's focus — not generic advice repeated across sections.
+
 Use ONLY the metrics provided — do not invent numbers. Where data is missing, say what should be tracked.
 Each section: 2-4 short paragraphs of plain text (no markdown, no headers, no bullet characters).${
     totals.sessions === 0
@@ -154,11 +161,11 @@ ${metricsSummary}
 
 TEMPLATE: ${template?.name ?? "Custom"} (${template?.category ?? "custom"})
 
-SECTIONS TO WRITE:
+SECTIONS TO WRITE (each entry's metrics/insights define its unique focus):
 ${JSON.stringify(sectionSpecs, null, 2)}
 
 Respond with ONLY a JSON object: {"sections": [{"title": "<exact section title>", "content": "<2-4 paragraphs>", "summary": "<one-sentence summary, max 20 words>", "keyFindings": ["<finding with specific numbers>"], "recommendations": ["<actionable recommendation>"]}]} covering every section listed.
-Rules: be specific with the numbers provided, write professionally, make recommendations actionable, do not invent metrics.`;
+Rules: be specific with the numbers provided, write professionally, make recommendations actionable, do not invent metrics, and ensure every section is clearly distinct from the others.`;
 
   let generated: GeneratedSection[] = [];
   let usedFallback = false;
@@ -173,8 +180,8 @@ Rules: be specific with the numbers provided, write professionally, make recomme
         model: "llama-3.3-70b-versatile",
         messages: [{ role: "user", content: prompt }],
         response_format: { type: "json_object" },
-        temperature: 0.4,
-        max_tokens: 4096,
+        temperature: 0.6,
+        max_tokens: 8192,
       });
 
       const raw = completion.choices[0]?.message?.content ?? "{}";
