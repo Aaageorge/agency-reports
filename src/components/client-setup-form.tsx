@@ -136,8 +136,9 @@ export function ClientSetupForm({ client }: { client: Client }) {
       return;
     }
     setSyncResult(
-      `Synced ${data.synced.days} days (${data.synced.breakdownRows} breakdown rows)` +
-        (data.warnings?.length ? ` — warnings: ${data.warnings.join("; ")}` : "")
+      data.notice ??
+        `Synced ${data.synced.days} days (${data.synced.breakdownRows} breakdown rows)` +
+          (data.warnings?.length ? ` — warnings: ${data.warnings.join("; ")}` : "")
     );
     router.refresh();
   }

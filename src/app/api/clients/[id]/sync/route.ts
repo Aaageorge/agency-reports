@@ -92,6 +92,26 @@ export async function POST(_request: Request, { params }: { params: { id: string
   }
 
   if (dailyRows.size === 0 && breakdownRows.length === 0) {
+    // No new data from integrations — check whether imported CSV data already exists
+    const { count } = await supabase
+      .from("metrics_daily")
+      .select("id", { count: "exact", head: true })
+      .eq("client_id", client.id);
+
+    if ((count ?? 0) > 0) {
+      return NextResponse.json({
+        synced: {
+          days: 0,
+          breakdownRows: 0,
+          ga4: !!client.ga4_property_id,
+          meta: !!client.meta_ad_account_id,
+        },
+        warnings: errors,
+        notice: `No new data from integrations — the report uses your imported data (${count} days in metrics_daily).`,
+        existingRows: count,
+      });
+    }
+
     return NextResponse.json(
       { error: errors.length ? errors.join("; ") : "No integrations configured or no data returned" },
       { status: 400 }
