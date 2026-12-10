@@ -190,6 +190,22 @@ export default function ReportEditorPage() {
                     ))}
                   </div>
                 )}
+                {section.charts && section.charts.length > 0 && (
+                  <div className="flex flex-wrap gap-1 pt-1">
+                    {section.charts.map((c) => (
+                      <Badge key={c} variant="secondary" className="text-xs">
+                        📊 {c}
+                      </Badge>
+                    ))}
+                  </div>
+                )}
+                {section.insights && section.insights.length > 0 && (
+                  <ul className="list-disc space-y-0.5 pl-5 pt-1 text-xs text-muted-foreground">
+                    {section.insights.map((ins) => (
+                      <li key={ins}>{ins}</li>
+                    ))}
+                  </ul>
+                )}
               </CardHeader>
               <CardContent>
                 <Textarea
