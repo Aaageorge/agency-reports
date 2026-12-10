@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { ExternalLink, FileText } from "lucide-react";
 import type { Client } from "@/lib/types";
 import { TEMPLATES } from "@/lib/templates";
+import { DeleteReportButton } from "@/components/delete-report-button";
 
 export default async function ReportsPage() {
   const supabase = createClient();
@@ -25,11 +26,16 @@ export default async function ReportsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold">Reports</h1>
-        <p className="text-muted-foreground">
-          All client report links and publishing status.
-        </p>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold">Reports</h1>
+          <p className="text-muted-foreground">
+            All client report links and publishing status.
+          </p>
+        </div>
+        <Button asChild>
+          <Link href="/templates">+ New Report</Link>
+        </Button>
       </div>
 
       {list.length === 0 ? (
@@ -63,7 +69,7 @@ export default async function ReportsPage() {
                 <p className="truncate text-sm text-muted-foreground">
                   /client/{client.slug}
                 </p>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
                   {client.template_id && (
                     <Button asChild size="sm">
                       <Link href={`/clients/${client.id}/report`}>Edit report</Link>
@@ -79,6 +85,7 @@ export default async function ReportsPage() {
                       </a>
                     </Button>
                   )}
+                  <DeleteReportButton clientId={client.id} clientName={client.name} />
                 </div>
               </CardContent>
             </Card>
