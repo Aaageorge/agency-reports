@@ -2,9 +2,7 @@ import { NextResponse } from "next/server";
 import Groq from "groq-sdk";
 import { createClient } from "@/lib/supabase/server";
 import { TEMPLATES } from "@/lib/templates";
-
-// Set to "English" if reports should be generated in English
-const REPORT_LANGUAGE = "Arabic";
+import { AI_SYSTEM_PROMPT, REPORT_LANGUAGE } from "@/lib/ai-system-prompt";
 
 interface TemplateSection {
   title: string;
@@ -153,12 +151,12 @@ Description: ${section.description ?? "N/A"}
 Metrics to Analyze: ${(section.metrics ?? []).join(", ") || "N/A"}
 Insights to Cover: ${(section.insights ?? []).join(", ") || "N/A"}
 
-## Generate JSON:
+## Generate JSON matching this exact structure:
 {
-  "content": "Detailed UNIQUE ${REPORT_LANGUAGE} analysis (200-300 words) for ${section.title} only. Reference specific numbers, trends and comparisons relevant to this section. Do NOT repeat the overall stats block verbatim.",
-  "summary": "One sentence summary (max 20 words) specific to ${section.title}",
-  "keyFindings": ["Finding 1 specific to this section", "Finding 2: trend or pattern in this area", "Finding 3: opportunity or risk"],
-  "recommendations": ["Action 1 specific to this section", "Action 2: different strategy", "Action 3: long-term improvement"]
+  "content": "300-400 word detailed UNIQUE ${REPORT_LANGUAGE} analysis for ${section.title} only. Reference specific numbers, trends and comparisons relevant to this section's focus. Do NOT repeat the overall stats block verbatim.",
+  "summary": "One powerful sentence (15-20 words) specific to ${section.title}",
+  "keyFindings": ["Finding 1: specific insight with numbers for this section", "Finding 2: trend or pattern in this area", "Finding 3: opportunity or risk identified"],
+  "recommendations": ["Recommendation 1: specific action + expected impact + timeline", "Recommendation 2: different strategy for this section", "Recommendation 3: long-term improvement"]
 }`;
 
   if (!groq) {
@@ -168,15 +166,12 @@ Insights to Cover: ${(section.insights ?? []).join(", ") || "N/A"}
   try {
     const completion = await groq.chat.completions.create({
       messages: [
-        {
-          role: "system",
-          content: `You are a professional marketing analyst. Always respond with valid JSON only. Write in ${REPORT_LANGUAGE}. Be specific and data-driven.`,
-        },
+        { role: "system", content: AI_SYSTEM_PROMPT },
         { role: "user", content: prompt },
       ],
       model: "llama-3.3-70b-versatile",
       temperature: 0.9,
-      max_tokens: 2000,
+      max_tokens: 3000,
       response_format: { type: "json_object" },
     });
 
