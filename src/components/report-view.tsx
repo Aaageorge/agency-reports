@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { Users, MousePointerClick, Percent, DollarSign, RefreshCw } from "lucide-react";
+import { Users, MousePointerClick, Percent, DollarSign, RefreshCw, BarChart3 } from "lucide-react";
 import type { PublicReportData } from "@/lib/types";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -108,6 +108,21 @@ export function ReportView({ initialData }: { initialData: PublicReportData }) {
       </header>
 
       <main className="mx-auto max-w-6xl space-y-6 px-4 py-8">
+        {data.trafficOverTime.length === 0 ? (
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="flex flex-col items-center rounded-xl border bg-card px-6 py-16 text-center"
+          >
+            <BarChart3 className="mb-4 h-12 w-12 text-muted-foreground" />
+            <h2 className="text-lg font-semibold">No data yet</h2>
+            <p className="mt-1 max-w-sm text-sm text-muted-foreground">
+              This report doesn&apos;t have any metrics yet. Data will appear here automatically
+              once tracking is connected or a CSV import is added.
+            </p>
+          </motion.div>
+        ) : (
+        <>
         <motion.div
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
@@ -237,6 +252,9 @@ export function ReportView({ initialData }: { initialData: PublicReportData }) {
             </Card>
           </motion.div>
         </div>
+
+        </>
+        )}
 
         {data.sections && data.sections.length > 0 && (
           <motion.div
