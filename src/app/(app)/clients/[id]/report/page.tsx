@@ -8,7 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
-import { ArrowLeft, Eye, EyeOff, Save } from "lucide-react";
+import { ArrowLeft, Eye, EyeOff, Save, Sparkles } from "lucide-react";
 import type { Client } from "@/lib/types";
 
 interface Section {
@@ -29,6 +29,7 @@ export default function ReportEditorPage() {
   const [sections, setSections] = useState<Section[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [generating, setGenerating] = useState(false);
   const [message, setMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
   useEffect(() => {
@@ -102,6 +103,37 @@ export default function ReportEditorPage() {
     }
   }
 
+  async function handleGenerate(all = false) {
+    setGenerating(true);
+    try {
+      const res = await fetch(`/api/clients/${params.id}/generate-report`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ all }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        flash("error", data.error ?? "AI generation failed");
+        return;
+      }
+      if (data.sections) {
+        setSections(
+          (data.sections as Section[]).map((s) => ({ ...s, content: s.content ?? "" }))
+        );
+      }
+      flash(
+        "success",
+        data.generated === 0
+          ? data.message ?? "Nothing to generate"
+          : `AI generated ${data.generated} section${data.generated === 1 ? "" : "s"}`
+      );
+    } catch {
+      flash("error", "AI generation failed — check your connection");
+    } finally {
+      setGenerating(false);
+    }
+  }
+
   function updateContent(index: number, content: string) {
     setSections((prev) => prev.map((s, i) => (i === index ? { ...s, content } : s)));
   }
@@ -142,6 +174,16 @@ export default function ReportEditorPage() {
           <Button variant="outline" size="sm" onClick={handleTogglePublish} disabled={saving}>
             {client.is_published ? <EyeOff className="mr-1 h-4 w-4" /> : <Eye className="mr-1 h-4 w-4" />}
             {client.is_published ? "Unpublish" : "Publish"}
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => handleGenerate(false)}
+            disabled={generating || saving}
+            title="Fill empty sections with AI-generated content"
+          >
+            <Sparkles className="mr-1 h-4 w-4" />
+            {generating ? "Generating..." : "Generate with AI"}
           </Button>
           <Button size="sm" onClick={handleSave} disabled={saving}>
             <Save className="mr-1 h-4 w-4" />
