@@ -1,5 +1,6 @@
 import {
   LayoutDashboard,
+  Users,
   CreditCard,
   User,
   Bell,
@@ -26,6 +27,7 @@ export type NavItem = {
 
 export const mainNavigation: NavItem[] = [
   { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
+  { name: "Clients", href: "/clients", icon: Users },
   { name: "Reports", href: "/reports", icon: FileText, badge: "New" },
   { name: "Templates", href: "/templates", icon: Sparkles, planRequired: "starter" },
   { name: "Billing", href: "/billing", icon: CreditCard },
