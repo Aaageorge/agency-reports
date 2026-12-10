@@ -65,5 +65,13 @@ export interface PublicReportData {
   topPages: { name: string; views: number }[];
   lastUpdated: string;
   dateRange?: { from: string; to: string };
-  sections?: { title: string; content: string }[];
+  templateId?: string | null;
+  sections?: {
+    title: string;
+    content: string;
+    description?: string;
+    metrics?: string[];
+    charts?: string[];
+    insights?: string[];
+  }[];
 }

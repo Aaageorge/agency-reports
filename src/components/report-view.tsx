@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { Users, MousePointerClick, Percent, DollarSign, RefreshCw, BarChart3, Download } from "lucide-react";
 import type { PublicReportData } from "@/lib/types";
+import { generateReportPDF } from "@/lib/generate-pdf";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   LineChart,
@@ -106,7 +107,7 @@ export function ReportView({ initialData }: { initialData: PublicReportData }) {
               {lastRefresh && ` · Updated ${lastRefresh.toLocaleTimeString()}`}
             </span>
             <button
-              onClick={() => window.print()}
+              onClick={() => generateReportPDF(data)}
               className="no-print flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium transition hover:bg-accent"
             >
               <Download className="h-3.5 w-3.5" />
