@@ -41,7 +41,9 @@ export function TemplateLibrary({ userPlan, clients = [] }: TemplateLibraryProps
   const [selectedTemplate, setSelectedTemplate] = useState<Template | null>(null);
   const [clientChoice, setClientChoice] = useState<string>(NEW_CLIENT);
   const [clientName, setClientName] = useState("");
+  const [autoGenerate, setAutoGenerate] = useState(true);
   const [creating, setCreating] = useState(false);
+  const [generating, setGenerating] = useState(false);
   const [error, setError] = useState("");
   const router = useRouter();
 
@@ -53,6 +55,7 @@ export function TemplateLibrary({ userPlan, clients = [] }: TemplateLibraryProps
     setSelectedTemplate(template);
     setClientChoice(clients.length > 0 ? NEW_CLIENT : NEW_CLIENT);
     setClientName("");
+    setAutoGenerate(true);
     setError("");
   }
 
@@ -75,6 +78,8 @@ export function TemplateLibrary({ userPlan, clients = [] }: TemplateLibraryProps
     setCreating(true);
     setError("");
 
+    let targetId: string | null = null;
+
     try {
       if (isNew) {
         const res = await fetch("/api/clients", {
@@ -91,7 +96,7 @@ export function TemplateLibrary({ userPlan, clients = [] }: TemplateLibraryProps
           setError(data.error ?? "Failed to create report");
           return;
         }
-        router.push(`/clients/${data.client.id}/report`);
+        targetId = data.client.id;
       } else {
         const res = await fetch(`/api/clients/${clientChoice}`, {
           method: "PATCH",
@@ -106,10 +111,29 @@ export function TemplateLibrary({ userPlan, clients = [] }: TemplateLibraryProps
           setError(data.error ?? "Failed to apply template");
           return;
         }
+        targetId = clientChoice;
         // Auto-sync integrations into the report (no-op if none configured)
         fetch(`/api/clients/${clientChoice}/sync`, { method: "POST" }).catch(() => {});
-        router.push(`/clients/${clientChoice}/report`);
       }
+
+      // Optionally fill sections with AI-generated content
+      if (autoGenerate && targetId) {
+        setCreating(false);
+        setGenerating(true);
+        try {
+          await fetch(`/api/clients/${targetId}/generate-report`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ all: true }),
+          });
+        } catch {
+          // generation is best-effort — editor still opens with empty sections
+        } finally {
+          setGenerating(false);
+        }
+      }
+
+      if (targetId) router.push(`/clients/${targetId}/report`);
       router.refresh();
     } catch {
       setError("Something went wrong");
@@ -235,6 +259,23 @@ export function TemplateLibrary({ userPlan, clients = [] }: TemplateLibraryProps
               </div>
             )}
 
+            <label className="flex cursor-pointer items-start gap-3 rounded-lg bg-purple-50 p-3 dark:bg-purple-950/40">
+              <input
+                type="checkbox"
+                checked={autoGenerate}
+                onChange={(e) => setAutoGenerate(e.target.checked)}
+                className="mt-1 h-4 w-4 rounded text-purple-600"
+              />
+              <div>
+                <div className="font-medium text-purple-900 dark:text-purple-200">
+                  🤖 Auto-generate with AI
+                </div>
+                <div className="text-sm text-purple-700 dark:text-purple-300">
+                  Automatically fill all sections with AI analysis after applying template
+                </div>
+              </div>
+            </label>
+
             {selectedTemplate && (
               <div className="flex flex-wrap gap-1 pt-1">
                 {templateFields(selectedTemplate).map((f) => (
@@ -252,9 +293,15 @@ export function TemplateLibrary({ userPlan, clients = [] }: TemplateLibraryProps
             </Button>
             <Button
               onClick={handleCreate}
-              disabled={creating || (clientChoice === NEW_CLIENT && !clientName.trim())}
+              disabled={creating || generating || (clientChoice === NEW_CLIENT && !clientName.trim())}
             >
-              {creating ? "Creating..." : clientChoice === NEW_CLIENT ? "Create report" : "Apply template"}
+              {generating
+                ? "Generating..."
+                : creating
+                  ? "Creating..."
+                  : clientChoice === NEW_CLIENT
+                    ? "Create report"
+                    : "Apply template"}
             </Button>
           </DialogFooter>
         </DialogContent>
