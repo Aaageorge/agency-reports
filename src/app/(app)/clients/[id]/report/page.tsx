@@ -128,7 +128,7 @@ export default function ReportEditorPage() {
         "success",
         data.generated === 0
           ? data.message ?? "Nothing to generate"
-          : `AI generated ${data.generated} section${data.generated === 1 ? "" : "s"}`
+          : `${data.fallback ? "Generated" : "AI generated"} ${data.generated} section${data.generated === 1 ? "" : "s"}${data.fallback ? " (offline mode — add GROQ_API_KEY for AI)" : ""}`
       );
     } catch {
       flash("error", "AI generation failed — check your connection");
@@ -222,7 +222,14 @@ export default function ReportEditorPage() {
           {sections.map((section, i) => (
             <Card key={i}>
               <CardHeader>
-                <CardTitle className="text-base">{section.title}</CardTitle>
+                <div className="flex items-center justify-between gap-2">
+                  <CardTitle className="text-base">{section.title}</CardTitle>
+                  {section.summary && (
+                    <Badge className="bg-green-100 text-green-700 hover:bg-green-100 dark:bg-green-950 dark:text-green-300">
+                      ✨ AI Generated
+                    </Badge>
+                  )}
+                </div>
                 {section.description && (
                   <p className="text-sm text-muted-foreground">{section.description}</p>
                 )}
@@ -251,33 +258,16 @@ export default function ReportEditorPage() {
                     ))}
                   </ul>
                 )}
-                {section.summary && (
-                  <p className="pt-2 text-xs italic text-muted-foreground">
-                    AI summary: {section.summary}
-                  </p>
-                )}
-                {section.keyFindings && section.keyFindings.length > 0 && (
-                  <div className="pt-2">
-                    <p className="text-xs font-medium">Key findings:</p>
-                    <ul className="list-disc space-y-0.5 pl-5 text-xs text-muted-foreground">
-                      {section.keyFindings.map((f) => (
-                        <li key={f}>{f}</li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
-                {section.recommendations && section.recommendations.length > 0 && (
-                  <div className="pt-2">
-                    <p className="text-xs font-medium">Recommendations:</p>
-                    <ul className="list-disc space-y-0.5 pl-5 text-xs text-muted-foreground">
-                      {section.recommendations.map((r) => (
-                        <li key={r}>{r}</li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
               </CardHeader>
-              <CardContent>
+              <CardContent className="space-y-4">
+                {section.summary && (
+                  <div className="rounded-md border-l-4 border-blue-500 bg-blue-50 p-3 dark:bg-blue-950/40">
+                    <p className="mb-1 text-xs font-semibold text-blue-700 dark:text-blue-300">
+                      SUMMARY
+                    </p>
+                    <p className="text-sm text-blue-900 dark:text-blue-100">{section.summary}</p>
+                  </div>
+                )}
                 <Textarea
                   value={section.content}
                   onChange={(e) => updateContent(i, e.target.value)}
@@ -285,6 +275,35 @@ export default function ReportEditorPage() {
                   rows={8}
                   className="resize-y"
                 />
+                {section.keyFindings && section.keyFindings.length > 0 && (
+                  <div className="rounded-lg bg-yellow-50 p-4 dark:bg-yellow-950/40">
+                    <h4 className="mb-2 font-semibold text-yellow-900 dark:text-yellow-200">
+                      🔍 Key Findings
+                    </h4>
+                    <ul className="space-y-1">
+                      {section.keyFindings.map((f) => (
+                        <li key={f} className="flex items-start gap-2 text-sm text-yellow-800 dark:text-yellow-200">
+                          <span>•</span>
+                          <span>{f}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                {section.recommendations && section.recommendations.length > 0 && (
+                  <div className="rounded-lg bg-green-50 p-4 dark:bg-green-950/40">
+                    <h4 className="mb-2 font-semibold text-green-900 dark:text-green-200">
+                      💡 Recommendations
+                    </h4>
+                    <ol className="list-inside list-decimal space-y-1">
+                      {section.recommendations.map((r) => (
+                        <li key={r} className="text-sm text-green-800 dark:text-green-200">
+                          {r}
+                        </li>
+                      ))}
+                    </ol>
+                  </div>
+                )}
               </CardContent>
             </Card>
           ))}
