@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ExternalLink, FileText } from "lucide-react";
 import type { Client } from "@/lib/types";
+import { TEMPLATES } from "@/lib/templates";
 
 export default async function ReportsPage() {
   const supabase = createClient();
@@ -51,6 +52,14 @@ export default async function ReportsPage() {
                 </Badge>
               </CardHeader>
               <CardContent className="space-y-3">
+                {client.template_id && (
+                  <p className="text-xs text-muted-foreground">
+                    Template:{" "}
+                    <span className="font-medium text-foreground">
+                      {TEMPLATES.find((t) => t.id === client.template_id)?.name ?? client.template_id}
+                    </span>
+                  </p>
+                )}
                 <p className="truncate text-sm text-muted-foreground">
                   /client/{client.slug}
                 </p>

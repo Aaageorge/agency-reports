@@ -20,7 +20,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const { name } = await request.json();
+  const { name, template_id, template_sections } = await request.json();
   if (!name || typeof name !== "string" || name.trim().length === 0) {
     return NextResponse.json({ error: "Client name is required" }, { status: 400 });
   }
@@ -57,6 +57,8 @@ export async function POST(request: Request) {
       primary_color: "#1e40af",
       secondary_color: "#64748b",
       is_published: false,
+      template_id: typeof template_id === "string" ? template_id : null,
+      template_sections: Array.isArray(template_sections) ? template_sections : null,
     })
     .select()
     .single();

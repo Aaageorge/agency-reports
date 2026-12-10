@@ -35,6 +35,8 @@ create table if not exists public.clients (
   meta_ad_account_id text,
   meta_access_token text,
   is_published boolean not null default false,
+  template_id text,
+  template_sections jsonb,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );

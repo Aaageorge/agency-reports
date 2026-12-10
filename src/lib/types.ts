@@ -11,6 +11,8 @@ export interface Client {
   meta_ad_account_id: string | null;
   meta_access_token: string | null;
   is_published: boolean;
+  template_id: string | null;
+  template_sections: { title: string; order: number }[] | null;
   created_at: string;
 }
 
