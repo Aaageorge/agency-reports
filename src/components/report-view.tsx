@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { Users, MousePointerClick, Percent, DollarSign, RefreshCw, BarChart3 } from "lucide-react";
+import { Users, MousePointerClick, Percent, DollarSign, RefreshCw, BarChart3, Download } from "lucide-react";
 import type { PublicReportData } from "@/lib/types";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -99,10 +99,19 @@ export function ReportView({ initialData }: { initialData: PublicReportData }) {
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-2 text-xs text-muted-foreground">
-            <RefreshCw className="h-3.5 w-3.5" />
-            Auto-refreshes every 5 min
-            {lastRefresh && ` · Updated ${lastRefresh.toLocaleTimeString()}`}
+          <div className="flex items-center gap-3 text-xs text-muted-foreground">
+            <span className="hidden items-center gap-2 sm:flex">
+              <RefreshCw className="h-3.5 w-3.5" />
+              Auto-refreshes every 5 min
+              {lastRefresh && ` · Updated ${lastRefresh.toLocaleTimeString()}`}
+            </span>
+            <button
+              onClick={() => window.print()}
+              className="no-print flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium transition hover:bg-accent"
+            >
+              <Download className="h-3.5 w-3.5" />
+              PDF
+            </button>
           </div>
         </div>
       </header>

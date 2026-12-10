@@ -12,7 +12,17 @@ export interface Client {
   meta_access_token: string | null;
   is_published: boolean;
   template_id: string | null;
-  template_sections: { title: string; order: number; content?: string }[] | null;
+  template_sections:
+    | {
+        title: string;
+        order: number;
+        content?: string;
+        description?: string;
+        metrics?: string[];
+        charts?: string[];
+        insights?: string[];
+      }[]
+    | null;
   created_at: string;
 }
 

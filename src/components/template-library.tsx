@@ -3,13 +3,20 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { hasAccess, type Plan } from "@/lib/plan-access";
-import { TEMPLATES, type Template } from "@/lib/templates";
+import { TEMPLATES, templateFields, type Template } from "@/lib/templates";
 import { Lock, LayoutTemplate } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   Dialog,
   DialogContent,
@@ -20,14 +27,19 @@ import {
 } from "@/components/ui/dialog";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
+import type { Client } from "@/lib/types";
 
 interface TemplateLibraryProps {
   userPlan: Plan | string | null | undefined;
+  clients?: Pick<Client, "id" | "name">[];
 }
 
-export function TemplateLibrary({ userPlan }: TemplateLibraryProps) {
+const NEW_CLIENT = "__new__";
+
+export function TemplateLibrary({ userPlan, clients = [] }: TemplateLibraryProps) {
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
   const [selectedTemplate, setSelectedTemplate] = useState<Template | null>(null);
+  const [clientChoice, setClientChoice] = useState<string>(NEW_CLIENT);
   const [clientName, setClientName] = useState("");
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState("");
@@ -39,37 +51,71 @@ export function TemplateLibrary({ userPlan }: TemplateLibraryProps) {
 
   function openTemplate(template: Template) {
     setSelectedTemplate(template);
+    setClientChoice(clients.length > 0 ? NEW_CLIENT : NEW_CLIENT);
     setClientName("");
     setError("");
   }
 
+  function buildSections(template: Template) {
+    return template.sections.map((sec, i) => ({
+      title: sec.title,
+      order: i,
+      content: "",
+      description: sec.description,
+      metrics: sec.metrics,
+      charts: sec.charts,
+      insights: sec.insights,
+    }));
+  }
+
   async function handleCreate() {
-    if (!selectedTemplate || !clientName.trim()) return;
+    if (!selectedTemplate) return;
+    const isNew = clientChoice === NEW_CLIENT;
+    if (isNew && !clientName.trim()) return;
     setCreating(true);
     setError("");
 
-    const res = await fetch("/api/clients", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        name: clientName.trim(),
-        template_id: selectedTemplate.id,
-        template_sections: selectedTemplate.fields.map((title, i) => ({
-          title,
-          order: i,
-        })),
-      }),
-    });
-    const data = await res.json();
-    setCreating(false);
-
-    if (!res.ok) {
-      setError(data.error ?? "Failed to create report");
-      return;
+    try {
+      if (isNew) {
+        const res = await fetch("/api/clients", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name: clientName.trim(),
+            template_id: selectedTemplate.id,
+            template_sections: buildSections(selectedTemplate),
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          setError(data.error ?? "Failed to create report");
+          return;
+        }
+        router.push(`/clients/${data.client.id}/report`);
+      } else {
+        const res = await fetch(`/api/clients/${clientChoice}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            template_id: selectedTemplate.id,
+            template_sections: buildSections(selectedTemplate),
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          setError(data.error ?? "Failed to apply template");
+          return;
+        }
+        // Auto-sync integrations into the report (no-op if none configured)
+        fetch(`/api/clients/${clientChoice}/sync`, { method: "POST" }).catch(() => {});
+        router.push(`/clients/${clientChoice}/report`);
+      }
+      router.refresh();
+    } catch {
+      setError("Something went wrong");
+    } finally {
+      setCreating(false);
     }
-
-    router.push(`/clients/${data.client.id}`);
-    router.refresh();
   }
 
   return (
@@ -117,6 +163,9 @@ export function TemplateLibrary({ userPlan }: TemplateLibraryProps) {
                   <Icon className="mb-2 h-8 w-8 text-primary" />
                   <h4 className="font-semibold">{template.name}</h4>
                   <p className="mb-2 text-sm text-muted-foreground">{template.description}</p>
+                  <p className="mb-2 text-xs text-muted-foreground">
+                    {template.sections.length} sections
+                  </p>
                   <div className="flex items-center justify-between">
                     <Badge variant="secondary">{template.category}</Badge>
                     {isLocked ? (
@@ -139,24 +188,47 @@ export function TemplateLibrary({ userPlan }: TemplateLibraryProps) {
       <Dialog open={!!selectedTemplate} onOpenChange={(open) => !open && setSelectedTemplate(null)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Create report from template</DialogTitle>
+            <DialogTitle>Use {selectedTemplate?.name}</DialogTitle>
             <DialogDescription>
-              {selectedTemplate?.name} — this creates a new client report with{" "}
-              {selectedTemplate?.fields.length} sections.
+              {selectedTemplate?.sections.length} sections will be added to the report.
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-2 py-2">
-            <Label htmlFor="report-client-name">Client name</Label>
-            <Input
-              id="report-client-name"
-              value={clientName}
-              onChange={(e) => setClientName(e.target.value)}
-              placeholder="e.g. Acme Corp"
-              onKeyDown={(e) => e.key === "Enter" && handleCreate()}
-            />
+          <div className="space-y-4 py-2">
+            {clients.length > 0 && (
+              <div className="space-y-2">
+                <Label>Apply to</Label>
+                <Select value={clientChoice} onValueChange={setClientChoice}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={NEW_CLIENT}>+ New client</SelectItem>
+                    {clients.map((c) => (
+                      <SelectItem key={c.id} value={c.id}>
+                        {c.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+
+            {clientChoice === NEW_CLIENT && (
+              <div className="space-y-2">
+                <Label htmlFor="report-client-name">Client name</Label>
+                <Input
+                  id="report-client-name"
+                  value={clientName}
+                  onChange={(e) => setClientName(e.target.value)}
+                  placeholder="e.g. Acme Corp"
+                  onKeyDown={(e) => e.key === "Enter" && handleCreate()}
+                />
+              </div>
+            )}
+
             {selectedTemplate && (
-              <div className="flex flex-wrap gap-1 pt-2">
-                {selectedTemplate.fields.map((f) => (
+              <div className="flex flex-wrap gap-1 pt-1">
+                {templateFields(selectedTemplate).map((f) => (
                   <Badge key={f} variant="outline" className="text-xs">
                     {f}
                   </Badge>
@@ -169,8 +241,11 @@ export function TemplateLibrary({ userPlan }: TemplateLibraryProps) {
             <Button variant="outline" onClick={() => setSelectedTemplate(null)}>
               Cancel
             </Button>
-            <Button onClick={handleCreate} disabled={creating || !clientName.trim()}>
-              {creating ? "Creating..." : "Create report"}
+            <Button
+              onClick={handleCreate}
+              disabled={creating || (clientChoice === NEW_CLIENT && !clientName.trim())}
+            >
+              {creating ? "Creating..." : clientChoice === NEW_CLIENT ? "Create report" : "Apply template"}
             </Button>
           </DialogFooter>
         </DialogContent>

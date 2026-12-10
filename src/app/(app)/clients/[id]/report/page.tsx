@@ -15,6 +15,10 @@ interface Section {
   title: string;
   order: number;
   content: string;
+  description?: string;
+  metrics?: string[];
+  charts?: string[];
+  insights?: string[];
 }
 
 export default function ReportEditorPage() {
@@ -68,7 +72,7 @@ export default function ReportEditorPage() {
   async function saveSections(next: Section[], publish?: boolean) {
     setSaving(true);
     const body: Record<string, unknown> = {
-      template_sections: next.map(({ title, order, content }) => ({ title, order, content })),
+      template_sections: next,
     };
     if (publish !== undefined) body.is_published = publish;
 
@@ -174,6 +178,18 @@ export default function ReportEditorPage() {
             <Card key={i}>
               <CardHeader>
                 <CardTitle className="text-base">{section.title}</CardTitle>
+                {section.description && (
+                  <p className="text-sm text-muted-foreground">{section.description}</p>
+                )}
+                {section.metrics && section.metrics.length > 0 && (
+                  <div className="flex flex-wrap gap-1 pt-1">
+                    {section.metrics.map((m) => (
+                      <Badge key={m} variant="outline" className="text-xs">
+                        {m}
+                      </Badge>
+                    ))}
+                  </div>
+                )}
               </CardHeader>
               <CardContent>
                 <Textarea

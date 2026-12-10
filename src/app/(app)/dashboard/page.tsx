@@ -100,7 +100,10 @@ export default async function DashboardPage() {
       <ClientsDashboard clients={(clients ?? []) as Client[]} canAdd={!atLimit} />
       <AIInsightsPanel userPlan={subscription?.plan ?? "free"} />
       <AlertsPanel userPlan={subscription?.plan ?? "free"} />
-      <TemplateLibrary userPlan={subscription?.plan ?? "free"} />
+      <TemplateLibrary
+        userPlan={subscription?.plan ?? "free"}
+        clients={(clients ?? []).map((c) => ({ id: c.id, name: c.name }))}
+      />
     </div>
   );
 }
