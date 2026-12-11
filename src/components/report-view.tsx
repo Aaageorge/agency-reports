@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import useSWR from "swr";
 import { motion } from "framer-motion";
 import { Users, MousePointerClick, Percent, DollarSign, RefreshCw, BarChart3, Download } from "lucide-react";
 import type { PublicReportData } from "@/lib/types";
-import { generateReportPDF } from "@/lib/generate-pdf";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   LineChart,
@@ -55,27 +55,24 @@ function MetricCard({
   );
 }
 
+const fetcher = (url: string): Promise<PublicReportData> =>
+  fetch(url, { cache: "no-store" }).then((r) => r.json());
+
 export function ReportView({ initialData }: { initialData: PublicReportData }) {
-  const [data, setData] = useState(initialData);
+  const { data } = useSWR<PublicReportData>(
+    `/api/reports/${initialData.client.slug}`,
+    fetcher,
+    { refreshInterval: 5 * 60 * 1000, fallbackData: initialData, revalidateOnFocus: false }
+  );
+  const report = data ?? initialData;
   const [lastRefresh, setLastRefresh] = useState<Date | null>(null);
-  const primary = data.client.primary_color || "#1e40af";
+  const primary = report.client.primary_color || "#1e40af";
 
   useEffect(() => {
-    const interval = setInterval(async () => {
-      try {
-        const res = await fetch(`/api/reports/${data.client.slug}`, { cache: "no-store" });
-        if (res.ok) {
-          setData(await res.json());
-          setLastRefresh(new Date());
-        }
-      } catch {
-        // keep stale data on network errors
-      }
-    }, 5 * 60 * 1000);
-    return () => clearInterval(interval);
-  }, [data.client.slug]);
+    if (data) setLastRefresh(new Date());
+  }, [data]);
 
-  const { totals } = data;
+  const { totals } = report;
 
   return (
     <div className="min-h-screen bg-muted/30">
@@ -83,20 +80,20 @@ export function ReportView({ initialData }: { initialData: PublicReportData }) {
       <header className="border-b bg-card">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-5">
           <div className="flex items-center gap-3">
-            {data.client.logo_url ? (
+            {report.client.logo_url ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={data.client.logo_url} alt={data.client.name} className="h-10 w-auto max-w-[160px] object-contain" />
+              <img src={report.client.logo_url} alt={report.client.name} className="h-10 w-auto max-w-[160px] object-contain" />
             ) : (
               <div className="flex h-10 w-10 items-center justify-center rounded-lg font-bold text-white" style={{ backgroundColor: primary }}>
-                {data.client.name.slice(0, 1)}
+                {report.client.name.slice(0, 1)}
               </div>
             )}
             <div>
-              <h1 className="text-lg font-bold">{data.client.name}</h1>
+              <h1 className="text-lg font-bold">{report.client.name}</h1>
               <p className="text-xs text-muted-foreground">
                 Performance report
-                {data.dateRange &&
-                  ` · ${new Date(data.dateRange.from).toLocaleDateString(undefined, { month: "short", day: "numeric" })} – ${new Date(data.dateRange.to).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}`}
+                {report.dateRange &&
+                  ` · ${new Date(report.dateRange.from).toLocaleDateString(undefined, { month: "short", day: "numeric" })} – ${new Date(report.dateRange.to).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}`}
               </p>
             </div>
           </div>
@@ -107,7 +104,10 @@ export function ReportView({ initialData }: { initialData: PublicReportData }) {
               {lastRefresh && ` · Updated ${lastRefresh.toLocaleTimeString()}`}
             </span>
             <button
-              onClick={() => generateReportPDF(data)}
+              onClick={async () => {
+                const { generateReportPDF } = await import("@/lib/generate-pdf");
+                generateReportPDF(report);
+              }}
               className="no-print flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium transition hover:bg-accent"
             >
               <Download className="h-3.5 w-3.5" />
@@ -118,7 +118,7 @@ export function ReportView({ initialData }: { initialData: PublicReportData }) {
       </header>
 
       <main className="mx-auto max-w-6xl space-y-6 px-4 py-8">
-        {data.trafficOverTime.length === 0 ? (
+        {report.trafficOverTime.length === 0 ? (
           <motion.div
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
@@ -139,7 +139,7 @@ export function ReportView({ initialData }: { initialData: PublicReportData }) {
           className="grid grid-cols-2 gap-4 lg:grid-cols-4"
         >
           <MetricCard title="Total sessions" value={formatCompact(totals.sessions)} icon={MousePointerClick} color={primary} />
-          <MetricCard title="Unique users" value={formatCompact(totals.users)} icon={Users} color={data.client.secondary_color || "#64748b"} />
+          <MetricCard title="Unique users" value={formatCompact(totals.users)} icon={Users} color={report.client.secondary_color || "#64748b"} />
           <MetricCard title="Conversions" value={formatCompact(totals.conversions)} icon={Percent} color="#16a34a" />
           <MetricCard
             title="Conversion rate"
@@ -161,7 +161,7 @@ export function ReportView({ initialData }: { initialData: PublicReportData }) {
             <CardContent>
               <div className="h-72">
                 <ResponsiveContainer width="100%" height="100%">
-                  <LineChart data={data.trafficOverTime}>
+                  <LineChart data={report.trafficOverTime}>
                     <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
                     <XAxis
                       dataKey="date"
@@ -175,7 +175,7 @@ export function ReportView({ initialData }: { initialData: PublicReportData }) {
                       contentStyle={{ borderRadius: 8, border: "1px solid hsl(var(--border))" }}
                     />
                     <Line type="monotone" dataKey="sessions" name="Sessions" stroke={primary} strokeWidth={2} dot={false} />
-                    <Line type="monotone" dataKey="users" name="Users" stroke={data.client.secondary_color || "#64748b"} strokeWidth={2} dot={false} />
+                    <Line type="monotone" dataKey="users" name="Users" stroke={report.client.secondary_color || "#64748b"} strokeWidth={2} dot={false} />
                   </LineChart>
                 </ResponsiveContainer>
               </div>
@@ -194,14 +194,14 @@ export function ReportView({ initialData }: { initialData: PublicReportData }) {
                 <CardTitle>Traffic sources</CardTitle>
               </CardHeader>
               <CardContent>
-                {data.trafficSources.length === 0 ? (
+                {report.trafficSources.length === 0 ? (
                   <EmptyState />
                 ) : (
                   <div className="flex h-64 items-center">
                     <ResponsiveContainer width="55%" height="100%">
                       <PieChart>
-                        <Pie data={data.trafficSources} dataKey="value" nameKey="name" innerRadius={50} outerRadius={80} paddingAngle={2}>
-                          {data.trafficSources.map((_, i) => (
+                        <Pie data={report.trafficSources} dataKey="value" nameKey="name" innerRadius={50} outerRadius={80} paddingAngle={2}>
+                          {report.trafficSources.map((_, i) => (
                             <Cell key={i} fill={PIE_COLORS[i % PIE_COLORS.length]} />
                           ))}
                         </Pie>
@@ -209,7 +209,7 @@ export function ReportView({ initialData }: { initialData: PublicReportData }) {
                       </PieChart>
                     </ResponsiveContainer>
                     <ul className="flex-1 space-y-2 text-sm">
-                      {data.trafficSources.map((s, i) => (
+                      {report.trafficSources.map((s, i) => (
                         <li key={s.name} className="flex items-center gap-2">
                           <span className="h-3 w-3 rounded-sm" style={{ backgroundColor: PIE_COLORS[i % PIE_COLORS.length] }} />
                           <span className="flex-1 truncate">{s.name}</span>
@@ -233,12 +233,12 @@ export function ReportView({ initialData }: { initialData: PublicReportData }) {
                 <CardTitle>Top pages</CardTitle>
               </CardHeader>
               <CardContent>
-                {data.topPages.length === 0 ? (
+                {report.topPages.length === 0 ? (
                   <EmptyState />
                 ) : (
                   <div className="h-64">
                     <ResponsiveContainer width="100%" height="100%">
-                      <BarChart data={data.topPages} layout="vertical" margin={{ left: 8, right: 16 }}>
+                      <BarChart data={report.topPages} layout="vertical" margin={{ left: 8, right: 16 }}>
                         <CartesianGrid strokeDasharray="3 3" horizontal={false} className="stroke-muted" />
                         <XAxis type="number" hide />
                         <YAxis
@@ -266,14 +266,14 @@ export function ReportView({ initialData }: { initialData: PublicReportData }) {
         </>
         )}
 
-        {data.sections && data.sections.length > 0 && (
+        {report.sections && report.sections.length > 0 && (
           <motion.div
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.2 }}
             className="space-y-6"
           >
-            {data.sections.map((section, i) => (
+            {report.sections.map((section, i) => (
               <Card key={i}>
                 <CardHeader>
                   <CardTitle>{section.title}</CardTitle>
