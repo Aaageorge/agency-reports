@@ -26,6 +26,22 @@ export interface Client {
         recommendations?: string[];
       }[]
     | null;
+  templates_applied?: {
+    template_id: string;
+    template_sections: {
+      title: string;
+      order: number;
+      content?: string;
+      description?: string;
+      metrics?: string[];
+      charts?: string[];
+      insights?: string[];
+      summary?: string;
+      keyFindings?: string[];
+      recommendations?: string[];
+    }[];
+    created_at?: string;
+  }[] | null;
   created_at: string;
 }
 
@@ -69,6 +85,7 @@ export interface PublicReportData {
   lastUpdated: string;
   dateRange?: { from: string; to: string };
   templateId?: string | null;
+  templates?: { index: number; id: string | null; name: string }[];
   sections?: {
     title: string;
     content: string;

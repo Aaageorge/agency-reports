@@ -37,6 +37,7 @@ create table if not exists public.clients (
   is_published boolean not null default false,
   template_id text,
   template_sections jsonb,
+  templates_applied jsonb not null default '[]'::jsonb,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );

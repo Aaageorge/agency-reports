@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { PublicReportData } from "@/lib/types";
+import { TEMPLATES } from "@/lib/templates";
 
 interface MetricRow {
   date: string;
@@ -14,15 +15,33 @@ interface MetricRow {
 
 export async function getPublicReportData(
   supabase: SupabaseClient,
-  slug: string
+  slug: string,
+  templateIndex = 0
 ): Promise<PublicReportData | null> {
   const { data: client } = await supabase
     .from("clients")
-    .select("id, name, slug, logo_url, primary_color, secondary_color, is_published, template_id, template_sections")
+    .select("id, name, slug, logo_url, primary_color, secondary_color, is_published, template_id, template_sections, templates_applied")
     .eq("slug", slug)
     .maybeSingle();
 
   if (!client || !client.is_published) return null;
+
+  // Resolve which template this request targets:
+  // index 0 = primary report (template_sections), index N>=1 = templates_applied[N-1]
+  const applied = Array.isArray(client.templates_applied)
+    ? (client.templates_applied as {
+        template_id: string;
+        template_sections: unknown[];
+      }[])
+    : [];
+  let effectiveTemplateId = client.template_id ?? null;
+  let effectiveSections = client.template_sections;
+  if (templateIndex > 0) {
+    const entry = applied[templateIndex - 1];
+    if (!entry) return null;
+    effectiveTemplateId = entry.template_id;
+    effectiveSections = entry.template_sections as typeof client.template_sections;
+  }
 
   // Fetch ALL metric rows for this client (no date-window filter —
   // the report shows whatever range exists in the data)
@@ -141,13 +160,34 @@ export async function getPublicReportData(
     trafficSources,
     topPages,
     lastUpdated: new Date().toISOString(),
-    templateId: client.template_id ?? null,
+    templateId: effectiveTemplateId ?? null,
+    // list of report variants for the template switcher (only when >1)
+    ...(applied.length > 0
+      ? {
+          templates: [
+            {
+              index: 0,
+              id: client.template_id ?? null,
+              name:
+                TEMPLATES.find((t) => t.id === client.template_id)?.name ??
+                "Main report",
+            },
+            ...applied.map((entry, i) => ({
+              index: i + 1,
+              id: entry.template_id,
+              name:
+                TEMPLATES.find((t) => t.id === entry.template_id)?.name ??
+                "Custom report",
+            })),
+          ],
+        }
+      : {}),
     // expose range so the UI can label it correctly
     ...(firstDate && lastDate ? { dateRange: { from: firstDate, to: lastDate } } : {}),
     // custom template sections with authored content
-    ...(Array.isArray(client.template_sections) && client.template_sections.length > 0
+    ...(Array.isArray(effectiveSections) && effectiveSections.length > 0
       ? {
-          sections: (client.template_sections as {
+          sections: (effectiveSections as {
             title: string;
             content?: string;
             order?: number;

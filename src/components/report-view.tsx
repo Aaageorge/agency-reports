@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import useSWR from "swr";
 import { motion } from "framer-motion";
 import { Users, MousePointerClick, Percent, DollarSign, RefreshCw, BarChart3, Download } from "lucide-react";
@@ -58,12 +59,19 @@ function MetricCard({
 const fetcher = (url: string): Promise<PublicReportData> =>
   fetch(url, { cache: "no-store" }).then((r) => r.json());
 
-export function ReportView({ initialData }: { initialData: PublicReportData }) {
-  const { data } = useSWR<PublicReportData>(
-    `/api/reports/${initialData.client.slug}`,
-    fetcher,
-    { refreshInterval: 5 * 60 * 1000, fallbackData: initialData, revalidateOnFocus: false }
-  );
+export function ReportView({
+  initialData,
+  templateIndex = 0,
+}: {
+  initialData: PublicReportData;
+  templateIndex?: number;
+}) {
+  const reportUrl = `/api/reports/${initialData.client.slug}${templateIndex > 0 ? `?t=${templateIndex}` : ""}`;
+  const { data } = useSWR<PublicReportData>(reportUrl, fetcher, {
+    refreshInterval: 5 * 60 * 1000,
+    fallbackData: initialData,
+    revalidateOnFocus: false,
+  });
   const report = data ?? initialData;
   const [lastRefresh, setLastRefresh] = useState<Date | null>(null);
   const [downloading, setDownloading] = useState(false);
@@ -131,6 +139,25 @@ export function ReportView({ initialData }: { initialData: PublicReportData }) {
       </header>
 
       <main className="mx-auto max-w-6xl space-y-6 px-4 py-8">
+        {report.templates && report.templates.length > 1 && (
+          <div className="no-print flex flex-wrap items-center gap-2">
+            <span className="text-xs font-medium text-muted-foreground">Report:</span>
+            {report.templates.map((t) => (
+              <Link
+                key={t.index}
+                href={`/client/${report.client.slug}${t.index > 0 ? `?t=${t.index}` : ""}`}
+                className={`rounded-full border px-3 py-1 text-xs font-medium transition ${
+                  t.index === templateIndex
+                    ? "border-transparent text-white"
+                    : "bg-card text-muted-foreground hover:bg-accent"
+                }`}
+                style={t.index === templateIndex ? { backgroundColor: primary } : undefined}
+              >
+                {t.name}
+              </Link>
+            ))}
+          </div>
+        )}
         {report.trafficOverTime.length === 0 ? (
           <motion.div
             initial={{ opacity: 0, y: 12 }}

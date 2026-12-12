@@ -10,10 +10,17 @@ export async function generateMetadata({ params }: { params: { slug: string } })
   return { title: data ? `${data.client.name} — Performance Report` : "Report" };
 }
 
-export default async function ClientReportPage({ params }: { params: { slug: string } }) {
+export default async function ClientReportPage({
+  params,
+  searchParams,
+}: {
+  params: { slug: string };
+  searchParams: { t?: string };
+}) {
   const supabase = createClient();
-  const data = await getPublicReportData(supabase, params.slug);
+  const templateIndex = Math.max(0, parseInt(searchParams.t ?? "0", 10) || 0);
+  const data = await getPublicReportData(supabase, params.slug, templateIndex);
   if (!data) notFound();
 
-  return <ReportView initialData={data} />;
+  return <ReportView initialData={data} templateIndex={templateIndex} />;
 }

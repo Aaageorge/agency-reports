@@ -104,6 +104,10 @@ export function TemplateLibrary({ userPlan, clients = [] }: TemplateLibraryProps
           body: JSON.stringify({
             template_id: selectedTemplate.id,
             template_sections: buildSections(selectedTemplate),
+            append_template: {
+              template_id: selectedTemplate.id,
+              template_sections: buildSections(selectedTemplate),
+            },
           }),
         });
         const data = await res.json();

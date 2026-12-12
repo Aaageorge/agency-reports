@@ -258,7 +258,7 @@ export async function POST(request: Request, { params }: { params: { id: string 
 
   const { data: client } = await supabase
     .from("clients")
-    .select("id, name, agency_id, template_id, template_sections")
+    .select("id, name, agency_id, template_id, template_sections, templates_applied")
     .eq("id", params.id)
     .eq("agency_id", user.id)
     .maybeSingle();
@@ -267,7 +267,31 @@ export async function POST(request: Request, { params }: { params: { id: string 
     return NextResponse.json({ error: "Client not found" }, { status: 404 });
   }
 
-  const sections = ((client.template_sections ?? []) as TemplateSection[])
+  const body = await request.json().catch(() => ({}));
+  const regenerateAll = body?.all === true;
+  const templateIndex = Math.max(0, parseInt(body?.t ?? "0", 10) || 0);
+
+  // Resolve which template report to generate: 0 = primary, N = applied[N-1]
+  const applied = Array.isArray(client.templates_applied)
+    ? (client.templates_applied as {
+        template_id: string;
+        template_sections: TemplateSection[];
+      }[])
+    : [];
+  let targetTemplateId = client.template_id;
+  let rawSections: TemplateSection[];
+  if (templateIndex > 0) {
+    const entry = applied[templateIndex - 1];
+    if (!entry) {
+      return NextResponse.json({ error: "Template report not found" }, { status: 404 });
+    }
+    targetTemplateId = entry.template_id;
+    rawSections = entry.template_sections ?? [];
+  } else {
+    rawSections = (client.template_sections ?? []) as TemplateSection[];
+  }
+
+  const sections = rawSections
     .slice()
     .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
 
@@ -278,8 +302,6 @@ export async function POST(request: Request, { params }: { params: { id: string 
     );
   }
 
-  const body = await request.json().catch(() => ({}));
-  const regenerateAll = body?.all === true;
   const targets = sections
     .map((s, i) => ({ s, i }))
     .filter(({ s }) => regenerateAll || !(s.content ?? "").trim());
@@ -348,7 +370,7 @@ export async function POST(request: Request, { params }: { params: { id: string 
   const trend = calculateTrend(rows);
   const dateRange =
     rows.length > 0 ? `${rows[0].date} to ${rows[rows.length - 1].date}` : "no data";
-  const template = TEMPLATES.find((t) => t.id === client.template_id);
+  const template = TEMPLATES.find((t) => t.id === targetTemplateId);
 
   const apiKey = process.env.GROQ_API_KEY;
   const groq = apiKey ? new Groq({ apiKey }) : null;
@@ -418,9 +440,21 @@ export async function POST(request: Request, { params }: { params: { id: string 
     );
   }
 
+  // Persist back to the same template report we generated from
+  const updatePayload =
+    templateIndex === 0
+      ? { template_sections: nextSections }
+      : {
+          templates_applied: applied.map((entry, i) =>
+            i === templateIndex - 1
+              ? { ...entry, template_sections: nextSections }
+              : entry
+          ),
+        };
+
   const { error: updateError } = await supabase
     .from("clients")
-    .update({ template_sections: nextSections })
+    .update(updatePayload)
     .eq("id", client.id);
 
   if (updateError) {

@@ -8,8 +8,9 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
-import { ArrowLeft, Eye, EyeOff, Save, Sparkles } from "lucide-react";
+import { ArrowLeft, Eye, EyeOff, Save, Sparkles, ExternalLink } from "lucide-react";
 import type { Client } from "@/lib/types";
+import { TEMPLATES } from "@/lib/templates";
 
 interface Section {
   title: string;
@@ -29,7 +30,8 @@ export default function ReportEditorPage() {
   const router = useRouter();
   const supabase = createClient();
   const [client, setClient] = useState<Client | null>(null);
-  const [sections, setSections] = useState<Section[]>([]);
+  const [tabSections, setTabSections] = useState<Record<number, Section[]>>({});
+  const [activeTab, setActiveTab] = useState(0);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [generating, setGenerating] = useState(false);
@@ -55,13 +57,19 @@ export default function ReportEditorPage() {
         return;
       }
       setClient(data as Client);
-      const secs = (data.template_sections ?? []) as Section[];
-      setSections(
+      const map: Record<number, Section[]> = {};
+      const normalize = (secs: Section[]) =>
         secs
           .slice()
           .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
-          .map((s) => ({ ...s, content: s.content ?? "" }))
+          .map((s) => ({ ...s, content: s.content ?? "" }));
+      map[0] = normalize((data.template_sections ?? []) as Section[]);
+      ((data.templates_applied ?? []) as { template_sections?: Section[] }[]).forEach(
+        (entry, i) => {
+          map[i + 1] = normalize((entry.template_sections ?? []) as Section[]);
+        }
       );
+      setTabSections(map);
       setLoading(false);
     }
     load();
@@ -73,11 +81,16 @@ export default function ReportEditorPage() {
     setTimeout(() => setMessage(null), 3000);
   }
 
-  async function saveSections(next: Section[], publish?: boolean) {
+  async function saveSections(
+    next: Section[],
+    publish?: boolean,
+    t = activeTab
+  ) {
     setSaving(true);
-    const body: Record<string, unknown> = {
-      template_sections: next,
-    };
+    const body: Record<string, unknown> =
+      t === 0
+        ? { template_sections: next }
+        : { template_index: t, template_sections: next };
     if (publish !== undefined) body.is_published = publish;
 
     const res = await fetch(`/api/clients/${params.id}`, {
@@ -108,11 +121,12 @@ export default function ReportEditorPage() {
 
   async function handleGenerate(all = false) {
     setGenerating(true);
+    const t = activeTab;
     try {
       const res = await fetch(`/api/clients/${params.id}/generate-report`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ all }),
+        body: JSON.stringify({ all, t }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -120,9 +134,11 @@ export default function ReportEditorPage() {
         return;
       }
       if (data.sections) {
-        setSections(
-          (data.sections as Section[]).map((s) => ({ ...s, content: s.content ?? "" }))
-        );
+        const generated = (data.sections as Section[]).map((s) => ({
+          ...s,
+          content: s.content ?? "",
+        }));
+        setTabSections((prev) => ({ ...prev, [t]: generated }));
       }
       flash(
         "success",
@@ -138,7 +154,12 @@ export default function ReportEditorPage() {
   }
 
   function updateContent(index: number, content: string) {
-    setSections((prev) => prev.map((s, i) => (i === index ? { ...s, content } : s)));
+    setTabSections((prev) => ({
+      ...prev,
+      [activeTab]: (prev[activeTab] ?? []).map((s, i) =>
+        i === index ? { ...s, content } : s
+      ),
+    }));
   }
 
   if (loading) {
@@ -155,6 +176,23 @@ export default function ReportEditorPage() {
       </div>
     );
   }
+
+  const sections = tabSections[activeTab] ?? [];
+  const tabs = [
+    {
+      index: 0,
+      name:
+        TEMPLATES.find((t) => t.id === client.template_id)?.name ?? "Main report",
+    },
+    ...((client.templates_applied ?? []) as { template_id: string }[]).map(
+      (entry, i) => ({
+        index: i + 1,
+        name:
+          TEMPLATES.find((t) => t.id === entry.template_id)?.name ??
+          "Custom report",
+      })
+    ),
+  ];
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
@@ -192,8 +230,38 @@ export default function ReportEditorPage() {
             <Save className="mr-1 h-4 w-4" />
             {saving ? "Saving..." : "Save"}
           </Button>
+          {client.is_published && (
+            <Button asChild variant="outline" size="sm">
+              <a
+                href={`/client/${client.slug}${activeTab > 0 ? `?t=${activeTab}` : ""}`}
+                target="_blank"
+                rel="noreferrer"
+              >
+                <ExternalLink className="mr-1 h-4 w-4" />
+                View / PDF
+              </a>
+            </Button>
+          )}
         </div>
       </div>
+
+      {tabs.length > 1 && (
+        <div className="flex flex-wrap gap-2">
+          {tabs.map((tab) => (
+            <button
+              key={tab.index}
+              onClick={() => setActiveTab(tab.index)}
+              className={`rounded-full border px-3 py-1 text-xs font-medium transition ${
+                tab.index === activeTab
+                  ? "border-transparent bg-primary text-primary-foreground"
+                  : "bg-card text-muted-foreground hover:bg-accent"
+              }`}
+            >
+              {tab.name}
+            </button>
+          ))}
+        </div>
+      )}
 
       {message && (
         <div
