@@ -190,6 +190,16 @@ ${hasData ? "" : "7. No metrics data is available yet — write an analytical fr
 
 ${hasSources ? `## Source Breakdown:\n${sourceBreakdown.map((s) => `- ${s.name}: ${s.sessions.toLocaleString()} sessions (${s.share}%), $${s.revenue.toLocaleString()} revenue, ${s.convRate}% conv rate`).join("\n")}\n- Best Source: ${bestSource}\n- Worst Source: ${worstSource}` : "## Source Breakdown:\n- No source-level data available — do not speculate about specific sources."}
 
+## Data Coverage (your analysis is LIMITED to exactly this):
+- Daily metrics: sessions, users, pageviews, conversions, revenue, spend — totals and day-level values only
+- ${hasSources ? `Traffic sources: ${sourceBreakdown.length} sources with session counts and shares` : "Traffic sources: NONE — do not name or rank any source"}
+- ${hasSources ? "Revenue/spend per source: NOT available" : "Revenue/spend per source: NOT available"}
+- Keyword rankings, backlinks, domain authority, page speed, ad clicks/impressions/CTR/CPC, demographics, engagement rate, cart/checkout funnel steps: NOT available — NEVER cite numbers for these
+- Revenue attribution per channel: NOT available
+- External events (promotions, campaigns, site changes, holidays): NOT available
+
+Analyze ONLY what the data above actually measures. Depth comes from careful calculation and comparison of the provided numbers — not from speculation about unmeasured dimensions.
+
 ## THIS SECTION: ${section.title}
 Analytical Angle: ${SECTION_ANGLES[section.title] ?? section.description ?? `Analyze ${section.title} with focus on its specific metrics`}
 Description: ${section.description ?? "N/A"}
@@ -215,7 +225,7 @@ Insights to Cover: ${(section.insights ?? []).join(", ") || "N/A"}
         { role: "user", content: prompt },
       ],
       model: "openai/gpt-oss-120b",
-      temperature: 0.9,
+      temperature: 0.6,
       max_tokens: 6000,
       top_p: 0.95,
       frequency_penalty: 0.8,

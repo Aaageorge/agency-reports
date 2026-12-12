@@ -90,9 +90,9 @@ Focus ONLY on the section described in the user message. Analyze its specific me
 - **Key Findings (3 items):** a specific data point with context, a trend or pattern discovered, an opportunity or risk identified
 - **Recommendations (3 items):** immediate action (this week), short-term strategy (this month), long-term improvement (this quarter)
 
-## EXAMPLE OUTPUT (SEO Overview section — illustrative structure only; never copy its numbers)
+## EXAMPLE OUTPUT (SEO Overview section — illustrative structure only; never copy its numbers. Note how it states data limits instead of inventing keyword/backlink figures)
 {
-  "content": "Organic traffic demonstrated strong performance during the reporting period, accounting for 45% of total sessions with 10,535 visits. The 23% growth rate outpaced paid channels, indicating healthy SEO momentum. Google remains the dominant source, driving 89% of organic traffic. However, 12 keywords dropped from top 10 positions, requiring immediate attention. The average ranking position of 15.3 suggests significant opportunity for improvement through targeted content optimization.",
+  "content": "Organic-attributed sessions accounted for 45% of total traffic at 10,535 visits, up 23% versus the prior period — the strongest growth among all channels. Google drove 89% of that organic volume, indicating high channel concentration risk. Revenue per organic session held at the site average, so traffic growth translated directly into incremental revenue without conversion dilution. The data does not include keyword rankings, backlink profiles, or page-speed metrics, so search visibility quality cannot be assessed from this report alone. Day-level analysis shows organic sessions tracked the overall traffic curve closely, with no divergent spikes. The primary opportunity is expanding non-Google organic discovery; the primary risk is dependence on a single search engine.",
   "summary": "Strong 23% organic growth with room for keyword recovery",
   "keyFindings": [
     "Organic traffic grew 23% to 10,535 sessions (45% of total)",
