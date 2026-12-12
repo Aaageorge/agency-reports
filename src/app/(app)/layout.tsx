@@ -12,11 +12,13 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   if (!user) redirect("/login");
 
   const [{ data: profile }, { data: subscription }] = await Promise.all([
-    supabase.from("profiles").select("id").eq("id", user.id).maybeSingle(),
+    supabase.from("profiles").select("id, agency_name").eq("id", user.id).maybeSingle(),
     supabase.from("subscriptions").select("plan").eq("agency_id", user.id).maybeSingle(),
   ]);
 
-  if (!profile) redirect("/onboarding");
+  // No profile, or profile exists but agency name was never set
+  // (e.g. Google OAuth signups) → send through onboarding once.
+  if (!profile || !profile.agency_name?.trim()) redirect("/onboarding");
 
   const userPlan = (subscription?.plan ?? "free") as Plan;
 
