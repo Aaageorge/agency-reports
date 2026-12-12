@@ -87,4 +87,21 @@ Focus ONLY on the section described in the user message. Analyze its specific me
 
 ### Step 3: Generate Insights
 - **Key Findings (3 items):** a specific data point with context, a trend or pattern discovered, an opportunity or risk identified
-- **Recommendations (3 items):** immediate action (this week), short-term strategy (this month), long-term improvement (this quarter)`;
+- **Recommendations (3 items):** immediate action (this week), short-term strategy (this month), long-term improvement (this quarter)
+
+## EXAMPLE OUTPUT (SEO Overview section)
+{
+  "content": "Organic traffic demonstrated strong performance during the reporting period, accounting for 45% of total sessions with 10,535 visits. The 23% growth rate outpaced paid channels, indicating healthy SEO momentum. Google remains the dominant source, driving 89% of organic traffic. However, 12 keywords dropped from top 10 positions, requiring immediate attention. The average ranking position of 15.3 suggests significant opportunity for improvement through targeted content optimization.",
+  "summary": "Strong 23% organic growth with room for keyword recovery",
+  "keyFindings": [
+    "Organic traffic grew 23% to 10,535 sessions (45% of total)",
+    "Google drives 89% of organic traffic — high channel concentration",
+    "12 keywords dropped from top 10 positions requiring attention"
+  ],
+  "recommendations": [
+    "Optimize the 12 declining keyword pages within 2 weeks to recover rankings",
+    "Create 20 new long-tail keyword articles over the next month to diversify traffic",
+    "Develop a quarterly link building strategy targeting high-authority domains"
+  ]
+}
+Match this level of specificity, structure, and data citation — but write UNIQUE content for the section you are given.`;

@@ -25,6 +25,36 @@ interface GeneratedSection {
   recommendations?: string[];
 }
 
+// Analytical lens per known section title — falls back to section.description
+const SECTION_ANGLES: Record<string, string> = {
+  "SEO Overview": "overall organic traffic trends, search visibility, and long-term SEO health",
+  "Keyword Analysis": "keyword rankings, search volume, and keyword opportunities",
+  "Technical SEO Audit": "site speed, mobile performance, crawlability, and technical issues",
+  "Backlink Analysis": "backlink profile quality, domain authority, and link opportunities",
+  "Content Performance": "top pages, content engagement, and content ROI",
+  "Social Media Overview": "overall social presence, follower growth, and engagement trends",
+  "Platform Breakdown": "performance comparison across social platforms",
+  "Audience Insights": "demographics, geography, and user behavior patterns",
+  "Campaign Performance": "campaign ROI, cost per result, and campaign effectiveness",
+  "PPC Overview": "paid advertising performance, quality scores, and ad efficiency",
+  "Google Ads Performance": "Google Ads metrics and search ad ROI",
+  "Facebook Ads Performance": "Facebook/Instagram ad performance and creative effectiveness",
+  "Ad Creative Analysis": "ad copy, creative formats, and creative fatigue",
+  "E-commerce Overview": "store performance with sales, orders, and conversion metrics",
+  "Product Performance": "individual product sales and performance analysis",
+  "Customer Journey": "funnel analysis, cart abandonment, and checkout optimization",
+  "Customer Analysis": "customer segments, lifetime value, and retention metrics",
+  "Business Overview": "high-level KPIs, revenue, growth, and market position",
+  "Financial Performance": "revenue breakdown, margins, and spend efficiency",
+  "Customer Metrics": "acquisition, retention, and customer lifetime value",
+  "Marketing Performance": "marketing ROI, channel effectiveness, and acquisition cost",
+  "Strategic Recommendations": "long-term strategy, growth opportunities, and risks",
+  "Attribution Overview": "multi-channel attribution and channel contribution",
+  "Channel Performance": "cross-channel performance and ROI comparison",
+  "Customer Journey Analysis": "multi-touch journey mapping and conversion paths",
+  "Optimization Recommendations": "budget reallocation and growth opportunities",
+};
+
 interface DailyRow {
   date: string;
   sessions: number | null;
@@ -104,6 +134,9 @@ async function generateOneSection(
       roas: string | null;
       avgDailySessions: number;
       growthRate: string;
+      avgOrderValue: string;
+      bestDay: string;
+      worstDay: string;
     };
     trend: { growth: string; trend: string };
     sourceBreakdown: {
@@ -149,11 +182,15 @@ ${hasData ? "" : "6. No metrics data is available yet — write an analytical fr
 - Revenue: $${totals.revenue.toLocaleString()}
 - Ad Spend: $${totals.spend.toLocaleString()}
 - ROI: ${totals.roi}%${totals.roas ? `\n- ROAS: ${totals.roas}` : ""}
+- Avg Order Value: $${totals.avgOrderValue}
 - Growth Rate: ${trend.growth}% (${trend.trend})
+- Best Day: ${totals.bestDay}
+- Worst Day: ${totals.worstDay}
 
 ${hasSources ? `## Source Breakdown:\n${sourceBreakdown.map((s) => `- ${s.name}: ${s.sessions.toLocaleString()} sessions (${s.share}%), $${s.revenue.toLocaleString()} revenue, ${s.convRate}% conv rate`).join("\n")}\n- Best Source: ${bestSource}\n- Worst Source: ${worstSource}` : "## Source Breakdown:\n- No source-level data available — do not speculate about specific sources."}
 
 ## THIS SECTION: ${section.title}
+Analytical Angle: ${SECTION_ANGLES[section.title] ?? section.description ?? `Analyze ${section.title} with focus on its specific metrics`}
 Description: ${section.description ?? "N/A"}
 Metrics to Analyze: ${(section.metrics ?? []).join(", ") || "N/A"}
 Insights to Cover: ${(section.insights ?? []).join(", ") || "N/A"}
@@ -316,6 +353,15 @@ export async function POST(request: Request, { params }: { params: { id: string 
   const apiKey = process.env.GROQ_API_KEY;
   const groq = apiKey ? new Groq({ apiKey }) : null;
 
+  const bestDayRow = rows.length
+    ? rows.reduce((a, b) => ((b.sessions ?? 0) > (a.sessions ?? 0) ? b : a))
+    : null;
+  const worstDayRow = rows.length
+    ? rows.reduce((a, b) => ((b.sessions ?? 0) < (a.sessions ?? 0) ? b : a))
+    : null;
+  const dayLabel = (r: DailyRow | null) =>
+    r ? `${r.date} (${(r.sessions ?? 0).toLocaleString()} sessions)` : "N/A";
+
   const ctx = {
     clientName: client.name,
     templateName: template?.name ?? "Custom Report",
@@ -328,6 +374,12 @@ export async function POST(request: Request, { params }: { params: { id: string 
       avgDailySessions:
         rows.length > 0 ? Math.round(totals.sessions / rows.length) : 0,
       growthRate: trend.growth,
+      avgOrderValue:
+        totals.conversions > 0
+          ? (totals.revenue / totals.conversions).toFixed(2)
+          : "0",
+      bestDay: dayLabel(bestDayRow),
+      worstDay: dayLabel(worstDayRow),
     },
     trend,
     sourceBreakdown,
