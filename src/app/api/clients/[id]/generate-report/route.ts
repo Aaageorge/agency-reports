@@ -165,7 +165,7 @@ async function generateOneSection(
 3. Write in professional ${REPORT_LANGUAGE} (correct UTF-8).
 4. Provide UNIQUE insights and recommendations for THIS section only — no repeated phrasing across sections.
 5. Start with a strong opening sentence; close with a strategic summary.
-6. ZERO SPECULATION: every statement must be directly supported by the data above. Do NOT guess causes, motivations, or events (no promotions, weekends, algorithm changes, content publishes, technical issues). Do NOT infer engagement quality, audience behavior, or business context that the data does not measure. If the data cannot answer a question, say "the data does not show this" and move on. Recommendations may suggest general best practices but must not claim a specific cause for observed numbers.
+6. ZERO SPECULATION: every statement must be directly supported by the data above. Do NOT guess causes, motivations, or events (no promotions, weekends, algorithm changes, content publishes, technical issues). Do NOT infer engagement quality, audience behavior, or business context that the data does not measure. If the data cannot answer a question, say "the data does not show this" and move on. Do NOT cite industry benchmarks, peer-group averages, or "typical" figures unless those numbers appear in the data — comparisons must use only the provided metrics. Recommendations may suggest general best practices but must not claim a specific cause for observed numbers.
 ${hasData ? "" : "7. No metrics data is available yet — write an analytical framework describing what will be measured and how, without citing numbers."}
 
 ## Report Context:
