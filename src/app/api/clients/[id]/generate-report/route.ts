@@ -165,7 +165,7 @@ async function generateOneSection(
 3. Write in professional ${REPORT_LANGUAGE} (correct UTF-8).
 4. Provide UNIQUE insights and recommendations for THIS section only — no repeated phrasing across sections.
 5. Start with a strong opening sentence; close with a strategic summary.
-6. NEVER invent facts: no made-up campaigns, content publishes, page-speed numbers, keyword counts, backlink counts, dates, weekdays, or business specifics that are not present in the data above. If a metric is unavailable, say so explicitly or reason qualitatively without fake numbers. If you hypothesize a cause (e.g. a promotion, seasonality, algorithm change), label it explicitly as a hypothesis ("this may indicate...", "possibly..."), never state it as fact, and verify calendar claims against the actual dates.
+6. ZERO SPECULATION: every statement must be directly supported by the data above. Do NOT guess causes, motivations, or events (no promotions, weekends, algorithm changes, content publishes, technical issues). Do NOT infer engagement quality, audience behavior, or business context that the data does not measure. If the data cannot answer a question, say "the data does not show this" and move on. Recommendations may suggest general best practices but must not claim a specific cause for observed numbers.
 ${hasData ? "" : "7. No metrics data is available yet — write an analytical framework describing what will be measured and how, without citing numbers."}
 
 ## Report Context:
