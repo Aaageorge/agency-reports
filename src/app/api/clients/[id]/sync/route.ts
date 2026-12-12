@@ -91,6 +91,24 @@ export async function POST(_request: Request, { params }: { params: { id: string
     }
   }
 
+  // No integrations configured at all — nothing to sync, not an error
+  if (!client.ga4_property_id && !client.meta_ad_account_id) {
+    const { count } = await supabase
+      .from("metrics_daily")
+      .select("id", { count: "exact", head: true })
+      .eq("client_id", client.id);
+
+    return NextResponse.json({
+      synced: { days: 0, breakdownRows: 0, ga4: false, meta: false },
+      warnings: [],
+      notice:
+        (count ?? 0) > 0
+          ? `No integrations connected — the report uses your imported data (${count} days in metrics_daily). Connect GA4 or Meta to auto-sync.`
+          : "No integrations connected — import a CSV file or connect GA4/Meta to start syncing data.",
+      existingRows: count ?? 0,
+    });
+  }
+
   if (dailyRows.size === 0 && breakdownRows.length === 0) {
     // No new data from integrations — check whether imported CSV data already exists
     const { count } = await supabase
