@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState } from "react";
-import { BarChart3, ChevronLeft, ChevronRight, Lock } from "lucide-react";
+import { useEffect, useState } from "react";
+import { BarChart3, ChevronLeft, ChevronRight, Ellipsis, Lock } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -108,8 +108,13 @@ export function AppShell({
   const pathname = usePathname();
   const router = useRouter();
   const [collapsed, setCollapsed] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
   const planName = getPlan(userPlan)?.name ?? "Free";
   const SignOutIcon = footerNavigation[0].icon;
+
+  useEffect(() => {
+    setMoreOpen(false);
+  }, [pathname]);
 
   async function handleSignOut() {
     await createClient().auth.signOut();
@@ -196,7 +201,7 @@ export function AppShell({
       </aside>
 
       <div className="flex flex-1 flex-col">
-        <header className="flex h-16 items-center justify-between border-b px-6">
+        <header className="sticky top-0 z-40 flex h-16 items-center justify-between border-b bg-background/80 px-4 backdrop-blur-md sm:px-6">
           <div className="flex items-center gap-2 font-bold md:hidden">
             <BarChart3 className="h-5 w-5 text-primary" />
             AgencyReports
@@ -211,26 +216,115 @@ export function AppShell({
             </Button>
           </div>
         </header>
-        <main className="flex-1 overflow-auto p-6">{children}</main>
-        <nav className="flex border-t md:hidden">
-          {mainNavigation.map((item) => {
-            const locked = item.planRequired ? !hasAccess(userPlan, item.planRequired) : false;
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={cn(
-                  "flex flex-1 items-center justify-center gap-2 py-3 text-sm font-medium",
-                  pathname.startsWith(item.href) ? "text-primary" : "text-muted-foreground"
-                )}
-              >
-                <item.icon className="h-4 w-4" />
-                {locked && <Lock className="h-3 w-3" />}
-                <span className="hidden sm:inline">{item.name}</span>
-              </Link>
-            );
-          })}
+        <main className="flex-1 overflow-auto p-4 pb-[calc(6rem+env(safe-area-inset-bottom))] sm:p-6 md:pb-6">{children}</main>
+
+        {/* Mobile bottom navigation */}
+        <nav className="fixed inset-x-0 bottom-0 z-40 border-t bg-background/80 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden">
+          <div className="flex h-16 items-stretch">
+            {[...mainNavigation.slice(0, 3), { name: "More", href: "#more", icon: Ellipsis }].map(
+              (item) => {
+                const isMore = item.href === "#more";
+                const locked = !isMore && item.planRequired ? !hasAccess(userPlan, item.planRequired) : false;
+                const active = !isMore && pathname.startsWith(item.href);
+                const cls = cn(
+                  "relative flex flex-1 flex-col items-center justify-center gap-1 text-[11px] font-medium transition-all active:scale-95",
+                  active || (isMore && moreOpen) ? "text-primary" : "text-muted-foreground"
+                );
+                const inner = (
+                  <>
+                    {active && (
+                      <span className="absolute top-1.5 h-1 w-8 rounded-full bg-primary" />
+                    )}
+                    <span
+                      className={cn(
+                        "relative flex h-8 w-14 items-center justify-center rounded-full transition-colors",
+                        active && "bg-primary/10"
+                      )}
+                    >
+                      <item.icon className="h-5 w-5" />
+                      {locked && <Lock className="absolute -right-0.5 -top-0.5 h-3 w-3 text-muted-foreground" />}
+                    </span>
+                    <span className="max-w-full truncate px-1">{item.name}</span>
+                  </>
+                );
+                return isMore ? (
+                  <button key="more" type="button" onClick={() => setMoreOpen(true)} className={cls}>
+                    {inner}
+                  </button>
+                ) : (
+                  <Link key={item.href} href={item.href} className={cls}>
+                    {inner}
+                  </Link>
+                );
+              }
+            )}
+          </div>
         </nav>
+
+        {/* Mobile "More" sheet */}
+        {moreOpen && (
+          <div className="fixed inset-0 z-50 md:hidden">
+            <div
+              className="absolute inset-0 animate-in bg-black/50 backdrop-blur-sm fade-in-0 duration-200"
+              onClick={() => setMoreOpen(false)}
+            />
+            <div className="absolute inset-x-0 bottom-0 max-h-[85vh] animate-in overflow-y-auto rounded-t-3xl border-t bg-background pb-[env(safe-area-inset-bottom)] shadow-2xl slide-in-from-bottom duration-300">
+              <div className="mx-auto mt-2.5 h-1 w-10 rounded-full bg-muted" />
+              {userEmail && (
+                <div className="flex items-center gap-3 border-b px-5 py-4">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 font-bold text-primary">
+                    {userEmail.charAt(0).toUpperCase()}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-sm font-medium">{userEmail}</div>
+                    <div className="text-xs capitalize text-muted-foreground">{planName} plan</div>
+                  </div>
+                </div>
+              )}
+              <div className="space-y-1 p-3">
+                {[...mainNavigation.slice(3), ...accountNavigation, ...helpNavigation].map(
+                  (item) => {
+                    const locked = item.planRequired ? !hasAccess(userPlan, item.planRequired) : false;
+                    const active = pathname.startsWith(item.href);
+                    return (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        onClick={() => setMoreOpen(false)}
+                        className={cn(
+                          "flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium transition-colors active:bg-accent",
+                          active ? "bg-primary/10 text-primary" : "text-foreground hover:bg-accent"
+                        )}
+                      >
+                        <item.icon className="h-5 w-5 shrink-0" />
+                        <span className="flex-1">{item.name}</span>
+                        {item.badge && (
+                          <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-semibold uppercase text-primary">
+                            {item.badge}
+                          </span>
+                        )}
+                        {locked && <Lock className="h-4 w-4 text-muted-foreground" />}
+                      </Link>
+                    );
+                  }
+                )}
+              </div>
+              <div className="border-t p-3">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMoreOpen(false);
+                    handleSignOut();
+                  }}
+                  className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-red-50 hover:text-red-600 active:bg-red-50 dark:hover:bg-red-950/40"
+                >
+                  <SignOutIcon className="h-5 w-5 shrink-0" />
+                  {footerNavigation[0].name}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
