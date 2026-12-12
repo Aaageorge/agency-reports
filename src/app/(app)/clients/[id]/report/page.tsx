@@ -35,7 +35,17 @@ export default function ReportEditorPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [generating, setGenerating] = useState(false);
+  const [genSeconds, setGenSeconds] = useState(0);
   const [message, setMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
+
+  useEffect(() => {
+    if (!generating) {
+      setGenSeconds(0);
+      return;
+    }
+    const timer = setInterval(() => setGenSeconds((s) => s + 1), 1000);
+    return () => clearInterval(timer);
+  }, [generating]);
 
   useEffect(() => {
     async function load() {
@@ -283,6 +293,35 @@ export default function ReportEditorPage() {
         >
           {message.text}
         </div>
+      )}
+
+      {generating && (
+        <Card className="border-purple-200 bg-purple-50/60 dark:border-purple-900 dark:bg-purple-950/30">
+          <CardContent className="flex items-center gap-4 p-5">
+            <div className="relative flex h-12 w-12 shrink-0 items-center justify-center">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-purple-400 opacity-40" />
+              <Sparkles className="relative h-6 w-6 text-purple-600 dark:text-purple-300" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="font-semibold text-purple-900 dark:text-purple-200">
+                AI is writing your report… {genSeconds}s
+              </p>
+              <p className="text-sm text-purple-700 dark:text-purple-300">
+                Each section is generated individually with deep analysis — this
+                usually takes 1–3 minutes. Please keep this tab open.
+              </p>
+            </div>
+            <div className="hidden shrink-0 gap-1 sm:flex" aria-hidden>
+              {[0, 1, 2].map((i) => (
+                <span
+                  key={i}
+                  className="h-2 w-2 animate-bounce rounded-full bg-purple-500"
+                  style={{ animationDelay: `${i * 150}ms` }}
+                />
+              ))}
+            </div>
+          </CardContent>
+        </Card>
       )}
 
       {sections.length === 0 ? (
