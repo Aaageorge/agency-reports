@@ -88,7 +88,16 @@ export default function LandingPage() {
       </main>
 
       <footer className="border-t py-8 text-center text-sm text-muted-foreground">
-        © {new Date().getFullYear()} AgencyReports. All rights reserved.
+        <p>
+          © {new Date().getFullYear()} AgencyReports ·{" "}
+          <Link href="/privacy" className="hover:text-foreground hover:underline">
+            Privacy Policy
+          </Link>{" "}
+          ·{" "}
+          <Link href="/terms" className="hover:text-foreground hover:underline">
+            Terms of Service
+          </Link>
+        </p>
       </footer>
     </div>
   );
