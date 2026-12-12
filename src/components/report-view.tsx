@@ -75,7 +75,7 @@ export function ReportView({ initialData }: { initialData: PublicReportData }) {
   const { totals } = report;
 
   return (
-    <div className="min-h-screen bg-muted/30">
+    <div id="report-export" className="min-h-screen bg-muted/30">
       {/* Client-branded header */}
       <header className="border-b bg-card">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-5">

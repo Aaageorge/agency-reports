@@ -1,4 +1,4 @@
-export const REPORT_LANGUAGE = "Arabic";
+export const REPORT_LANGUAGE = "English";
 
 export const AI_SYSTEM_PROMPT = `# SYSTEM PROMPT: Professional Marketing Report AI Analyst
 

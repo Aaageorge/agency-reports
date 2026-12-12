@@ -65,20 +65,22 @@ function fallbackContent(
   },
   bestSource: string
 ): GeneratedSection {
-  const metrics = (section.metrics ?? []).slice(0, 3).join("، ");
+  const metrics = (section.metrics ?? []).slice(0, 3).join(", ");
+  const sourceSentence =
+    bestSource !== "N/A" ? ` Best performing source: ${bestSource}.` : "";
   return {
     title: section.title,
-    content: `يُقدم هذا القسم تحليلاً معمقاً لـ ${section.title} يركز على ${metrics || "المؤشرات الرئيسية"}. أظهر الأداء العام ${totals.sessions.toLocaleString()} جلسة بإيرادات $${totals.revenue.toLocaleString()} (${totals.convRate}% معدل تحويل). أفضل مصدر أداءً: ${bestSource}.`,
-    summary: `تحليل ${section.title}: ${totals.sessions.toLocaleString()} جلسة، ${totals.convRate}% معدل تحويل`,
+    content: `Analysis for ${section.title}: this section focuses on ${metrics || "key performance indicators"}. Overall performance showed ${totals.sessions.toLocaleString()} sessions with $${totals.revenue.toLocaleString()} revenue (${totals.convRate}% conversion rate).${sourceSentence}`,
+    summary: `${section.title}: ${totals.sessions.toLocaleString()} sessions, ${totals.convRate}% conversion rate`,
     keyFindings: [
-      `${totals.sessions.toLocaleString()} جلسة إجمالية`,
-      `${totals.convRate}% معدل التحويل`,
-      `أفضل مصدر: ${bestSource}`,
+      `${totals.sessions.toLocaleString()} total sessions`,
+      `${totals.convRate}% conversion rate`,
+      ...(bestSource !== "N/A" ? [`Best source: ${bestSource}`] : []),
     ],
     recommendations: [
-      `مراجعة أداء ${section.metrics?.[0] ?? "المؤشرات الرئيسية"} في هذا القسم`,
-      `تحسين استراتيجية ${section.title} بناءً على أفضل القنوات`,
-      "متابعة دورية لمؤشرات الأداء",
+      `Review ${section.metrics?.[0] ?? "key metrics"} performance for this section`,
+      `Optimize ${section.title.toLowerCase()} based on top-performing channels`,
+      "Continue monitoring performance trends",
     ],
   };
 }
@@ -115,9 +117,11 @@ async function generateOneSection(
   }
 ): Promise<GeneratedSection> {
   const { totals, trend, sourceBreakdown, totalSections } = ctx;
-  const bestSource = sourceBreakdown[0]?.name ?? "Unknown";
-  const worstSource =
-    sourceBreakdown[sourceBreakdown.length - 1]?.name ?? "Unknown";
+  const hasSources = sourceBreakdown.length > 0;
+  const bestSource = hasSources ? sourceBreakdown[0].name : "N/A";
+  const worstSource = hasSources
+    ? sourceBreakdown[sourceBreakdown.length - 1].name
+    : "N/A";
   const hasData = totals.sessions > 0;
 
   const prompt = `You are a senior marketing analyst. Generate a UNIQUE, DETAILED analysis for ONE report section only: "${section.title}"
@@ -147,10 +151,7 @@ ${hasData ? "" : "6. No metrics data is available yet — write an analytical fr
 - ROI: ${totals.roi}%${totals.roas ? `\n- ROAS: ${totals.roas}` : ""}
 - Growth Rate: ${trend.growth}% (${trend.trend})
 
-## Source Breakdown:
-${sourceBreakdown.map((s) => `- ${s.name}: ${s.sessions.toLocaleString()} sessions (${s.share}%), $${s.revenue.toLocaleString()} revenue, ${s.convRate}% conv rate`).join("\n") || "- No source data available"}
-- Best Source: ${bestSource}
-- Worst Source: ${worstSource}
+${hasSources ? `## Source Breakdown:\n${sourceBreakdown.map((s) => `- ${s.name}: ${s.sessions.toLocaleString()} sessions (${s.share}%), $${s.revenue.toLocaleString()} revenue, ${s.convRate}% conv rate`).join("\n")}\n- Best Source: ${bestSource}\n- Worst Source: ${worstSource}` : "## Source Breakdown:\n- No source-level data available — do not speculate about specific sources."}
 
 ## THIS SECTION: ${section.title}
 Description: ${section.description ?? "N/A"}
