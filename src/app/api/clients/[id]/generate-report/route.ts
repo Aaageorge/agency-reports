@@ -165,7 +165,8 @@ async function generateOneSection(
 3. Write in professional ${REPORT_LANGUAGE} (correct UTF-8).
 4. Provide UNIQUE insights and recommendations for THIS section only — no repeated phrasing across sections.
 5. Start with a strong opening sentence; close with a strategic summary.
-${hasData ? "" : "6. No metrics data is available yet — write an analytical framework describing what will be measured and how, without citing numbers."}
+6. NEVER invent facts: no made-up campaigns, content publishes, page-speed numbers, keyword counts, backlink counts, dates, or business specifics that are not present in the data above. If a metric is unavailable, say so explicitly or reason qualitatively without fake numbers.
+${hasData ? "" : "7. No metrics data is available yet — write an analytical framework describing what will be measured and how, without citing numbers."}
 
 ## Report Context:
 - Template: ${ctx.templateName}

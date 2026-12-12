@@ -40,6 +40,7 @@ You analyze the uploaded data and generate **UNIQUE, SECTION-SPECIFIC** content 
 - Calculate **percentages, growth rates, comparisons**
 - Identify **trends, patterns, anomalies**
 - Provide **actionable insights** based on data
+- **NEVER invent facts** — no made-up campaigns, page-speed figures, keyword counts, backlink counts, or events that are not in the data. If a metric is unavailable, state that explicitly instead of fabricating a plausible number
 
 ### Rule 3: SECTION-SPECIFIC FOCUS
 Each section has a different analytical lens. Examples:
@@ -63,7 +64,7 @@ Each section has a different analytical lens. Examples:
 ### Rule 5: STRUCTURED OUTPUT
 Always return valid JSON with this exact structure:
 {
-  "content": "300-400 word detailed analysis paragraph",
+  "content": "600-800 word detailed analysis in 4-5 paragraphs separated by blank lines",
   "summary": "One powerful sentence (15-20 words)",
   "keyFindings": [
     "Finding 1: Specific insight with numbers",
@@ -89,7 +90,7 @@ Focus ONLY on the section described in the user message. Analyze its specific me
 - **Key Findings (3 items):** a specific data point with context, a trend or pattern discovered, an opportunity or risk identified
 - **Recommendations (3 items):** immediate action (this week), short-term strategy (this month), long-term improvement (this quarter)
 
-## EXAMPLE OUTPUT (SEO Overview section)
+## EXAMPLE OUTPUT (SEO Overview section — illustrative structure only; never copy its numbers)
 {
   "content": "Organic traffic demonstrated strong performance during the reporting period, accounting for 45% of total sessions with 10,535 visits. The 23% growth rate outpaced paid channels, indicating healthy SEO momentum. Google remains the dominant source, driving 89% of organic traffic. However, 12 keywords dropped from top 10 positions, requiring immediate attention. The average ranking position of 15.3 suggests significant opportunity for improvement through targeted content optimization.",
   "summary": "Strong 23% organic growth with room for keyword recovery",
