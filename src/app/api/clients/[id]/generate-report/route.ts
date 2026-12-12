@@ -213,9 +213,9 @@ Insights to Cover: ${(section.insights ?? []).join(", ") || "N/A"}
         { role: "system", content: AI_SYSTEM_PROMPT },
         { role: "user", content: prompt },
       ],
-      model: "llama-3.3-70b-versatile",
+      model: "openai/gpt-oss-120b",
       temperature: 0.9,
-      max_tokens: 4000,
+      max_tokens: 6000,
       top_p: 0.95,
       frequency_penalty: 0.8,
       presence_penalty: 0.8,
@@ -242,7 +242,8 @@ Insights to Cover: ${(section.insights ?? []).join(", ") || "N/A"}
         ? parsed.recommendations
         : undefined,
     };
-  } catch {
+  } catch (err) {
+    console.error(`AI generation failed for "${section.title}":`, err);
     return fallbackContent(section, totals, bestSource);
   }
 }
