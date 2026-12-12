@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { createClient } from "@/lib/supabase/client";
 import { hasAccess, type Plan } from "@/lib/plan-access";
 import { TEMPLATES, templateFields, type Template } from "@/lib/templates";
 import { Lock, LayoutTemplate } from "lucide-react";
@@ -37,6 +38,20 @@ interface TemplateLibraryProps {
 const NEW_CLIENT = "__new__";
 
 export function TemplateLibrary({ userPlan, clients = [] }: TemplateLibraryProps) {
+  const supabase = createClient();
+  // Server-rendered list can be stale (e.g. client created after page load) —
+  // refresh it client-side so the picker always shows every client.
+  const [liveClients, setLiveClients] = useState(clients);
+  useEffect(() => {
+    supabase
+      .from("clients")
+      .select("id, name")
+      .order("created_at", { ascending: false })
+      .then(({ data }) => {
+        if (data) setLiveClients(data as Pick<Client, "id" | "name">[]);
+      });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
   const [selectedTemplate, setSelectedTemplate] = useState<Template | null>(null);
   const [clientChoice, setClientChoice] = useState<string>(NEW_CLIENT);
@@ -53,7 +68,7 @@ export function TemplateLibrary({ userPlan, clients = [] }: TemplateLibraryProps
 
   function openTemplate(template: Template) {
     setSelectedTemplate(template);
-    setClientChoice(clients.length > 0 ? NEW_CLIENT : NEW_CLIENT);
+    setClientChoice(NEW_CLIENT);
     setClientName("");
     setAutoGenerate(true);
     setError("");
@@ -139,6 +154,14 @@ export function TemplateLibrary({ userPlan, clients = [] }: TemplateLibraryProps
 
       if (targetId) router.push(`/clients/${targetId}/report`);
       router.refresh();
+      // keep picker list fresh (e.g. just-created client)
+      supabase
+        .from("clients")
+        .select("id, name")
+        .order("created_at", { ascending: false })
+        .then(({ data }) => {
+          if (data) setLiveClients(data as Pick<Client, "id" | "name">[]);
+        });
     } catch {
       setError("Something went wrong");
     } finally {
@@ -231,7 +254,7 @@ export function TemplateLibrary({ userPlan, clients = [] }: TemplateLibraryProps
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-2">
-            {clients.length > 0 && (
+            {liveClients.length > 0 && (
               <div className="space-y-2">
                 <Label>Apply to</Label>
                 <Select value={clientChoice} onValueChange={setClientChoice}>
@@ -240,7 +263,7 @@ export function TemplateLibrary({ userPlan, clients = [] }: TemplateLibraryProps
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value={NEW_CLIENT}>+ New client</SelectItem>
-                    {clients.map((c) => (
+                    {liveClients.map((c) => (
                       <SelectItem key={c.id} value={c.id}>
                         {c.name}
                       </SelectItem>
