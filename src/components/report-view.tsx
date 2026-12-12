@@ -66,6 +66,7 @@ export function ReportView({ initialData }: { initialData: PublicReportData }) {
   );
   const report = data ?? initialData;
   const [lastRefresh, setLastRefresh] = useState<Date | null>(null);
+  const [downloading, setDownloading] = useState(false);
   const primary = report.client.primary_color || "#1e40af";
 
   useEffect(() => {
@@ -105,13 +106,25 @@ export function ReportView({ initialData }: { initialData: PublicReportData }) {
             </span>
             <button
               onClick={async () => {
-                const { generateReportPDF } = await import("@/lib/generate-pdf");
-                generateReportPDF(report);
+                setDownloading(true);
+                try {
+                  const { generateReportPDF } = await import("@/lib/generate-pdf");
+                  await generateReportPDF(report);
+                } catch {
+                  // keep silent — user can retry
+                } finally {
+                  setDownloading(false);
+                }
               }}
-              className="no-print flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium transition hover:bg-accent"
+              disabled={downloading}
+              className="no-print flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium transition hover:bg-accent disabled:opacity-50"
             >
-              <Download className="h-3.5 w-3.5" />
-              PDF
+              {downloading ? (
+                <RefreshCw className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Download className="h-3.5 w-3.5" />
+              )}
+              {downloading ? "Generating..." : "PDF"}
             </button>
           </div>
         </div>
