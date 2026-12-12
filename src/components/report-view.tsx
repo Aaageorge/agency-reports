@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import useSWR from "swr";
 import { motion } from "framer-motion";
 import { Users, MousePointerClick, Percent, DollarSign, RefreshCw, BarChart3, Download } from "lucide-react";
@@ -59,27 +58,30 @@ function MetricCard({
 const fetcher = (url: string): Promise<PublicReportData> =>
   fetch(url, { cache: "no-store" }).then((r) => r.json());
 
-export function ReportView({
-  initialData,
-  templateIndex = 0,
-}: {
-  initialData: PublicReportData;
-  templateIndex?: number;
-}) {
+export function ReportView({ initialData }: { initialData: PublicReportData }) {
+  const [templateIndex, setTemplateIndex] = useState(0);
   const reportUrl = `/api/reports/${initialData.client.slug}${templateIndex > 0 ? `?t=${templateIndex}` : ""}`;
   const { data } = useSWR<PublicReportData>(reportUrl, fetcher, {
     refreshInterval: 5 * 60 * 1000,
-    fallbackData: initialData,
+    fallbackData: templateIndex === 0 ? initialData : undefined,
     revalidateOnFocus: false,
   });
-  const report = data ?? initialData;
+  const report = data ?? (templateIndex === 0 ? initialData : null);
   const [lastRefresh, setLastRefresh] = useState<Date | null>(null);
   const [downloading, setDownloading] = useState(false);
-  const primary = report.client.primary_color || "#1e40af";
+  const primary = report?.client.primary_color || "#1e40af";
 
   useEffect(() => {
     if (data) setLastRefresh(new Date());
   }, [data]);
+
+  if (!report) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-muted/30">
+        <RefreshCw className="h-6 w-6 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
 
   const { totals } = report;
 
@@ -143,9 +145,9 @@ export function ReportView({
           <div className="no-print flex flex-wrap items-center gap-2">
             <span className="text-xs font-medium text-muted-foreground">Report:</span>
             {report.templates.map((t) => (
-              <Link
+              <button
                 key={t.index}
-                href={`/client/${report.client.slug}${t.index > 0 ? `?t=${t.index}` : ""}`}
+                onClick={() => setTemplateIndex(t.index)}
                 className={`rounded-full border px-3 py-1 text-xs font-medium transition ${
                   t.index === templateIndex
                     ? "border-transparent text-white"
@@ -154,7 +156,7 @@ export function ReportView({
                 style={t.index === templateIndex ? { backgroundColor: primary } : undefined}
               >
                 {t.name}
-              </Link>
+              </button>
             ))}
           </div>
         )}

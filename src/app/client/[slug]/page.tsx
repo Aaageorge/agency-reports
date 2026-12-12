@@ -1,24 +1,20 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { createPublicClient } from "@/lib/supabase/public";
 import { getPublicReportData } from "@/lib/report";
 import { ReportView } from "@/components/report-view";
 
+// CDN-cache the rendered report for 5 minutes — repeat views are instant.
+export const revalidate = 300;
+
 export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
-  const supabase = createClient();
+  const supabase = createPublicClient();
   const data = await getPublicReportData(supabase, params.slug);
   return { title: data ? `${data.client.name} — Performance Report` : "Report" };
 }
 
-export default async function ClientReportPage({
-  params,
-  searchParams,
-}: {
-  params: { slug: string };
-  searchParams: { t?: string };
-}) {
-  const supabase = createClient();
-  const templateIndex = Math.max(0, parseInt(searchParams.t ?? "0", 10) || 0);
+export default async function ClientReportPage({ params }: { params: { slug: string } }) {
+  const supabase = createPublicClient();
 
   // Distinguish "draft report" from "no such report" so preview links
   // don't dead-end on a bare 404.
@@ -42,8 +38,8 @@ export default async function ClientReportPage({
     );
   }
 
-  const data = await getPublicReportData(supabase, params.slug, templateIndex);
+  const data = await getPublicReportData(supabase, params.slug);
   if (!data) notFound();
 
-  return <ReportView initialData={data} templateIndex={templateIndex} />;
+  return <ReportView initialData={data} />;
 }
