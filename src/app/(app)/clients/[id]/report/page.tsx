@@ -8,7 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
-import { ArrowLeft, Eye, EyeOff, Save, Sparkles, ExternalLink } from "lucide-react";
+import { ArrowLeft, Eye, EyeOff, Save, Sparkles, ExternalLink, RefreshCw } from "lucide-react";
 import type { Client } from "@/lib/types";
 import { TEMPLATES } from "@/lib/templates";
 
@@ -225,6 +225,16 @@ export default function ReportEditorPage() {
           >
             <Sparkles className="mr-1 h-4 w-4" />
             {generating ? "Generating..." : "Generate with AI"}
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => handleGenerate(true)}
+            disabled={generating || saving}
+            title="Regenerate ALL sections with AI, replacing existing content"
+          >
+            <RefreshCw className="mr-1 h-4 w-4" />
+            Regenerate all
           </Button>
           <Button size="sm" onClick={handleSave} disabled={saving}>
             <Save className="mr-1 h-4 w-4" />
