@@ -197,7 +197,7 @@ Insights to Cover: ${(section.insights ?? []).join(", ") || "N/A"}
 
 ## Generate JSON matching this exact structure:
 {
-  "content": "300-400 word detailed UNIQUE ${REPORT_LANGUAGE} analysis for ${section.title} only. Reference specific numbers, trends and comparisons relevant to this section's focus. Do NOT repeat the overall stats block verbatim.",
+  "content": "600-800 word DETAILED ${REPORT_LANGUAGE} analysis for ${section.title} only, organized into 4-5 clear paragraphs separated by blank lines (8-12 substantial sentences each). Paragraph flow: (1) context and headline numbers, (2) deep data analysis with specific figures and comparisons, (3) trends, anomalies and root-cause reasoning, (4) risks and opportunities, (5) strategic closing takeaway. Reference specific numbers, trends and comparisons relevant to this section's focus. Do NOT repeat the overall stats block verbatim.",
   "summary": "One powerful sentence (15-20 words) specific to ${section.title}",
   "keyFindings": ["Finding 1: specific insight with numbers for this section", "Finding 2: trend or pattern in this area", "Finding 3: opportunity or risk identified"],
   "recommendations": ["Recommendation 1: specific action + expected impact + timeline", "Recommendation 2: different strategy for this section", "Recommendation 3: long-term improvement"]
@@ -215,7 +215,7 @@ Insights to Cover: ${(section.insights ?? []).join(", ") || "N/A"}
       ],
       model: "llama-3.3-70b-versatile",
       temperature: 0.9,
-      max_tokens: 3000,
+      max_tokens: 4000,
       top_p: 0.95,
       frequency_penalty: 0.8,
       presence_penalty: 0.8,
