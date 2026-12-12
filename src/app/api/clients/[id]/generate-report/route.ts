@@ -137,6 +137,8 @@ async function generateOneSection(
       avgOrderValue: string;
       bestDay: string;
       worstDay: string;
+      bestDaySourceMix: string;
+      worstDaySourceMix: string;
     };
     trend: { growth: string; trend: string };
     sourceBreakdown: {
@@ -187,6 +189,8 @@ ${hasData ? "" : "7. No metrics data is available yet — write an analytical fr
 - Growth Rate: ${trend.growth}% (${trend.trend})
 - Best Day: ${totals.bestDay}
 - Worst Day: ${totals.worstDay}
+- Source mix on best day: ${totals.bestDaySourceMix}
+- Source mix on worst day: ${totals.worstDaySourceMix}
 
 ${hasSources ? `## Source Breakdown:\n${sourceBreakdown.map((s) => `- ${s.name}: ${s.sessions.toLocaleString()} sessions (${s.share}%), $${s.revenue.toLocaleString()} revenue, ${s.convRate}% conv rate`).join("\n")}\n- Best Source: ${bestSource}\n- Worst Source: ${worstSource}` : "## Source Breakdown:\n- No source-level data available — do not speculate about specific sources."}
 
@@ -396,6 +400,25 @@ export async function POST(request: Request, { params }: { params: { id: string 
   const dayLabel = (r: DailyRow | null) =>
     r ? `${r.date} (${(r.sessions ?? 0).toLocaleString()} sessions)` : "N/A";
 
+  // Real per-day source mix so the model can compare best/worst days
+  // with actual data instead of guessing channel correlations
+  const daySourceMix = (date?: string) => {
+    if (!date) return "N/A";
+    const dayRows = (breakdown ?? []).filter(
+      (b) => b.kind === "source" && b.date === date
+    );
+    const dayTotal = dayRows.reduce((s, b) => s + Number(b.value ?? 0), 0);
+    if (!dayTotal) return "no source data for this day";
+    return dayRows
+      .sort((a, b) => Number(b.value ?? 0) - Number(a.value ?? 0))
+      .slice(0, 3)
+      .map(
+        (b) =>
+          `${b.name} ${((Number(b.value ?? 0) / dayTotal) * 100).toFixed(1)}%`
+      )
+      .join(", ");
+  };
+
   const ctx = {
     clientName: client.name,
     templateName: template?.name ?? "Custom Report",
@@ -414,6 +437,8 @@ export async function POST(request: Request, { params }: { params: { id: string 
           : "0",
       bestDay: dayLabel(bestDayRow),
       worstDay: dayLabel(worstDayRow),
+      bestDaySourceMix: daySourceMix(bestDayRow?.date),
+      worstDaySourceMix: daySourceMix(worstDayRow?.date),
     },
     trend,
     sourceBreakdown,
