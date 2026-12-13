@@ -140,6 +140,50 @@ export async function getPublicReportData(
     ? String(metrics[metrics.length - 1].date).slice(0, 10)
     : null;
 
+  // ---- Connected accounts (OAuth integrations) ----
+  const { data: integrationRows } = await supabase
+    .from("integrations")
+    .select("id, platform, account_name")
+    .eq("client_id", client.id);
+
+  let connectedAccounts:
+    | { platform: string; name: string; days: { date: string; metrics: Record<string, number> }[] }[]
+    | undefined;
+
+  if (integrationRows && integrationRows.length > 0) {
+    const { data: metricRows } = await supabase
+      .from("integration_metrics_daily")
+      .select("integration_id, date, metrics")
+      .eq("client_id", client.id)
+      .order("date", { ascending: false })
+      .limit(5000);
+
+    const byIntegration = new Map<
+      string,
+      { date: string; metrics: Record<string, number> }[]
+    >();
+    for (const row of metricRows ?? []) {
+      const list = byIntegration.get(row.integration_id) ?? [];
+      if (list.length < 120) {
+        // rows arrive desc — unshift keeps ascending order, capped at 120 days
+        list.unshift({
+          date: String(row.date).slice(0, 10),
+          metrics: (row.metrics ?? {}) as Record<string, number>,
+        });
+      }
+      byIntegration.set(row.integration_id, list);
+    }
+
+    connectedAccounts = integrationRows
+      .map((i) => ({
+        platform: i.platform as string,
+        name: (i.account_name as string | null) ?? "Connected account",
+        days: byIntegration.get(i.id) ?? [],
+      }))
+      .filter((a) => a.days.length > 0);
+    if (connectedAccounts.length === 0) connectedAccounts = undefined;
+  }
+
   return {
     client: {
       name: client.name,
@@ -160,6 +204,7 @@ export async function getPublicReportData(
     trafficSources,
     topPages,
     lastUpdated: new Date().toISOString(),
+    ...(connectedAccounts ? { connectedAccounts } : {}),
     templateId: effectiveTemplateId ?? null,
     // list of report variants for the template switcher (only when >1)
     ...(applied.length > 0

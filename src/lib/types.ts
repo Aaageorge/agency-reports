@@ -86,6 +86,11 @@ export interface PublicReportData {
   dateRange?: { from: string; to: string };
   templateId?: string | null;
   templates?: { index: number; id: string | null; name: string }[];
+  connectedAccounts?: {
+    platform: string;
+    name: string;
+    days: { date: string; metrics: Record<string, number> }[];
+  }[];
   sections?: {
     title: string;
     content: string;

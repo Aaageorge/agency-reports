@@ -1,6 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { ClientSetupForm } from "@/components/client-setup-form";
+import { ConnectedMetricsPanel } from "@/components/connected-metrics-panel";
 import type { Client } from "@/lib/types";
 
 export default async function ClientSetupPage({ params }: { params: { id: string } }) {
@@ -28,6 +29,7 @@ export default async function ClientSetupPage({ params }: { params: { id: string
         </p>
       </div>
       <ClientSetupForm client={client as Client} />
+      <ConnectedMetricsPanel clientId={client.id} />
     </div>
   );
 }
