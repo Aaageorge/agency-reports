@@ -213,7 +213,11 @@ export function ConnectionsManager({ integrations, clients, picker, oauthError, 
       } else if (d.expired) {
         flash("error", "Token expired — please reconnect this account");
       } else {
-        flash("success", `Synced ${d.rowsWritten} day${d.rowsWritten === 1 ? "" : "s"} of metrics`);
+        flash(
+          "success",
+          `Synced ${d.rowsWritten} day${d.rowsWritten === 1 ? "" : "s"} of metrics` +
+            (d.windowUsed ? ` (window: ${d.windowUsed}d)` : "")
+        );
       }
     } catch {
       flash("error", "Sync failed — check your connection");

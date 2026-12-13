@@ -36,6 +36,21 @@ export default async function ConnectionsPage({
   ]);
 
   const ids = (integrations ?? []).map((i) => i.id);
+
+  // Auto-close sync_runs stuck in 'running' for >2 min (killed functions).
+  if (ids.length) {
+    await supabase
+      .from("sync_runs")
+      .update({
+        status: "error",
+        error: "Auto-closed stuck sync",
+        finished_at: new Date().toISOString(),
+      })
+      .in("integration_id", ids)
+      .eq("status", "running")
+      .lt("started_at", new Date(Date.now() - 2 * 60 * 1000).toISOString());
+  }
+
   const { data: runs } = ids.length
     ? await supabase
         .from("sync_runs")

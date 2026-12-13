@@ -13,6 +13,7 @@ export interface SyncableIntegration extends IntegrationRow {
 
 export interface SyncResult {
   rowsWritten: number;
+  windowUsed?: number;
   expired?: boolean;
   error?: string;
 }
@@ -20,13 +21,41 @@ export interface SyncResult {
 const GRAPH = "https://graph.facebook.com/v21.0";
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-function dateRange(): { since: string; until: string } {
+function dateRange(days = 7): { since: string; until: string } {
   const until = new Date();
-  const since = new Date(until.getTime() - 6 * DAY_MS); // last 7 days incl. today
+  const since = new Date(until.getTime() - (days - 1) * DAY_MS);
   return {
     since: since.toISOString().slice(0, 10),
     until: until.toISOString().slice(0, 10),
   };
+}
+
+// Metric keys written per platform — used to zero-fill days with no data so
+// every date in the window gets a row (UI shows "Synced N days" honestly).
+const PLATFORM_METRIC_KEYS: Record<IntegrationPlatform, Record<string, number>> = {
+  meta_ads: { spend: 0, impressions: 0, clicks: 0, reach: 0, conversions: 0 },
+  facebook_page: { impressions: 0, engagement: 0, new_followers: 0, followers: 0 },
+  instagram: { reach: 0, followers: 0, profile_views: 0, engagement: 0, impressions: 0 },
+  ga4: { sessions: 0, users: 0, pageviews: 0, conversions: 0 },
+};
+
+// Guarantee one row per date in [since, until]; missing dates get zero metrics.
+function ensureDateCoverage(
+  daily: { date: string; metrics: Record<string, number> }[],
+  platform: IntegrationPlatform,
+  days: number
+): { date: string; metrics: Record<string, number> }[] {
+  const { since, until } = dateRange(days);
+  const byDate = new Map(daily.map((d) => [d.date, d.metrics]));
+  const out: { date: string; metrics: Record<string, number> }[] = [];
+  const cursor = new Date(`${since}T00:00:00Z`);
+  const end = new Date(`${until}T00:00:00Z`);
+  while (cursor <= end) {
+    const date = cursor.toISOString().slice(0, 10);
+    out.push({ date, metrics: { ...PLATFORM_METRIC_KEYS[platform], ...(byDate.get(date) ?? {}) } });
+    cursor.setTime(cursor.getTime() + DAY_MS);
+  }
+  return out;
 }
 
 function isAuthError(platform: IntegrationPlatform, status: number, data: unknown): boolean {
@@ -39,7 +68,9 @@ function isAuthError(platform: IntegrationPlatform, status: number, data: unknow
   return err?.status === "UNAUTHENTICATED" || err?.status === "PERMISSION_DENIED";
 }
 
-const FETCH_TIMEOUT_MS = 30_000;
+const FETCH_TIMEOUT_MS = 20_000;
+const PROBE_TIMEOUT_MS = 10_000;
+const MAX_PAGES = 20;
 
 function sleep(ms: number) {
   return new Promise((r) => setTimeout(r, ms));
@@ -57,14 +88,15 @@ interface JsonResult {
 async function fetchJson(
   url: string,
   init: RequestInit,
-  label: string
+  label: string,
+  timeoutMs = FETCH_TIMEOUT_MS
 ): Promise<JsonResult> {
   let lastError: unknown;
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
       const res = await fetch(url, {
         ...init,
-        signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+        signal: AbortSignal.timeout(timeoutMs),
       });
       const data = (await res.json().catch(() => ({}))) as JsonResult["data"];
       return { ok: res.ok, status: res.status, data };
@@ -77,7 +109,7 @@ async function fetchJson(
         continue;
       }
       if (isTimeout) {
-        throw new Error(`${label} timed out after ${FETCH_TIMEOUT_MS / 1000} seconds`);
+        throw new Error(`${label} timed out after ${timeoutMs / 1000} seconds`);
       }
       throw e;
     }
@@ -187,44 +219,95 @@ function actionSum(actions: { action_type: string; value: string }[] | undefined
     .reduce((sum, a) => sum + (Number(a.value) || 0), 0);
 }
 
-async function metaGet(path: string, params: Record<string, string>) {
+async function metaGet(
+  path: string,
+  params: Record<string, string>,
+  timeoutMs?: number
+) {
   const url = new URL(`${GRAPH}${path}`);
   for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
-  return fetchJson(url.toString(), { method: "GET" }, "Meta API request");
+  return fetchJson(url.toString(), { method: "GET" }, "Meta API request", timeoutMs);
+}
+
+// Follows paging.next until exhausted (bounded by MAX_PAGES).
+async function metaGetAll(
+  path: string,
+  params: Record<string, string>
+): Promise<JsonResult & { data: unknown[] }> {
+  const rows: unknown[] = [];
+  let nextUrl: string | null = `${GRAPH}${path}?${new URLSearchParams(params).toString()}`;
+  for (let page = 0; page < MAX_PAGES && nextUrl; page++) {
+    const res = await fetchJson(nextUrl, { method: "GET" }, "Meta API request");
+    if (!res.ok) return { ...res, data: rows };
+    const body = res.data as { data?: unknown[]; paging?: { next?: string } };
+    rows.push(...(body.data ?? []));
+    nextUrl = body.paging?.next ?? null;
+  }
+  return { ok: true, status: 200, data: rows };
+}
+
+const WINDOW_LADDER = [7, 30, 90, 365];
+
+function storedWindow(integration: SyncableIntegration): number | null {
+  const w = Number((integration.metadata as Record<string, unknown> | null)?.window);
+  return Number.isFinite(w) && w >= 7 && w <= 365 ? w : null;
+}
+
+interface DailyResult {
+  daily: { date: string; metrics: Record<string, number> }[];
+  days: number;
 }
 
 async function fetchMetaAdsDaily(
   integration: SyncableIntegration,
   token: string
-): Promise<{ date: string; metrics: Record<string, number> }[]> {
-  const { since, until } = dateRange();
+): Promise<DailyResult> {
   const account = integration.external_id.startsWith("act_")
     ? integration.external_id
     : `act_${integration.external_id}`;
-  const { ok, status, data } = await metaGet(`/${account}/insights`, {
-    level: "account",
-    time_increment: "1",
-    time_range: JSON.stringify({ since, until }),
-    fields: "spend,impressions,clicks,reach,actions",
-    limit: "500",
-    access_token: token,
-  });
-  if (!ok) {
-    const err = new Error(`Meta ads insights failed: ${data?.error?.message ?? status}`);
-    (err as Error & { apiStatus?: number; apiData?: unknown }).apiStatus = status;
-    (err as Error & { apiData?: unknown }).apiData = data;
-    throw err;
+
+  // Auto-expand: start at the stored window (or 7d), grow 7→30→90→365 until
+  // insights returns rows. Ad accounts with old data (or none recently) still
+  // produce real rows instead of an empty "Synced 0 days".
+  const stored = storedWindow(integration);
+  const candidates = stored
+    ? [stored, ...WINDOW_LADDER.filter((d) => d !== stored)]
+    : WINDOW_LADDER;
+
+  for (const days of candidates) {
+    const { since, until } = dateRange(days);
+    const res = await metaGetAll(`/${account}/insights`, {
+      level: "account",
+      time_increment: "1",
+      time_range: JSON.stringify({ since, until }),
+      fields: "spend,impressions,clicks,reach,actions",
+      limit: "500",
+      access_token: token,
+    });
+    if (!res.ok) {
+      const apiErr = res.data as { error?: { message?: string } };
+      const err = new Error(`Meta ads insights failed: ${apiErr?.error?.message ?? res.status}`);
+      (err as Error & { apiStatus?: number; apiData?: unknown }).apiStatus = res.status;
+      (err as Error & { apiData?: unknown }).apiData = res.data;
+      throw err;
+    }
+    const rows = (res.data as MetaInsightRow[]).filter((r) => r.date_start);
+    if (rows.length === 0) continue; // empty window — try a wider one
+    const daily = rows.map((row) => ({
+      date: row.date_start!,
+      metrics: {
+        spend: Number(row.spend) || 0,
+        impressions: Number(row.impressions) || 0,
+        clicks: Number(row.clicks) || 0,
+        reach: Number(row.reach) || 0,
+        conversions: actionSum(row.actions),
+      },
+    }));
+    return { daily: ensureDateCoverage(daily, "meta_ads", days), days };
   }
-  return ((data.data ?? []) as MetaInsightRow[]).map((row) => ({
-    date: row.date_start!,
-    metrics: {
-      spend: Number(row.spend) || 0,
-      impressions: Number(row.impressions) || 0,
-      clicks: Number(row.clicks) || 0,
-      reach: Number(row.reach) || 0,
-      conversions: actionSum(row.actions),
-    },
-  }));
+  // No data in any window — still write zero rows for the default window.
+  const days = stored ?? 7;
+  return { daily: ensureDateCoverage([], "meta_ads", days), days };
 }
 
 // Page/IG insights return {data:[{name, period, values:[{value, end_time}]}]}
@@ -236,15 +319,17 @@ interface MetaMetricSeries {
 async function fetchPageMetric(
   pageId: string,
   token: string,
-  candidates: string[]
+  candidates: string[],
+  days: number
 ): Promise<Map<string, number>> {
   // Returns map date -> value for the first candidate metric that works.
+  const { since, until } = dateRange(days);
   for (const metric of candidates) {
     const { ok, data } = await metaGet(`/${pageId}/insights`, {
       metric,
       period: "day",
-      since: dateRange().since,
-      until: dateRange().until,
+      since,
+      until,
       access_token: token,
     });
     if (ok && Array.isArray(data.data) && data.data.length > 0) {
@@ -261,15 +346,16 @@ async function fetchPageMetric(
 
 async function fetchFacebookPageDaily(
   integration: SyncableIntegration,
-  token: string
-): Promise<{ date: string; metrics: Record<string, number> }[]> {
+  token: string,
+  days: number
+): Promise<DailyResult> {
   const pageId = integration.external_id;
-  const today = dateRange().until;
+  const today = dateRange(days).until;
 
   const [impressions, engagement, newFollowers, profile] = await Promise.all([
-    fetchPageMetric(pageId, token, ["page_impressions", "page_impressions_unique", "page_media_view"]),
-    fetchPageMetric(pageId, token, ["page_post_engagements", "page_actions_post_reactions_total"]),
-    fetchPageMetric(pageId, token, ["page_fan_adds", "page_follows"]),
+    fetchPageMetric(pageId, token, ["page_impressions", "page_impressions_unique", "page_media_view"], days),
+    fetchPageMetric(pageId, token, ["page_post_engagements", "page_actions_post_reactions_total"], days),
+    fetchPageMetric(pageId, token, ["page_fan_adds", "page_follows"], days),
     metaGet(`/${pageId}`, { fields: "fan_count", access_token: token }),
   ]);
 
@@ -281,7 +367,7 @@ async function fetchFacebookPageDaily(
   ]);
   if (fanCount > 0) dates.add(today);
 
-  return Array.from(dates).sort().map((date) => ({
+  const daily = Array.from(dates).sort().map((date) => ({
     date,
     metrics: {
       impressions: impressions.get(date) ?? 0,
@@ -290,13 +376,16 @@ async function fetchFacebookPageDaily(
       followers: date === today ? fanCount : 0,
     },
   }));
+  return { daily: ensureDateCoverage(daily, "facebook_page", days), days };
 }
 
 async function fetchInstagramDaily(
   integration: SyncableIntegration,
-  token: string
-): Promise<{ date: string; metrics: Record<string, number> }[]> {
+  token: string,
+  days: number
+): Promise<DailyResult> {
   const igId = integration.external_id;
+  const { since, until } = dateRange(days);
   const metricMap: Record<string, string> = {
     reach: "reach",
     follower_count: "followers",
@@ -310,8 +399,8 @@ async function fetchInstagramDaily(
     const { ok, data } = await metaGet(`/${igId}/insights`, {
       metric,
       period: "day",
-      since: dateRange().since,
-      until: dateRange().until,
+      since,
+      until,
       access_token: token,
     });
     if (!ok || !Array.isArray(data.data) || data.data.length === 0) continue; // skip unavailable
@@ -325,7 +414,7 @@ async function fetchInstagramDaily(
 
   const dates = new Set<string>();
   series.forEach((m) => m.forEach((_, d) => dates.add(d)));
-  return Array.from(dates).sort().map((date) => {
+  const daily = Array.from(dates).sort().map((date) => {
     const metrics: Record<string, number> = {};
     for (const [metric, key] of Object.entries(metricMap)) {
       const v = series.get(metric)?.get(date);
@@ -333,6 +422,7 @@ async function fetchInstagramDaily(
     }
     return { date, metrics };
   });
+  return { daily: ensureDateCoverage(daily, "instagram", days), days };
 }
 
 // ---------- GA4 ----------
@@ -376,8 +466,9 @@ async function refreshGa4Token(
 
 async function fetchGa4Daily(
   supabase: SupabaseClient,
-  integration: SyncableIntegration
-): Promise<{ date: string; metrics: Record<string, number> }[]> {
+  integration: SyncableIntegration,
+  days: number
+): Promise<DailyResult> {
   let token: string;
   const expiresAt = integration.token_expires_at ? new Date(integration.token_expires_at).getTime() : 0;
   if (expiresAt < Date.now() + 60_000) {
@@ -387,7 +478,7 @@ async function fetchGa4Daily(
   }
 
   const propertyId = integration.external_id.replace(/^properties\//, "");
-  const { since, until } = dateRange();
+  const { since, until } = dateRange(days);
   const { ok, status, data } = await fetchJson(
     `https://analyticsdata.googleapis.com/v1beta/properties/${propertyId}:runReport`,
     {
@@ -418,7 +509,7 @@ async function fetchGa4Daily(
     dimensionValues?: { value: string }[];
     metricValues?: { value: string }[];
   }[];
-  return rows.map((row) => {
+  const daily = rows.map((row) => {
     const d = row.dimensionValues?.[0]?.value ?? "";
     const date = `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6, 8)}`;
     const m = (row.metricValues ?? []).map((v) => Number(v.value) || 0);
@@ -432,6 +523,7 @@ async function fetchGa4Daily(
       },
     };
   });
+  return { daily: ensureDateCoverage(daily, "ga4", days), days };
 }
 
 // ---------- Main entry ----------
@@ -497,7 +589,7 @@ export async function syncIntegration(
     // Probe the token first — expired/revoked tokens fail fast here with a
     // clear message instead of inside provider-specific calls.
     if (integration.platform !== "ga4") {
-      const check = await metaGet("/me", { fields: "id", access_token: token });
+      const check = await metaGet("/me", { fields: "id", access_token: token }, PROBE_TIMEOUT_MS);
       if (!check.ok) {
         const err = new Error(
           `Meta token invalid: ${check.data?.error?.message ?? check.status}`
@@ -508,37 +600,51 @@ export async function syncIntegration(
       }
     }
 
-    let daily: { date: string; metrics: Record<string, number> }[];
+    const defaultDays = storedWindow(integration) ?? 7;
+    let result: DailyResult;
     switch (integration.platform) {
       case "meta_ads":
-        daily = await fetchMetaAdsDaily(integration, token);
+        result = await fetchMetaAdsDaily(integration, token);
         break;
       case "facebook_page":
-        daily = await fetchFacebookPageDaily(integration, token);
+        result = await fetchFacebookPageDaily(integration, token, defaultDays);
         break;
       case "instagram":
-        daily = await fetchInstagramDaily(integration, token);
+        result = await fetchInstagramDaily(integration, token, defaultDays);
         break;
       case "ga4":
-        daily = await fetchGa4Daily(supabase, integration);
+        result = await fetchGa4Daily(supabase, integration, defaultDays);
         break;
       default:
         throw new Error(`Unknown platform: ${integration.platform}`);
     }
+    const { daily, days: windowUsed } = result;
 
-    if (daily.length > 0) {
-      const { error } = await supabase.from("integration_metrics_daily").upsert(
-        daily.map((d) => ({
-          integration_id: integration.id,
-          agency_id: integration.agency_id,
-          client_id: integration.client_id,
-          date: d.date,
-          metrics: d.metrics,
-        })),
-        { onConflict: "integration_id,date" }
-      );
-      if (error) throw new Error(`DB write failed: ${error.message}`);
-    }
+    const { error } = await supabase.from("integration_metrics_daily").upsert(
+      daily.map((d) => ({
+        integration_id: integration.id,
+        agency_id: integration.agency_id,
+        client_id: integration.client_id,
+        date: d.date,
+        metrics: d.metrics,
+      })),
+      { onConflict: "integration_id,date" }
+    );
+    if (error) throw new Error(`DB write failed: ${error.message}`);
+
+    // Persist the window that produced data so the next sync reuses it.
+    await safeUpdate(
+      supabase,
+      "integrations",
+      {
+        metadata: {
+          ...((integration.metadata as Record<string, unknown> | null) ?? {}),
+          window: windowUsed,
+        },
+      },
+      "id",
+      integration.id
+    );
 
     await safeUpdate(
       supabase,
@@ -557,7 +663,7 @@ export async function syncIntegration(
       rowsWritten: daily.length,
     });
 
-    return { rowsWritten: daily.length };
+    return { rowsWritten: daily.length, windowUsed };
   } catch (e) {
     const err = e as Error & { apiStatus?: number; apiData?: unknown };
     const message = err.message ?? "Sync failed";
