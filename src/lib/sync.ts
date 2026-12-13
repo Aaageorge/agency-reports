@@ -478,6 +478,20 @@ export async function syncIntegration(
     if (!integration.access_token) throw new Error("No access token stored");
     const token = decryptSecret(integration.access_token);
 
+    // Probe the token first — expired/revoked tokens fail fast here with a
+    // clear message instead of inside provider-specific calls.
+    if (integration.platform !== "ga4") {
+      const check = await metaGet("/me", { fields: "id", access_token: token });
+      if (!check.ok) {
+        const err = new Error(
+          `Meta token invalid: ${check.data?.error?.message ?? check.status}`
+        );
+        (err as Error & { apiStatus?: number; apiData?: unknown }).apiStatus = check.status;
+        (err as Error & { apiData?: unknown }).apiData = check.data;
+        throw err;
+      }
+    }
+
     let daily: { date: string; metrics: Record<string, number> }[];
     switch (integration.platform) {
       case "meta_ads":
