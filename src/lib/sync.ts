@@ -41,6 +41,50 @@ function isAuthError(platform: IntegrationPlatform, status: number, data: unknow
 
 const FETCH_TIMEOUT_MS = 30_000;
 
+function sleep(ms: number) {
+  return new Promise((r) => setTimeout(r, ms));
+}
+
+interface JsonResult {
+  ok: boolean;
+  status: number;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  data: any;
+}
+
+// fetch + JSON parse with a hard 30s timeout and ONE retry (1s backoff) for
+// network/timeout failures. HTTP error responses are returned, not retried.
+async function fetchJson(
+  url: string,
+  init: RequestInit,
+  label: string
+): Promise<JsonResult> {
+  let lastError: unknown;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const res = await fetch(url, {
+        ...init,
+        signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+      });
+      const data = (await res.json().catch(() => ({}))) as JsonResult["data"];
+      return { ok: res.ok, status: res.status, data };
+    } catch (e) {
+      lastError = e;
+      const name = (e as Error)?.name ?? "";
+      const isTimeout = name === "TimeoutError" || name === "AbortError";
+      if (attempt === 0) {
+        await sleep(1000); // one retry with backoff
+        continue;
+      }
+      if (isTimeout) {
+        throw new Error(`${label} timed out after ${FETCH_TIMEOUT_MS / 1000} seconds`);
+      }
+      throw e;
+    }
+  }
+  throw lastError instanceof Error ? lastError : new Error(`${label} request failed`);
+}
+
 // Best-effort bookkeeping — a failed bookkeeping write must never mask the
 // real sync outcome or leave sync_runs stuck in 'running'.
 async function safeUpdate(
@@ -146,9 +190,7 @@ function actionSum(actions: { action_type: string; value: string }[] | undefined
 async function metaGet(path: string, params: Record<string, string>) {
   const url = new URL(`${GRAPH}${path}`);
   for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
-  const res = await fetch(url.toString(), { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
-  const data = await res.json();
-  return { ok: res.ok, status: res.status, data };
+  return fetchJson(url.toString(), { method: "GET" }, "Meta API request");
 }
 
 async function fetchMetaAdsDaily(
@@ -300,33 +342,36 @@ async function refreshGa4Token(
   integration: SyncableIntegration
 ): Promise<string> {
   if (!integration.refresh_token) throw new Error("No refresh token — reconnect GA4");
-  const res = await fetch("https://oauth2.googleapis.com/token", {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({
-      client_id: process.env.GOOGLE_CLIENT_ID!,
-      client_secret: process.env.GOOGLE_CLIENT_SECRET!,
-      refresh_token: decryptSecret(integration.refresh_token),
-      grant_type: "refresh_token",
-    }),
-    signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
-  });
-  const data = await res.json();
-  if (!res.ok || !data.access_token) {
-    const err = new Error(`GA4 token refresh failed: ${data?.error ?? "unknown"}`);
-    (err as Error & { apiStatus?: number; apiData?: unknown }).apiStatus = res.status;
+  const { ok, status, data } = await fetchJson(
+    "https://oauth2.googleapis.com/token",
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        client_id: process.env.GOOGLE_CLIENT_ID!,
+        client_secret: process.env.GOOGLE_CLIENT_SECRET!,
+        refresh_token: decryptSecret(integration.refresh_token),
+        grant_type: "refresh_token",
+      }),
+    },
+    "GA4 token refresh"
+  );
+  const accessToken = data.access_token as string | undefined;
+  if (!ok || !accessToken) {
+    const err = new Error(`GA4 token refresh failed: ${(data.error as string) ?? "unknown"}`);
+    (err as Error & { apiStatus?: number; apiData?: unknown }).apiStatus = status;
     (err as Error & { apiData?: unknown }).apiData = data;
     throw err;
   }
   const expiresAt = new Date(Date.now() + (Number(data.expires_in) || 3600) * 1000).toISOString();
   const updates: Record<string, string> = {
-    access_token: encryptSecret(data.access_token),
+    access_token: encryptSecret(accessToken),
     token_expires_at: expiresAt,
     updated_at: new Date().toISOString(),
   };
-  if (data.refresh_token) updates.refresh_token = encryptSecret(data.refresh_token);
+  if (data.refresh_token) updates.refresh_token = encryptSecret(data.refresh_token as string);
   await supabase.from("integrations").update(updates).eq("id", integration.id);
-  return data.access_token;
+  return accessToken;
 }
 
 async function fetchGa4Daily(
@@ -343,12 +388,11 @@ async function fetchGa4Daily(
 
   const propertyId = integration.external_id.replace(/^properties\//, "");
   const { since, until } = dateRange();
-  const res = await fetch(
+  const { ok, status, data } = await fetchJson(
     `https://analyticsdata.googleapis.com/v1beta/properties/${propertyId}:runReport`,
     {
       method: "POST",
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
       body: JSON.stringify({
         dateRanges: [{ startDate: since, endDate: until }],
         dimensions: [{ name: "date" }],
@@ -359,20 +403,21 @@ async function fetchGa4Daily(
           { name: "conversions" },
         ],
       }),
-    }
+    },
+    "GA4 report request"
   );
-  const data = await res.json();
-  if (!res.ok) {
-    const err = new Error(`GA4 report failed: ${data?.error?.message ?? res.status}`);
-    (err as Error & { apiStatus?: number; apiData?: unknown }).apiStatus = res.status;
+  if (!ok) {
+    const gaError = (data.error as { message?: string } | undefined)?.message ?? status;
+    const err = new Error(`GA4 report failed: ${gaError}`);
+    (err as Error & { apiStatus?: number; apiData?: unknown }).apiStatus = status;
     (err as Error & { apiData?: unknown }).apiData = data;
     throw err;
   }
 
-  const rows: {
+  const rows = ((data.rows as unknown[] | undefined) ?? []) as {
     dimensionValues?: { value: string }[];
     metricValues?: { value: string }[];
-  }[] = data.rows ?? [];
+  }[];
   return rows.map((row) => {
     const d = row.dimensionValues?.[0]?.value ?? "";
     const date = `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6, 8)}`;
