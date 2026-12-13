@@ -35,6 +35,10 @@ export function decryptSecret(encoded: string): string {
   return Buffer.concat([decipher.update(ct), decipher.final()]).toString("utf8");
 }
 
+// Aliases — some specs/code refer to these as encryptToken/decryptToken.
+export const encryptToken = encryptSecret;
+export const decryptToken = decryptSecret;
+
 // ---- Signed state payloads (OAuth cookies / picker codes) ----
 
 function b64url(input: Buffer | string): string {
