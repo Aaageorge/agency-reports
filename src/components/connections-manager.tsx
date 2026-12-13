@@ -534,7 +534,7 @@ export function ConnectionsManager({ integrations, clients, picker, oauthError, 
                         variant="outline"
                         size="sm"
                         onClick={() => syncNow(i.id)}
-                        disabled={busyId === i.id || i.status === "expired"}
+                        disabled={busyId === i.id}
                       >
                         {busyId === i.id ? (
                           <Loader2 className="h-4 w-4 animate-spin" />

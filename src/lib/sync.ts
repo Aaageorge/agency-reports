@@ -476,6 +476,22 @@ export async function syncIntegration(
 
   try {
     if (!integration.access_token) throw new Error("No access token stored");
+
+    // Fast-path: Meta tokens past their expiry can't succeed — mark expired
+    // immediately instead of calling the API. GA4 refreshes via refresh_token.
+    if (
+      integration.platform !== "ga4" &&
+      integration.token_expires_at &&
+      new Date(integration.token_expires_at).getTime() < Date.now()
+    ) {
+      return markExpired(
+        supabase,
+        integration,
+        runId,
+        "Token expired — reconnect this account"
+      );
+    }
+
     const token = decryptSecret(integration.access_token);
 
     // Probe the token first — expired/revoked tokens fail fast here with a
