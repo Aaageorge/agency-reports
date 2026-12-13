@@ -44,5 +44,8 @@ export async function POST(request: Request) {
   }
 
   const result = await syncIntegration(supabase, integration as SyncableIntegration);
-  return NextResponse.json(result, { status: result.error && !result.expired ? 502 : 200 });
+  return NextResponse.json(
+    { success: !result.error, ...result },
+    { status: result.error && !result.expired ? 502 : 200 }
+  );
 }
