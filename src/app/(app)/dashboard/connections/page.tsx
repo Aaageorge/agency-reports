@@ -92,6 +92,14 @@ export default async function ConnectionsPage({
 
   const oauthError = searchParams.meta_error ?? searchParams.ga_error ?? null;
 
+  const config = {
+    hasMetaAppId: !!process.env.META_APP_ID,
+    hasMetaAppSecret: !!process.env.META_APP_SECRET,
+    hasTokenEncryptionKey: !!process.env.TOKEN_ENCRYPTION_KEY,
+    hasCronSecret: !!process.env.CRON_SECRET,
+    hasGoogleOAuth: !!(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET),
+  };
+
   return (
     <div className="space-y-6">
       <div>
@@ -105,6 +113,7 @@ export default async function ConnectionsPage({
         clients={(clients ?? []) as { id: string; name: string }[]}
         picker={picker}
         oauthError={oauthError}
+        config={config}
       />
     </div>
   );

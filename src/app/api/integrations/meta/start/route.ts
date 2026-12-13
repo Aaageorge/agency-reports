@@ -21,7 +21,9 @@ export async function GET(request: NextRequest) {
   if (!agencyId) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
-  if (!process.env.META_APP_ID || !process.env.META_APP_SECRET) {
+  // META_APP_SECRET is only needed at callback time (code exchange).
+  // Manual token mode works without it.
+  if (!process.env.META_APP_ID) {
     return NextResponse.json({ error: "Meta app is not configured" }, { status: 500 });
   }
 

@@ -14,10 +14,12 @@ import {
   AlertTriangle,
   Clock,
   X,
+  KeyRound,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
@@ -53,39 +55,52 @@ interface PickerItem {
   detail?: string;
 }
 
+interface IntegrationConfig {
+  hasMetaAppId: boolean;
+  hasMetaAppSecret: boolean;
+  hasTokenEncryptionKey: boolean;
+  hasCronSecret: boolean;
+  hasGoogleOAuth: boolean;
+}
+
 interface Props {
   integrations: Integration[];
   clients: { id: string; name: string }[];
   picker: { provider: "meta" | "google"; code: string; items: PickerItem[] } | null;
   oauthError: string | null;
+  config: IntegrationConfig;
 }
 
 const PLATFORM_META: Record<
   string,
-  { label: string; icon: React.ElementType; connectHref: string; description: string }
+  { label: string; icon: React.ElementType; connectHref: string; manual: boolean; description: string }
 > = {
   meta_ads: {
     label: "Meta Ads",
     icon: MousePointerClick,
     connectHref: "/api/integrations/meta/start",
+    manual: true,
     description: "Ad accounts — spend, impressions, clicks, conversions",
   },
   facebook_page: {
     label: "Facebook Pages",
     icon: Facebook,
     connectHref: "/api/integrations/meta/start",
+    manual: true,
     description: "Page reach, engagement, and follower growth",
   },
   instagram: {
     label: "Instagram",
     icon: Instagram,
     connectHref: "/api/integrations/meta/start",
+    manual: true,
     description: "Reach, followers, and profile engagement",
   },
   ga4: {
     label: "Google Analytics 4",
     icon: TrendingUp,
     connectHref: "/api/integrations/google/start",
+    manual: false,
     description: "Sessions, users, pageviews, and conversions",
   },
 };
@@ -116,13 +131,29 @@ function StatusBadge({ status }: { status: string }) {
   return <Badge variant="destructive">Error</Badge>;
 }
 
-export function ConnectionsManager({ integrations, clients, picker, oauthError }: Props) {
+function oauthErrorText(code: string) {
+  if (code === "access_denied") return "Connection was cancelled.";
+  if (code === "oauth_requires_secret")
+    return "Meta OAuth requires META_APP_SECRET. Use Quick Connect (manual token) instead.";
+  return `Connection failed: ${code}`;
+}
+
+export function ConnectionsManager({ integrations, clients, picker, oauthError, config }: Props) {
   const router = useRouter();
   const [busyId, setBusyId] = useState<string | null>(null);
   const [confirmId, setConfirmId] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ type: "success" | "error"; text: string } | null>(null);
   const [savingPicker, setSavingPicker] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(!!picker);
+
+  // Manual token (Quick Connect) state
+  const [manualOpen, setManualOpen] = useState(false);
+  const [manualToken, setManualToken] = useState("");
+  const [manualLoading, setManualLoading] = useState(false);
+  const [manualItems, setManualItems] = useState<PickerItem[] | null>(null);
+  const [manualSaving, setManualSaving] = useState(false);
+
+  const [selected, setSelected] = useState<Record<string, { checked: boolean; clientId: string }>>({});
 
   const clientName = useMemo(() => {
     const map = new Map(clients.map((c) => [c.id, c.name]));
@@ -132,6 +163,20 @@ export function ConnectionsManager({ integrations, clients, picker, oauthError }
   function flash(type: "success" | "error", text: string) {
     setNotice({ type, text });
     setTimeout(() => setNotice(null), 4000);
+  }
+
+  function toggleItem(key: string, checked: boolean) {
+    setSelected((prev) => ({
+      ...prev,
+      [key]: { clientId: prev[key]?.clientId ?? "", checked },
+    }));
+  }
+
+  function setItemClient(key: string, clientId: string) {
+    setSelected((prev) => ({
+      ...prev,
+      [key]: { checked: prev[key]?.checked ?? false, clientId },
+    }));
   }
 
   async function assignClient(id: string, clientId: string | null) {
@@ -186,8 +231,6 @@ export function ConnectionsManager({ integrations, clients, picker, oauthError }
     router.refresh();
   }
 
-  const [selected, setSelected] = useState<Record<string, { checked: boolean; clientId: string }>>({});
-
   async function savePicker() {
     if (!picker) return;
     const selections = picker.items
@@ -219,6 +262,63 @@ export function ConnectionsManager({ integrations, clients, picker, oauthError }
     router.refresh();
   }
 
+  function openManual() {
+    setManualOpen(true);
+    setManualItems(null);
+    setManualToken("");
+    setSelected({});
+  }
+
+  async function loadManualAccounts() {
+    if (!manualToken.trim()) return;
+    setManualLoading(true);
+    const res = await fetch("/api/integrations/manual-save", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ access_token: manualToken.trim() }),
+    });
+    const d = await res.json().catch(() => ({}));
+    setManualLoading(false);
+    if (!res.ok) {
+      flash("error", d.error ?? "Could not load accounts — check the token");
+      return;
+    }
+    setManualItems(d.accounts ?? []);
+    if ((d.accounts ?? []).length === 0) {
+      flash("error", "No ad accounts or pages found for this token");
+    }
+  }
+
+  async function saveManual() {
+    if (!manualItems) return;
+    const selections = manualItems
+      .filter((item) => selected[item.key]?.checked)
+      .map((item) => ({
+        type: item.type,
+        id: item.id,
+        client_id: selected[item.key]?.clientId || null,
+      }));
+    if (selections.length === 0) {
+      flash("error", "Select at least one account");
+      return;
+    }
+    setManualSaving(true);
+    const res = await fetch("/api/integrations/manual-save", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ access_token: manualToken.trim(), selections }),
+    });
+    const d = await res.json().catch(() => ({}));
+    setManualSaving(false);
+    if (!res.ok) {
+      flash("error", d.error ?? "Failed to save connections");
+      return;
+    }
+    setManualOpen(false);
+    flash("success", `Connected ${d.saved} account${d.saved === 1 ? "" : "s"}`);
+    router.refresh();
+  }
+
   const grouped = useMemo(() => {
     const map = new Map<string, Integration[]>();
     for (const i of integrations) {
@@ -228,6 +328,49 @@ export function ConnectionsManager({ integrations, clients, picker, oauthError }
     }
     return map;
   }, [integrations]);
+
+  function renderPickRows(items: PickerItem[]) {
+    return items.map((item) => {
+      const sel = selected[item.key] ?? { checked: false, clientId: "" };
+      return (
+        <div
+          key={item.key}
+          className={cn(
+            "flex flex-wrap items-center gap-3 rounded-xl border p-3 transition-colors",
+            sel.checked ? "border-primary/50 bg-primary/5" : ""
+          )}
+        >
+          <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-3">
+            <input
+              type="checkbox"
+              className="h-4 w-4 accent-primary"
+              checked={sel.checked}
+              onChange={(e) => toggleItem(item.key, e.target.checked)}
+            />
+            <div className="min-w-0">
+              <div className="truncate text-sm font-medium">{item.name}</div>
+              <div className="text-xs text-muted-foreground">
+                {item.detail} · {PLATFORM_LABELS[item.type] ?? item.type}
+              </div>
+            </div>
+          </label>
+          <Select value={sel.clientId || "none"} onValueChange={(v) => setItemClient(item.key, v === "none" ? "" : v)}>
+            <SelectTrigger className="h-8 w-[150px] text-xs">
+              <SelectValue placeholder="Client (optional)" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="none">No client</SelectItem>
+              {clients.map((c) => (
+                <SelectItem key={c.id} value={c.id}>
+                  {c.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      );
+    });
+  }
 
   return (
     <div className="space-y-6">
@@ -245,10 +388,14 @@ export function ConnectionsManager({ integrations, clients, picker, oauthError }
           ) : (
             <CheckCircle2 className="h-4 w-4 shrink-0" />
           )}
-          {notice?.text ??
-            (oauthError === "access_denied"
-              ? "Connection was cancelled."
-              : `Connection failed: ${oauthError}`)}
+          {notice?.text ?? (oauthError ? oauthErrorText(oauthError) : null)}
+        </div>
+      )}
+
+      {!config.hasTokenEncryptionKey && (
+        <div className="flex items-center gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-800 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-300">
+          <AlertTriangle className="h-4 w-4 shrink-0" />
+          TOKEN_ENCRYPTION_KEY is not configured — saving connections will fail until it is set.
         </div>
       )}
 
@@ -258,6 +405,9 @@ export function ConnectionsManager({ integrations, clients, picker, oauthError }
           const meta = PLATFORM_META[platform];
           const Icon = meta.icon;
           const count = grouped.get(platform)?.length ?? 0;
+          const isMeta = meta.manual;
+          const oauthMissingSecret = isMeta && !config.hasMetaAppSecret;
+          const oauthMissingId = isMeta && !config.hasMetaAppId;
           return (
             <Card key={platform} className="flex flex-col">
               <CardHeader className="pb-2">
@@ -273,9 +423,46 @@ export function ConnectionsManager({ integrations, clients, picker, oauthError }
                 <p className="text-xs text-muted-foreground">
                   {count === 0 ? "Not connected" : `${count} account${count === 1 ? "" : "s"} connected`}
                 </p>
-                <Button asChild variant={count ? "outline" : "default"} size="sm" className="mt-auto">
-                  <a href={meta.connectHref}>Connect</a>
-                </Button>
+                <div className="mt-auto space-y-2">
+                  {isMeta ? (
+                    <>
+                      <Button size="sm" className="w-full" onClick={openManual}>
+                        <KeyRound className="mr-1 h-4 w-4" />
+                        Quick Connect
+                      </Button>
+                      <a
+                        href={meta.connectHref}
+                        title={
+                          oauthMissingSecret
+                            ? "Requires META_APP_SECRET — use Quick Connect instead"
+                            : oauthMissingId
+                              ? "Meta app is not configured"
+                              : "Connect with Facebook OAuth"
+                        }
+                        className={cn(
+                          "block text-center text-xs text-muted-foreground underline-offset-2 hover:underline",
+                          (oauthMissingSecret || oauthMissingId) && "opacity-60"
+                        )}
+                      >
+                        OAuth connect{oauthMissingSecret ? " (needs app secret)" : ""}
+                      </a>
+                    </>
+                  ) : config.hasGoogleOAuth ? (
+                    <Button asChild variant={count ? "outline" : "default"} size="sm" className="w-full">
+                      <a href={meta.connectHref}>Connect</a>
+                    </Button>
+                  ) : (
+                    <Button
+                      variant={count ? "outline" : "default"}
+                      size="sm"
+                      className="w-full"
+                      disabled
+                      title="Google OAuth is not configured"
+                    >
+                      Connect
+                    </Button>
+                  )}
+                </div>
               </CardContent>
             </Card>
           );
@@ -290,7 +477,7 @@ export function ConnectionsManager({ integrations, clients, picker, oauthError }
         <CardContent>
           {integrations.length === 0 ? (
             <p className="py-6 text-center text-sm text-muted-foreground">
-              No accounts connected yet — use the buttons above to connect Meta or Google Analytics.
+              No accounts connected yet — use Quick Connect or OAuth above to connect Meta or Google Analytics.
             </p>
           ) : (
             <div className="divide-y">
@@ -352,13 +539,18 @@ export function ConnectionsManager({ integrations, clients, picker, oauthError }
                         )}
                         <span className="ml-1 hidden sm:inline">Sync now</span>
                       </Button>
-                      {i.status !== "active" && (
-                        <Button variant="outline" size="sm" asChild>
-                          <a href={PLATFORM_META[i.platform]?.connectHref ?? "/api/integrations/meta/start"}>
+                      {i.status !== "active" &&
+                        (PLATFORM_META[i.platform]?.manual ? (
+                          <Button variant="outline" size="sm" onClick={openManual}>
                             Reconnect
-                          </a>
-                        </Button>
-                      )}
+                          </Button>
+                        ) : (
+                          <Button variant="outline" size="sm" asChild>
+                            <a href={PLATFORM_META[i.platform]?.connectHref ?? "/api/integrations/google/start"}>
+                              Reconnect
+                            </a>
+                          </Button>
+                        ))}
                       {confirmId === i.id ? (
                         <Button
                           variant="destructive"
@@ -387,7 +579,7 @@ export function ConnectionsManager({ integrations, clients, picker, oauthError }
         </CardContent>
       </Card>
 
-      {/* Account picker modal */}
+      {/* OAuth account picker modal */}
       {picker && pickerOpen && (
         <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center">
           <div
@@ -414,59 +606,7 @@ export function ConnectionsManager({ integrations, clients, picker, oauthError }
                   No accounts found on this {picker.provider === "meta" ? "Meta" : "Google"} account.
                 </p>
               )}
-              {picker.items.map((item) => {
-                const sel = selected[item.key] ?? { checked: false, clientId: "" };
-                return (
-                  <div
-                    key={item.key}
-                    className={cn(
-                      "flex flex-wrap items-center gap-3 rounded-xl border p-3 transition-colors",
-                      sel.checked ? "border-primary/50 bg-primary/5" : ""
-                    )}
-                  >
-                    <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-3">
-                      <input
-                        type="checkbox"
-                        className="h-4 w-4 accent-primary"
-                        checked={sel.checked}
-                        onChange={(e) =>
-                          setSelected((prev) => ({
-                            ...prev,
-                            [item.key]: { ...sel, checked: e.target.checked },
-                          }))
-                        }
-                      />
-                      <div className="min-w-0">
-                        <div className="truncate text-sm font-medium">{item.name}</div>
-                        <div className="text-xs text-muted-foreground">
-                          {item.detail} · {PLATFORM_LABELS[item.type] ?? item.type}
-                        </div>
-                      </div>
-                    </label>
-                    <Select
-                      value={sel.clientId || "none"}
-                      onValueChange={(v) =>
-                        setSelected((prev) => ({
-                          ...prev,
-                          [item.key]: { ...sel, clientId: v === "none" ? "" : v },
-                        }))
-                      }
-                    >
-                      <SelectTrigger className="h-8 w-[150px] text-xs">
-                        <SelectValue placeholder="Client (optional)" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="none">No client</SelectItem>
-                        {clients.map((c) => (
-                          <SelectItem key={c.id} value={c.id}>
-                            {c.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                );
-              })}
+              {renderPickRows(picker.items)}
             </div>
             <div className="flex items-center justify-end gap-2 border-t p-4">
               <Button variant="outline" onClick={() => setPickerOpen(false)}>
@@ -476,6 +616,78 @@ export function ConnectionsManager({ integrations, clients, picker, oauthError }
                 {savingPicker && <Loader2 className="mr-1 h-4 w-4 animate-spin" />}
                 Save connections
               </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Manual token (Quick Connect) modal */}
+      {manualOpen && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center">
+          <div
+            className="absolute inset-0 animate-in bg-black/50 backdrop-blur-sm fade-in-0"
+            onClick={() => setManualOpen(false)}
+          />
+          <div className="relative z-10 flex max-h-[85vh] w-full max-w-lg animate-in flex-col overflow-hidden rounded-t-3xl border bg-background shadow-2xl slide-in-from-bottom duration-300 sm:rounded-2xl">
+            <div className="flex items-center justify-between border-b px-5 py-4">
+              <div>
+                <h2 className="font-semibold">Quick Connect — Manual Token</h2>
+                <p className="text-xs text-muted-foreground">
+                  Paste a Meta access token to connect without OAuth.
+                </p>
+              </div>
+              <Button variant="ghost" size="icon" onClick={() => setManualOpen(false)}>
+                <X className="h-4 w-4" />
+              </Button>
+            </div>
+            <div className="flex-1 space-y-4 overflow-y-auto p-4">
+              {!manualItems ? (
+                <>
+                  <div className="rounded-lg bg-muted/50 p-3 text-xs text-muted-foreground">
+                    Get your token from{" "}
+                    <span className="font-medium text-foreground">Graph API Explorer</span>{" "}
+                    (developers.facebook.com/tools/explorer) with permissions: ads_read,
+                    read_insights, pages_show_list, pages_read_engagement, instagram_basic,
+                    instagram_manage_insights, business_management. Short-lived tokens expire
+                    after ~2 hours — reconnect when they do.
+                  </div>
+                  <Input
+                    type="password"
+                    placeholder="Paste Meta access token (EAA…)"
+                    value={manualToken}
+                    onChange={(e) => setManualToken(e.target.value)}
+                  />
+                  <Button onClick={loadManualAccounts} disabled={manualLoading || !manualToken.trim()} className="w-full">
+                    {manualLoading && <Loader2 className="mr-1 h-4 w-4 animate-spin" />}
+                    Find accounts
+                  </Button>
+                </>
+              ) : (
+                <>
+                  <p className="text-xs text-muted-foreground">
+                    {manualItems.length} account{manualItems.length === 1 ? "" : "s"} found — select
+                    what to connect and optionally assign a client.
+                  </p>
+                  <div className="space-y-2">{renderPickRows(manualItems)}</div>
+                </>
+              )}
+            </div>
+            <div className="flex items-center justify-end gap-2 border-t p-4">
+              {manualItems ? (
+                <>
+                  <Button variant="outline" onClick={() => setManualItems(null)}>
+                    Back
+                  </Button>
+                  <Button onClick={saveManual} disabled={manualSaving}>
+                    {manualSaving && <Loader2 className="mr-1 h-4 w-4 animate-spin" />}
+                    Save connections
+                  </Button>
+                </>
+              ) : (
+                <Button variant="outline" onClick={() => setManualOpen(false)}>
+                  Cancel
+                </Button>
+              )}
             </div>
           </div>
         </div>

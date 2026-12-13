@@ -43,6 +43,12 @@ export async function GET(request: NextRequest) {
   const state = readOAuthState(request, "meta");
   if (!state || state.state !== stateParam) return fail("invalid_state");
 
+  // Code exchange requires the app secret. Without it, users can still
+  // connect via Manual Token mode on the connections page.
+  if (!process.env.META_APP_SECRET) {
+    return fail("oauth_requires_secret");
+  }
+
   const clientId = process.env.META_APP_ID!;
   const clientSecret = process.env.META_APP_SECRET!;
   const redirectUri = `${origin}/api/integrations/meta/callback`;
