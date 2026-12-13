@@ -200,12 +200,18 @@ export function ConnectionsManager({ integrations, clients, picker, oauthError, 
   }
 
   async function syncNow(id: string) {
+    console.log("Syncing integration:", id);
     setBusyId(id);
+    // Client-side ceiling above the server's 55s race — guarantees the button
+    // never stays disabled forever if the request hangs.
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 70_000);
     try {
       const res = await fetch("/api/integrations/sync-one", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ integrationId: id }),
+        signal: controller.signal,
       });
       const d = await res.json();
       if (!res.ok) {
@@ -219,11 +225,14 @@ export function ConnectionsManager({ integrations, clients, picker, oauthError, 
             (d.windowUsed ? ` (window: ${d.windowUsed}d)` : "")
         );
       }
-    } catch {
-      flash("error", "Sync failed — check your connection");
+    } catch (e) {
+      const aborted = (e as Error)?.name === "AbortError";
+      flash("error", aborted ? "Sync timed out — please try again" : "Sync failed — check your connection");
+    } finally {
+      clearTimeout(timeout);
+      setBusyId(null);
+      router.refresh();
     }
-    setBusyId(null);
-    router.refresh();
   }
 
   async function disconnect(id: string) {
@@ -535,6 +544,7 @@ export function ConnectionsManager({ integrations, clients, picker, oauthError, 
                         </SelectContent>
                       </Select>
                       <Button
+                        type="button"
                         variant="outline"
                         size="sm"
                         onClick={() => syncNow(i.id)}
