@@ -43,9 +43,24 @@ export async function POST(request: Request) {
     );
   }
 
-  const result = await syncIntegration(supabase, integration as SyncableIntegration);
-  return NextResponse.json(
-    { success: !result.error, ...result },
-    { status: result.error && !result.expired ? 502 : 200 }
-  );
+  try {
+    // Race the sync against a 55s ceiling (Vercel Hobby kills at 60s).
+    // The sync keeps running server-side if it loses the race; any stuck
+    // 'running' sync_run is closed as timed-out by the next attempt.
+    const result = await Promise.race([
+      syncIntegration(supabase, integration as SyncableIntegration),
+      new Promise<never>((_, reject) =>
+        setTimeout(() => reject(new Error("Sync timeout")), 55_000)
+      ),
+    ]);
+    return NextResponse.json(
+      { success: !result.error, ...result },
+      { status: result.error && !result.expired ? 502 : 200 }
+    );
+  } catch (e) {
+    return NextResponse.json(
+      { success: false, rowsWritten: 0, error: e instanceof Error ? e.message : "Sync failed" },
+      { status: 504 }
+    );
+  }
 }
