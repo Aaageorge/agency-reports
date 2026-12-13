@@ -38,6 +38,10 @@ interface Integration {
   client_id: string | null;
   token_expires_at: string | null;
   updated_at: string;
+  last_sync_at?: string | null;
+  last_sync_status?: string | null;
+  last_rows_written?: number | null;
+  last_sync_error?: string | null;
   lastSync: {
     status?: string;
     error?: string | null;
@@ -483,7 +487,7 @@ export function ConnectionsManager({ integrations, clients, picker, oauthError, 
             <div className="divide-y">
               {integrations.map((i) => {
                 const lastSync = i.lastSync;
-                const lastSyncAt = lastSync?.finished_at ?? lastSync?.started_at;
+                const lastSyncAt = i.last_sync_at ?? lastSync?.finished_at ?? lastSync?.started_at;
                 return (
                   <div key={i.id} className="flex flex-wrap items-center gap-3 py-3">
                     <div className="min-w-0 flex-1">
@@ -498,10 +502,10 @@ export function ConnectionsManager({ integrations, clients, picker, oauthError, 
                           <span className="flex items-center gap-1">
                             <Clock className="h-3 w-3" />
                             Last sync {new Date(lastSyncAt).toLocaleString()}
-                            {lastSync?.status === "error" && lastSync?.error
-                              ? ` — ${String(lastSync.error).slice(0, 80)}`
-                              : lastSync?.status === "success"
-                                ? ` · ${lastSync.rows_written ?? 0} days`
+                            {i.last_sync_error || (lastSync?.status === "error" && lastSync?.error)
+                              ? ` — ${String(i.last_sync_error ?? lastSync?.error).slice(0, 80)}`
+                              : lastSync?.status === "success" || i.last_sync_status === "success"
+                                ? ` · ${i.last_rows_written ?? lastSync?.rows_written ?? 0} days`
                                 : ""}
                           </span>
                         )}

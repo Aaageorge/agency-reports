@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { syncIntegration, type SyncableIntegration } from "@/lib/sync";
 
+export const maxDuration = 60;
+
 const RATE_LIMIT_MS = 10 * 60 * 1000;
 
 export async function POST(request: Request) {

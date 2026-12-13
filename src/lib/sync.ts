@@ -39,32 +39,88 @@ function isAuthError(platform: IntegrationPlatform, status: number, data: unknow
   return err?.status === "UNAUTHENTICATED" || err?.status === "PERMISSION_DENIED";
 }
 
+const FETCH_TIMEOUT_MS = 30_000;
+
+// Best-effort bookkeeping — a failed bookkeeping write must never mask the
+// real sync outcome or leave sync_runs stuck in 'running'.
+async function safeUpdate(
+  supabase: SupabaseClient,
+  table: string,
+  values: Record<string, unknown>,
+  column: string,
+  value: string
+) {
+  try {
+    await supabase.from(table).update(values).eq(column, value);
+  } catch {
+    // ignore — bookkeeping only
+  }
+}
+
+async function touchIntegration(
+  supabase: SupabaseClient,
+  integration: SyncableIntegration,
+  fields: {
+    status?: "active" | "expired" | "error";
+    lastSyncStatus: "success" | "error" | "expired";
+    rowsWritten?: number;
+    error?: string;
+  }
+) {
+  await safeUpdate(
+    supabase,
+    "integrations",
+    {
+      ...(fields.status ? { status: fields.status } : {}),
+      last_sync_at: new Date().toISOString(),
+      last_sync_status: fields.lastSyncStatus,
+      last_rows_written: fields.rowsWritten ?? 0,
+      last_sync_error: fields.error ? fields.error.slice(0, 500) : null,
+      updated_at: new Date().toISOString(),
+    },
+    "id",
+    integration.id
+  );
+}
+
 async function markExpired(
   supabase: SupabaseClient,
   integration: SyncableIntegration,
   runId: string,
   message: string
 ): Promise<SyncResult> {
-  await supabase
-    .from("integrations")
-    .update({ status: "expired", updated_at: new Date().toISOString() })
-    .eq("id", integration.id);
-  await supabase
-    .from("sync_runs")
-    .update({ status: "error", error: message, finished_at: new Date().toISOString() })
-    .eq("id", runId);
+  await touchIntegration(supabase, integration, {
+    status: "expired",
+    lastSyncStatus: "expired",
+    error: message,
+  });
+  await safeUpdate(
+    supabase,
+    "sync_runs",
+    { status: "error", error: message, finished_at: new Date().toISOString() },
+    "id",
+    runId
+  );
   return { rowsWritten: 0, expired: true, error: message };
 }
 
 async function failRun(
   supabase: SupabaseClient,
+  integration: SyncableIntegration,
   runId: string,
   message: string
 ): Promise<SyncResult> {
-  await supabase
-    .from("sync_runs")
-    .update({ status: "error", error: message.slice(0, 500), finished_at: new Date().toISOString() })
-    .eq("id", runId);
+  await touchIntegration(supabase, integration, {
+    lastSyncStatus: "error",
+    error: message,
+  });
+  await safeUpdate(
+    supabase,
+    "sync_runs",
+    { status: "error", error: message.slice(0, 500), finished_at: new Date().toISOString() },
+    "id",
+    runId
+  );
   // Transient errors keep status='active' so the next cron retries.
   return { rowsWritten: 0, error: message };
 }
@@ -90,7 +146,7 @@ function actionSum(actions: { action_type: string; value: string }[] | undefined
 async function metaGet(path: string, params: Record<string, string>) {
   const url = new URL(`${GRAPH}${path}`);
   for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
-  const res = await fetch(url.toString());
+  const res = await fetch(url.toString(), { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
   const data = await res.json();
   return { ok: res.ok, status: res.status, data };
 }
@@ -253,6 +309,7 @@ async function refreshGa4Token(
       refresh_token: decryptSecret(integration.refresh_token),
       grant_type: "refresh_token",
     }),
+    signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
   });
   const data = await res.json();
   if (!res.ok || !data.access_token) {
@@ -291,6 +348,7 @@ async function fetchGa4Daily(
     {
       method: "POST",
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
       body: JSON.stringify({
         dateRanges: [{ startDate: since, endDate: until }],
         dimensions: [{ name: "date" }],
@@ -337,13 +395,39 @@ export async function syncIntegration(
   supabase: SupabaseClient,
   integration: SyncableIntegration
 ): Promise<SyncResult> {
-  const { data: run } = await supabase
-    .from("sync_runs")
-    .insert({ integration_id: integration.id, status: "running" })
-    .select("id")
-    .single();
-  const runId = run?.id as string;
-  if (!runId) return { rowsWritten: 0, error: "Failed to create sync run" };
+  // Close zombie 'running' rows left by killed/timed-out executions.
+  try {
+    await supabase
+      .from("sync_runs")
+      .update({
+        status: "error",
+        error: "Timed out — previous run never finished",
+        finished_at: new Date().toISOString(),
+      })
+      .eq("integration_id", integration.id)
+      .eq("status", "running")
+      .lt("started_at", new Date(Date.now() - 15 * 60 * 1000).toISOString());
+  } catch {
+    // best-effort cleanup only
+  }
+
+  let runId: string;
+  try {
+    const { data: run, error: runError } = await supabase
+      .from("sync_runs")
+      .insert({ integration_id: integration.id, status: "running" })
+      .select("id")
+      .single();
+    if (runError || !run?.id) {
+      return {
+        rowsWritten: 0,
+        error: `Failed to create sync run: ${runError?.message ?? "unknown"}`,
+      };
+    }
+    runId = run.id as string;
+  } catch (e) {
+    return { rowsWritten: 0, error: e instanceof Error ? e.message : "Failed to create sync run" };
+  }
 
   try {
     if (!integration.access_token) throw new Error("No access token stored");
@@ -381,14 +465,22 @@ export async function syncIntegration(
       if (error) throw new Error(`DB write failed: ${error.message}`);
     }
 
-    await supabase
-      .from("sync_runs")
-      .update({
+    await safeUpdate(
+      supabase,
+      "sync_runs",
+      {
         status: "success",
         finished_at: new Date().toISOString(),
         rows_written: daily.length,
-      })
-      .eq("id", runId);
+      },
+      "id",
+      runId
+    );
+    await touchIntegration(supabase, integration, {
+      status: "active",
+      lastSyncStatus: "success",
+      rowsWritten: daily.length,
+    });
 
     return { rowsWritten: daily.length };
   } catch (e) {
@@ -397,6 +489,6 @@ export async function syncIntegration(
     if (isAuthError(integration.platform, err.apiStatus ?? 0, err.apiData)) {
       return markExpired(supabase, integration, runId, "Token expired or revoked — reconnect this account");
     }
-    return failRun(supabase, runId, message);
+    return failRun(supabase, integration, runId, message);
   }
 }

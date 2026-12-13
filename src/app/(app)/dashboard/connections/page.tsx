@@ -29,7 +29,7 @@ export default async function ConnectionsPage({
   const [{ data: integrations }, { data: clients }] = await Promise.all([
     supabase
       .from("integrations")
-      .select("id, platform, external_id, account_name, status, client_id, token_expires_at, updated_at, created_at")
+      .select("id, platform, external_id, account_name, status, client_id, token_expires_at, updated_at, created_at, last_sync_at, last_sync_status, last_rows_written, last_sync_error")
       .eq("agency_id", user.id)
       .order("created_at", { ascending: false }),
     supabase.from("clients").select("id, name").eq("agency_id", user.id).order("name"),
