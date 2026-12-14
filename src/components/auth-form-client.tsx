@@ -45,7 +45,7 @@ export function AuthFormClient({ mode }: { mode: "login" | "signup" }) {
         return;
       }
       if (data.session) {
-        router.push("/onboarding");
+        router.push("/dashboard");
         router.refresh();
       } else {
         setMessage("Check your email to confirm your account, then sign in.");

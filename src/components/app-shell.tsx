@@ -135,16 +135,19 @@ export function AppShell({
   userPlan = "free",
   userEmail = "",
   avatarUrl = null,
+  needsAgencyName = false,
 }: {
   children: React.ReactNode;
   userPlan?: Plan;
   userEmail?: string;
   avatarUrl?: string | null;
+  needsAgencyName?: boolean;
 }) {
   const pathname = usePathname();
   const router = useRouter();
   const [collapsed, setCollapsed] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
+  const [agencyPromptDismissed, setAgencyPromptDismissed] = useState(false);
   const SignOutIcon = footerNavigation[0].icon;
 
   useEffect(() => {
@@ -246,7 +249,31 @@ export function AppShell({
             </Button>
           </div>
         </header>
-        <main className="flex-1 overflow-auto p-4 pb-[calc(6rem+env(safe-area-inset-bottom))] sm:p-6 md:pb-6">{children}</main>
+        <main className="flex-1 overflow-auto p-4 pb-[calc(6rem+env(safe-area-inset-bottom))] sm:p-6 md:pb-6">
+          {needsAgencyName && !agencyPromptDismissed && (
+            <div className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-amber-300/60 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
+              <span>
+                You haven&rsquo;t set your agency name yet — add it so your reports look professional.
+              </span>
+              <span className="flex shrink-0 items-center gap-2">
+                <Link
+                  href="/profile"
+                  className="rounded-md bg-amber-600 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-amber-700"
+                >
+                  Set name
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => setAgencyPromptDismissed(true)}
+                  className="rounded-md px-2 py-1.5 text-xs text-amber-800/70 transition-colors hover:text-amber-900 dark:text-amber-300/70 dark:hover:text-amber-200"
+                >
+                  Dismiss
+                </button>
+              </span>
+            </div>
+          )}
+          {children}
+        </main>
 
         {/* Mobile bottom navigation */}
         <nav className="fixed inset-x-0 bottom-0 z-40 border-t bg-background/80 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden">

@@ -16,14 +16,19 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     supabase.from("subscriptions").select("plan").eq("agency_id", user.id).maybeSingle(),
   ]);
 
-  // No profile, or profile exists but agency name was never set
-  // (e.g. Google OAuth signups) → send through onboarding once.
-  if (!profile || !profile.agency_name?.trim()) redirect("/onboarding");
+  // Missing/blank agency name → nudge via a dismissible banner instead of
+  // forcing a separate onboarding page.
+  const needsAgencyName = !profile?.agency_name?.trim();
 
   const userPlan = (subscription?.plan ?? "free") as Plan;
 
   return (
-    <AppShell userPlan={userPlan} userEmail={user.email ?? ""} avatarUrl={profile?.avatar_url ?? null}>
+    <AppShell
+      userPlan={userPlan}
+      userEmail={user.email ?? ""}
+      avatarUrl={profile?.avatar_url ?? null}
+      needsAgencyName={needsAgencyName}
+    >
       {children}
     </AppShell>
   );
