@@ -20,7 +20,7 @@ export default async function SettingsPage() {
     <div className="mx-auto max-w-4xl space-y-6">
       <div>
         <h1 className="text-2xl font-bold">Settings</h1>
-        <p className="text-muted-foreground">Preferences, security, and integrations.</p>
+        <p className="text-muted-foreground">Preferences, security, and account settings.</p>
       </div>
       <SettingsTabs userPlan={(subscription?.plan ?? "free") as Plan} />
     </div>

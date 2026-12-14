@@ -34,7 +34,7 @@ export const PLANS: Plan[] = [
     clientsLimit: 3,
     features: [
       "Up to 3 client reports",
-      "Google Analytics integration",
+      "CSV / Excel data import",
       "Custom logo & colors",
       "Public report links",
       "Email support",
@@ -49,7 +49,7 @@ export const PLANS: Plan[] = [
     highlighted: true,
     features: [
       "Up to 10 client reports",
-      "Google Analytics + Meta Ads",
+      "Google Analytics + Meta Ads exports",
       "CSV / Excel import",
       "Priority support",
     ],
@@ -62,7 +62,7 @@ export const PLANS: Plan[] = [
     clientsLimit: 999,
     features: [
       "Unlimited client reports",
-      "All integrations",
+      "Unlimited data imports",
       "White-label domain",
       "Team seats & roles",
       "Dedicated account manager",

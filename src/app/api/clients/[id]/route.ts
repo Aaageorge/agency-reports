@@ -6,10 +6,6 @@ const ALLOWED_FIELDS = [
   "logo_url",
   "primary_color",
   "secondary_color",
-  "ga4_property_id",
-  "ga4_service_account",
-  "meta_ad_account_id",
-  "meta_access_token",
   "is_published",
   "template_sections",
 ] as const;

@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Upload, Eye, Save, RefreshCw } from "lucide-react";
+import { Upload, Eye, Save, Download } from "lucide-react";
 import type { Client } from "@/lib/types";
 import type { ParseResult, ParsedRow } from "@/lib/parseFile";
 import { FileUploader } from "@/components/file-uploader";
@@ -12,32 +12,46 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 
-export function ClientSetupForm({ client }: { client: Client }) {
+const TEMPLATE_CSV = [
+  "date,sessions,users,pageviews,conversions,revenue,spend,source,page",
+  "2026-12-01,1240,980,3420,36,1240.50,420.00,google / cpc,/",
+  "2026-12-02,1310,1020,3610,41,1580.00,455.20,facebook / paid,/",
+].join("\n");
+
+function downloadTemplate() {
+  const blob = new Blob([TEMPLATE_CSV], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "metrics-template.csv";
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+export function ClientSetupForm({
+  client,
+  lastDataDate,
+}: {
+  client: Client;
+  lastDataDate?: string | null;
+}) {
   const router = useRouter();
   const fileInput = useRef<HTMLInputElement>(null);
 
   const [logoUrl, setLogoUrl] = useState<string | null>(client.logo_url);
   const [primaryColor, setPrimaryColor] = useState(client.primary_color || "#1e40af");
   const [secondaryColor, setSecondaryColor] = useState(client.secondary_color || "#64748b");
-  const [ga4Id, setGa4Id] = useState(client.ga4_property_id ?? "");
-  const [ga4Sa, setGa4Sa] = useState(
-    client.ga4_service_account ? JSON.stringify(client.ga4_service_account, null, 2) : ""
-  );
-  const [metaId, setMetaId] = useState(client.meta_ad_account_id ?? "");
-  const [metaToken, setMetaToken] = useState(client.meta_access_token ?? "");
   const [published, setPublished] = useState(client.is_published);
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [syncing, setSyncing] = useState(false);
-  const [syncResult, setSyncResult] = useState<string | null>(null);
   const [imported, setImported] = useState<ParseResult | null>(null);
   const [importFileName, setImportFileName] = useState("");
   const [importing, setImporting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
+  const [lastImport, setLastImport] = useState<string | null>(null);
 
   async function handleLogoUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -68,24 +82,6 @@ export function ClientSetupForm({ client }: { client: Client }) {
     setError(null);
     setSaved(false);
 
-    let serviceAccount: Record<string, unknown> | null = null;
-    const saText = ga4Sa.trim();
-    if (saText) {
-      try {
-        const parsed = JSON.parse(saText) as Record<string, unknown>;
-        if (!parsed.client_email || !parsed.private_key) {
-          setError("Service account JSON must contain client_email and private_key");
-          setSaving(false);
-          return false;
-        }
-        serviceAccount = parsed;
-      } catch {
-        setError("Service account JSON is invalid");
-        setSaving(false);
-        return false;
-      }
-    }
-
     const res = await fetch(`/api/clients/${client.id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
@@ -93,10 +89,6 @@ export function ClientSetupForm({ client }: { client: Client }) {
         logo_url: logoUrl,
         primary_color: primaryColor,
         secondary_color: secondaryColor,
-        ga4_property_id: ga4Id || null,
-        ga4_service_account: serviceAccount,
-        meta_ad_account_id: metaId || null,
-        meta_access_token: metaToken || null,
         is_published: published,
       }),
     });
@@ -117,36 +109,9 @@ export function ClientSetupForm({ client }: { client: Client }) {
     await saveChanges();
   }
 
-  async function handleSync() {
-    setSyncing(true);
-    setSyncResult(null);
-    setError(null);
-    // Save first so credentials are up to date
-    const savedOk = await saveChanges();
-    if (!savedOk) {
-      setSyncing(false);
-      return;
-    }
-
-    const res = await fetch(`/api/clients/${client.id}/sync`, { method: "POST" });
-    const data = await res.json();
-    setSyncing(false);
-    if (!res.ok) {
-      setError(data.error ?? "Sync failed");
-      return;
-    }
-    setSyncResult(
-      data.notice ??
-        `Synced ${data.synced.days} days (${data.synced.breakdownRows} breakdown rows)` +
-          (data.warnings?.length ? ` — warnings: ${data.warnings.join("; ")}` : "")
-    );
-    router.refresh();
-  }
-
   async function handleImport(data: ParsedRow[]) {
     setImporting(true);
     setError(null);
-    setSyncResult(null);
     const res = await fetch(`/api/clients/${client.id}/import`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -158,9 +123,22 @@ export function ClientSetupForm({ client }: { client: Client }) {
       setError(json.error ?? "Import failed");
       return;
     }
-    setSyncResult(
-      `Imported ${json.imported.days} days of data` +
-        (json.imported.skipped ? ` (${json.imported.skipped} rows skipped)` : "")
+    const imp = json.imported as {
+      days: number;
+      breakdownRows: number;
+      skipped: number;
+      from?: string;
+      to?: string;
+      columns?: string[];
+    };
+    const range =
+      imp.from && imp.to
+        ? ` (${new Date(imp.from).toLocaleDateString(undefined, { month: "short", day: "numeric" })} – ${new Date(imp.to).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })})`
+        : "";
+    setLastImport(
+      `Imported ${imp.days} days of data${range}` +
+        (imp.breakdownRows ? ` + ${imp.breakdownRows} breakdown rows` : "") +
+        (imp.skipped ? ` (${imp.skipped} rows skipped)` : "")
     );
     setImported(null);
     setImportFileName("");
@@ -241,69 +219,35 @@ export function ClientSetupForm({ client }: { client: Client }) {
 
       <Card>
         <CardHeader>
-          <CardTitle>Ad account connections</CardTitle>
-          <CardDescription>
-            Connect the client&rsquo;s marketing accounts. Credentials are stored securely and used
-            for scheduled data syncs.
-          </CardDescription>
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <CardTitle>Import data (CSV / Excel)</CardTitle>
+              <CardDescription>
+                Upload a spreadsheet to populate this client&rsquo;s report — works with
+                exports from Google Analytics, Meta Ads, or any tool.
+              </CardDescription>
+            </div>
+            <Button type="button" variant="outline" size="sm" onClick={downloadTemplate}>
+              <Download className="h-4 w-4" />
+              Template
+            </Button>
+          </div>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="ga4">Google Analytics 4 Property ID</Label>
-            <Input
-              id="ga4"
-              placeholder="e.g. 123456789"
-              value={ga4Id}
-              onChange={(e) => setGa4Id(e.target.value)}
-            />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="ga4-sa">GA4 Service Account JSON</Label>
-            <Textarea
-              id="ga4-sa"
-              placeholder={'{\n  "type": "service_account",\n  "client_email": "...",\n  "private_key": "..."\n}'}
-              value={ga4Sa}
-              onChange={(e) => setGa4Sa(e.target.value)}
-              className="min-h-[120px] font-mono text-xs"
-            />
-            <p className="text-xs text-muted-foreground">
-              Download the JSON key from Google Cloud → IAM → Service Accounts, and add the
-              client_email as a Viewer on the GA4 property.
+          {lastDataDate && (
+            <p className="rounded-lg border bg-muted/40 px-4 py-2.5 text-sm text-muted-foreground">
+              Report data current through{" "}
+              <span className="font-medium text-foreground">
+                {new Date(`${lastDataDate}T00:00:00`).toLocaleDateString(undefined, {
+                  month: "long",
+                  day: "numeric",
+                  year: "numeric",
+                })}
+              </span>
+              {" "}— upload a new file to extend it.
             </p>
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="meta">Meta Ad Account ID</Label>
-            <Input
-              id="meta"
-              placeholder="e.g. act_1234567890"
-              value={metaId}
-              onChange={(e) => setMetaId(e.target.value)}
-            />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="meta-token">Meta Access Token</Label>
-            <Input
-              id="meta-token"
-              type="password"
-              placeholder="EAA..."
-              value={metaToken}
-              onChange={(e) => setMetaToken(e.target.value)}
-            />
-            <p className="text-xs text-muted-foreground">
-              System user token with ads_read permission, or a user access token.
-            </p>
-          </div>
-        </CardContent>
-      </Card>
+          )}
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Import data (CSV / Excel)</CardTitle>
-          <CardDescription>
-            Upload a spreadsheet to populate this client&rsquo;s report — no API keys needed.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
           <div className="rounded-lg border bg-muted/40 p-4 text-sm">
             <p className="mb-2 font-medium">Expected file format</p>
             <ul className="list-inside list-disc space-y-1 text-muted-foreground">
@@ -313,7 +257,7 @@ export function ClientSetupForm({ client }: { client: Client }) {
             </ul>
             <p className="mt-2 text-xs text-muted-foreground">
               Header names are flexible (e.g. &quot;Total Users&quot;, &quot;Session Default Channel Group&quot; also work).
-              First row must contain headers. One row per day.
+              First row must contain headers. One row per day. Re-uploading overlapping dates updates them.
             </p>
           </div>
 
@@ -341,22 +285,16 @@ export function ClientSetupForm({ client }: { client: Client }) {
 
       {error && <p className="text-sm text-destructive">{error}</p>}
       {saved && <p className="text-sm text-green-600">Changes saved.</p>}
-      {syncResult && <p className="text-sm text-green-600">{syncResult}</p>}
+      {lastImport && <p className="text-sm text-green-600">{lastImport}</p>}
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
-          <Button type="button" variant="outline" onClick={handleSync} disabled={syncing || saving}>
-            <RefreshCw className={`h-4 w-4 ${syncing ? "animate-spin" : ""}`} />
-            {syncing ? "Syncing…" : "Sync now"}
-          </Button>
-          <Button type="button" variant="outline" asChild>
-            <a href={`/client/${client.slug}`} target="_blank" rel="noreferrer">
-              <Eye className="h-4 w-4" />
-              Preview report
-            </a>
-          </Button>
-        </div>
-        <Button type="submit" disabled={saving || syncing}>
+        <Button type="button" variant="outline" asChild>
+          <a href={`/client/${client.slug}`} target="_blank" rel="noreferrer">
+            <Eye className="h-4 w-4" />
+            Preview report
+          </a>
+        </Button>
+        <Button type="submit" disabled={saving || importing}>
           <Save className="h-4 w-4" />
           {saving ? "Saving…" : "Save changes"}
         </Button>

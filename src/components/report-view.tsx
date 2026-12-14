@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import useSWR from "swr";
 import { motion } from "framer-motion";
-import { Users, MousePointerClick, Percent, DollarSign, RefreshCw, BarChart3, Download, Facebook, Instagram, TrendingUp } from "lucide-react";
+import { Users, MousePointerClick, Percent, DollarSign, RefreshCw, BarChart3, Download } from "lucide-react";
 import type { PublicReportData } from "@/lib/types";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -308,10 +308,6 @@ export function ReportView({ initialData }: { initialData: PublicReportData }) {
         </>
         )}
 
-        {report.connectedAccounts && report.connectedAccounts.length > 0 && (
-          <ConnectedAccountsSection accounts={report.connectedAccounts} primaryColor={primary} />
-        )}
-
         {report.sections && report.sections.length > 0 && (
           <motion.div
             initial={{ opacity: 0, y: 12 }}
@@ -338,152 +334,17 @@ export function ReportView({ initialData }: { initialData: PublicReportData }) {
         )}
 
         <footer className="pt-4 text-center text-xs text-muted-foreground">
-          Powered by AgencyReports · Data refreshes automatically every 5 minutes
+          Powered by AgencyReports
         </footer>
       </main>
     </div>
   );
 }
 
-const CONNECTED_PLATFORM: Record<
-  string,
-  { label: string; icon: React.ElementType; primary: string; money?: boolean }
-> = {
-  meta_ads: { label: "Meta Ads", icon: MousePointerClick, primary: "spend", money: true },
-  facebook_page: { label: "Facebook Page", icon: Facebook, primary: "impressions" },
-  instagram: { label: "Instagram", icon: Instagram, primary: "reach" },
-  ga4: { label: "Google Analytics", icon: TrendingUp, primary: "sessions" },
-};
-
-function metricLabel(key: string) {
-  return key.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
-}
-
-function ConnectedAccountsSection({
-  accounts,
-  primaryColor,
-}: {
-  accounts: NonNullable<PublicReportData["connectedAccounts"]>;
-  primaryColor: string;
-}) {
-  const [days, setDays] = useState<7 | 30 | 90>(30);
-  const cutoff = new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
-
-  return (
-    <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-lg font-semibold">Connected accounts</h2>
-        <div className="flex items-center gap-1 rounded-lg border bg-card p-1">
-          {([7, 30, 90] as const).map((d) => (
-            <button
-              key={d}
-              onClick={() => setDays(d)}
-              className={`rounded-md px-2.5 py-1 text-xs font-medium transition ${
-                days === d ? "text-white" : "text-muted-foreground hover:bg-accent"
-              }`}
-              style={days === d ? { backgroundColor: primaryColor } : undefined}
-            >
-              {d}d
-            </button>
-          ))}
-        </div>
-      </div>
-      <div className="grid gap-4 lg:grid-cols-2">
-        {accounts.map((account) => {
-          const meta = CONNECTED_PLATFORM[account.platform] ?? {
-            label: account.platform,
-            icon: BarChart3,
-            primary: "value",
-          };
-          const Icon = meta.icon;
-          const rows = account.days.filter((d) => d.date >= cutoff);
-          const chartData = rows.map((d) => ({
-            date: d.date,
-            value: d.metrics[meta.primary] ?? 0,
-          }));
-          const totals: Record<string, number> = {};
-          for (const d of rows) {
-            for (const [k, v] of Object.entries(d.metrics)) totals[k] = (totals[k] ?? 0) + (v ?? 0);
-          }
-          const topMetrics = Object.entries(totals)
-            .sort((a, b) => b[1] - a[1])
-            .slice(0, 4);
-
-          return (
-            <Card key={`${account.platform}-${account.name}`}>
-              <CardHeader className="pb-2">
-                <CardTitle className="flex items-center gap-2 text-sm">
-                  <span
-                    className="flex h-7 w-7 items-center justify-center rounded-lg"
-                    style={{ backgroundColor: `${primaryColor}1a` }}
-                  >
-                    <Icon className="h-4 w-4" style={{ color: primaryColor }} />
-                  </span>
-                  <span className="truncate">{account.name}</span>
-                  <span className="ml-auto rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
-                    {meta.label}
-                  </span>
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                {topMetrics.length > 0 && (
-                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                    {topMetrics.map(([key, value]) => (
-                      <div key={key} className="rounded-lg bg-muted/50 px-2.5 py-1.5">
-                        <p className="text-[10px] uppercase tracking-wide text-muted-foreground">
-                          {metricLabel(key)}
-                        </p>
-                        <p className="text-sm font-semibold">
-                          {meta.money && key === "spend"
-                            ? `$${value.toLocaleString(undefined, { maximumFractionDigits: 0 })}`
-                            : formatCompact(value)}
-                        </p>
-                      </div>
-                    ))}
-                  </div>
-                )}
-                <div className="h-40">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <LineChart data={chartData}>
-                      <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
-                      <XAxis
-                        dataKey="date"
-                        tickFormatter={(d: string) =>
-                          new Date(d).toLocaleDateString(undefined, { month: "short", day: "numeric" })
-                        }
-                        tick={{ fontSize: 10 }}
-                        tickLine={false}
-                        axisLine={false}
-                        minTickGap={24}
-                      />
-                      <YAxis tick={{ fontSize: 10 }} tickLine={false} axisLine={false} width={44} tickFormatter={formatCompact} />
-                      <Tooltip
-                        labelFormatter={(d) => new Date(d).toLocaleDateString()}
-                        formatter={(v) => [
-                          meta.money && meta.primary === "spend"
-                            ? `$${Number(v).toLocaleString(undefined, { maximumFractionDigits: 2 })}`
-                            : formatCompact(Number(v)),
-                          metricLabel(meta.primary),
-                        ]}
-                        contentStyle={{ borderRadius: 8, border: "1px solid hsl(var(--border))", fontSize: 12 }}
-                      />
-                      <Line type="monotone" dataKey="value" stroke={primaryColor} strokeWidth={2} dot={false} />
-                    </LineChart>
-                  </ResponsiveContainer>
-                </div>
-              </CardContent>
-            </Card>
-          );
-        })}
-      </div>
-    </motion.div>
-  );
-}
-
 function EmptyState() {
   return (
     <div className="flex h-64 items-center justify-center text-sm text-muted-foreground">
-      No data yet — connect an ad account to start tracking.
+      No data yet — import a CSV file to start tracking.
     </div>
   );
 }

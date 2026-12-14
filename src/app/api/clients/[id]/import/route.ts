@@ -146,7 +146,15 @@ export async function POST(request: Request, { params }: { params: { id: string 
     if (bErr) return NextResponse.json({ error: bErr.message }, { status: 500 });
   }
 
+  const dates = Array.from(daily.keys()).sort();
   return NextResponse.json({
-    imported: { days: daily.size, breakdownRows: breakdown.length, skipped },
+    imported: {
+      days: daily.size,
+      breakdownRows: breakdown.length,
+      skipped,
+      from: dates[0] ?? null,
+      to: dates[dates.length - 1] ?? null,
+      columns: Object.values(col).filter(Boolean),
+    },
   });
 }

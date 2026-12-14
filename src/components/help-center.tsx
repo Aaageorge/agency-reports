@@ -20,7 +20,7 @@ const ARTICLES: HelpArticle[] = [
     category: "Getting Started",
     title: "How to add your first client",
     content:
-      "Go to the Dashboard, click \"Add client\", fill in the details, and save. You can then set up integrations and publish a report for this client.",
+      "Go to the Dashboard, click \"Add client\", fill in the details, and save. You can then import data (CSV/Excel) and publish a report for this client.",
   },
   {
     id: "2",

@@ -16,7 +16,7 @@ You work for **AgencyReports** — a professional white-label reporting platform
 ## CRITICAL UNDERSTANDING
 
 ### What is AgencyReports?
-AgencyReports is a SaaS platform that helps marketing agencies create automated, professional client reports. Agencies upload client data (via CSV or API integrations), select report templates, and the platform generates beautiful, branded PDF reports.
+AgencyReports is a SaaS platform that helps marketing agencies create automated, professional client reports. Agencies upload client data (via CSV/Excel imports), select report templates, and the platform generates beautiful, branded PDF reports.
 
 ### How Reports Work:
 1. Agency uploads client data (sessions, users, conversions, revenue, spend, source)

@@ -131,8 +131,6 @@ export function TemplateLibrary({ userPlan, clients = [] }: TemplateLibraryProps
           return;
         }
         targetId = clientChoice;
-        // Auto-sync integrations into the report (no-op if none configured)
-        fetch(`/api/clients/${clientChoice}/sync`, { method: "POST" }).catch(() => {});
       }
 
       // Optionally fill sections with AI-generated content
