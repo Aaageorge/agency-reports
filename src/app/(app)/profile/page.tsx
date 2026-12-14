@@ -11,7 +11,7 @@ export default async function ProfilePage() {
 
   const { data: profile } = await supabase
     .from("profiles")
-    .select("agency_name")
+    .select("agency_name, avatar_url")
     .eq("id", user.id)
     .maybeSingle();
 
@@ -21,7 +21,11 @@ export default async function ProfilePage() {
         <h1 className="text-2xl font-bold">Profile</h1>
         <p className="text-muted-foreground">Your account and agency details.</p>
       </div>
-      <ProfileForm email={user.email ?? ""} agencyName={profile?.agency_name ?? ""} />
+      <ProfileForm
+        email={user.email ?? ""}
+        agencyName={profile?.agency_name ?? ""}
+        avatarUrl={profile?.avatar_url ?? null}
+      />
     </div>
   );
 }

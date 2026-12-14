@@ -104,18 +104,27 @@ const PLAN_FRAME: Partial<Record<Plan, string>> = {
   starter: "bg-gradient-to-tr from-amber-600 via-orange-700 to-amber-900",
 };
 
-function PlanAvatar({ email, plan, size = "md" }: { email: string; plan: Plan; size?: "md" | "lg" }) {
+function PlanAvatar({
+  email,
+  plan,
+  avatarUrl,
+}: {
+  email: string;
+  plan: Plan;
+  avatarUrl?: string | null;
+}) {
   const frame = PLAN_FRAME[plan];
-  const dim = size === "lg" ? "h-10 w-10 text-base" : "h-9 w-9 text-sm";
   return (
-    <div className={cn("shrink-0 rounded-full", frame && "p-[2.5px]", frame)}>
-      <div
-        className={cn(
-          "flex items-center justify-center rounded-full bg-primary/10 font-bold text-primary",
-          dim
+    <div className={cn("shrink-0 rounded-full", frame && "bg-gradient-to-tr p-[2.5px]", frame)}>
+      <div className="h-9 w-9 overflow-hidden rounded-full bg-primary/10">
+        {avatarUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={avatarUrl} alt="" className="h-full w-full object-cover" />
+        ) : (
+          <div className="flex h-full w-full items-center justify-center text-sm font-bold text-primary">
+            {email.charAt(0).toUpperCase()}
+          </div>
         )}
-      >
-        {email.charAt(0).toUpperCase()}
       </div>
     </div>
   );
@@ -125,10 +134,12 @@ export function AppShell({
   children,
   userPlan = "free",
   userEmail = "",
+  avatarUrl = null,
 }: {
   children: React.ReactNode;
   userPlan?: Plan;
   userEmail?: string;
+  avatarUrl?: string | null;
 }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -186,7 +197,7 @@ export function AppShell({
         {!collapsed && userEmail && (
           <div className="border-b p-4">
             <div className="flex items-center gap-3">
-              <PlanAvatar email={userEmail} plan={userPlan} />
+              <PlanAvatar email={userEmail} plan={userPlan} avatarUrl={avatarUrl} />
               <div className="min-w-0">
                 <div className="truncate text-sm font-medium">{userEmail}</div>
               </div>
@@ -291,7 +302,7 @@ export function AppShell({
               <div className="mx-auto mt-2.5 h-1 w-10 rounded-full bg-muted" />
               {userEmail && (
                 <div className="flex items-center gap-3 border-b px-5 py-4">
-                  <PlanAvatar email={userEmail} plan={userPlan} />
+                  <PlanAvatar email={userEmail} plan={userPlan} avatarUrl={avatarUrl} />
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-sm font-medium">{userEmail}</div>
                   </div>

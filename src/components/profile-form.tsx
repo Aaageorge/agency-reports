@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -8,13 +8,19 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Camera } from "lucide-react";
 
 interface ProfileFormProps {
   email: string;
   agencyName: string;
+  avatarUrl?: string | null;
 }
 
-export function ProfileForm({ email, agencyName }: ProfileFormProps) {
+export function ProfileForm({ email, agencyName, avatarUrl: initialAvatar }: ProfileFormProps) {
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(initialAvatar ?? null);
+  const [avatarBusy, setAvatarBusy] = useState(false);
+  const [avatarError, setAvatarError] = useState<string | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
   const [formData, setFormData] = useState({
     fullName: "",
     companyName: agencyName,
@@ -85,20 +91,76 @@ export function ProfileForm({ email, agencyName }: ProfileFormProps) {
     setTimeout(() => setStatus("idle"), 2500);
   }
 
+  async function handleAvatarUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setAvatarBusy(true);
+    setAvatarError(null);
+    const supabase = createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) {
+      setAvatarBusy(false);
+      return;
+    }
+    const ext = file.name.split(".").pop()?.toLowerCase() || "png";
+    const path = `${user.id}/avatar.${ext}`;
+    const { error: upErr } = await supabase.storage
+      .from("avatars")
+      .upload(path, file, { upsert: true, contentType: file.type });
+    if (upErr) {
+      setAvatarError(upErr.message);
+      setAvatarBusy(false);
+      return;
+    }
+    const { data } = supabase.storage.from("avatars").getPublicUrl(path);
+    const url = `${data.publicUrl}?t=${Date.now()}`; // bust cache after replace
+    await supabase.from("profiles").update({ avatar_url: data.publicUrl }).eq("id", user.id);
+    setAvatarUrl(url);
+    setAvatarBusy(false);
+    e.target.value = "";
+  }
+
   const displayName = formData.fullName || email.split("@")[0];
 
   return (
     <form onSubmit={handleSave} className="space-y-6">
       <Card>
         <CardContent className="flex items-center gap-4 p-6">
-          <Avatar className="h-16 w-16">
-            <AvatarFallback className="bg-primary/10 text-xl font-bold text-primary">
-              {displayName.charAt(0).toUpperCase()}
-            </AvatarFallback>
-          </Avatar>
+          <div className="relative shrink-0">
+            <Avatar className="h-16 w-16">
+              {avatarUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={avatarUrl} alt="Avatar" className="h-full w-full object-cover" />
+              ) : (
+                <AvatarFallback className="bg-primary/10 text-xl font-bold text-primary">
+                  {displayName.charAt(0).toUpperCase()}
+                </AvatarFallback>
+              )}
+            </Avatar>
+            <button
+              type="button"
+              onClick={() => fileRef.current?.click()}
+              disabled={avatarBusy}
+              className="absolute -bottom-1 -right-1 flex h-7 w-7 items-center justify-center rounded-full border bg-background text-muted-foreground shadow-sm transition-colors hover:text-primary disabled:opacity-50"
+              title="Change photo"
+            >
+              <Camera className="h-3.5 w-3.5" />
+            </button>
+            <input
+              ref={fileRef}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={handleAvatarUpload}
+            />
+          </div>
           <div className="min-w-0">
             <div className="truncate text-lg font-semibold">{displayName}</div>
             <div className="truncate text-sm text-muted-foreground">{email}</div>
+            {avatarBusy && <div className="text-xs text-muted-foreground">Uploading…</div>}
+            {avatarError && <div className="text-xs text-destructive">{avatarError}</div>}
           </div>
         </CardContent>
       </Card>

@@ -12,7 +12,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   if (!user) redirect("/login");
 
   const [{ data: profile }, { data: subscription }] = await Promise.all([
-    supabase.from("profiles").select("id, agency_name").eq("id", user.id).maybeSingle(),
+    supabase.from("profiles").select("id, agency_name, avatar_url").eq("id", user.id).maybeSingle(),
     supabase.from("subscriptions").select("plan").eq("agency_id", user.id).maybeSingle(),
   ]);
 
@@ -23,7 +23,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const userPlan = (subscription?.plan ?? "free") as Plan;
 
   return (
-    <AppShell userPlan={userPlan} userEmail={user.email ?? ""}>
+    <AppShell userPlan={userPlan} userEmail={user.email ?? ""} avatarUrl={profile?.avatar_url ?? null}>
       {children}
     </AppShell>
   );
