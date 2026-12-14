@@ -445,12 +445,21 @@ export async function POST(request: Request, { params }: { params: { id: string 
     totalSections: sections.length,
   };
 
-  // Generate per section — one focused call each so content stays unique
+  // Generate per section — one focused call each so content stays unique.
+  // Run with bounded concurrency: sequential awaits made large templates
+  // take minutes; parallel calls cut that to ~1/concurrency of the time.
+  const CONCURRENCY = 4;
   const generatedByTitle = new Map<string, GeneratedSection>();
-  for (const { s } of targets) {
-    const result = await generateOneSection(groq, s, ctx);
-    generatedByTitle.set(s.title.trim().toLowerCase(), result);
-  }
+  const queue = targets.map(({ s }) => s);
+  await Promise.all(
+    Array.from({ length: Math.min(CONCURRENCY, queue.length) }, async () => {
+      while (queue.length > 0) {
+        const section = queue.shift()!;
+        const result = await generateOneSection(groq, section, ctx);
+        generatedByTitle.set(section.title.trim().toLowerCase(), result);
+      }
+    })
+  );
 
   let count = 0;
   let fallbackCount = 0;
