@@ -17,13 +17,15 @@ export async function generateReportPDF(data: PublicReportData): Promise<void> {
 
   try {
     const canvas = await html2canvas(element, {
-      scale: 2,
+      scale: 1.5,
       useCORS: true,
       backgroundColor: "#ffffff",
       logging: false,
     });
 
-    const imgData = canvas.toDataURL("image/png");
+    // JPEG encodes far faster than PNG and produces a much smaller file —
+    // the main bottleneck on long reports was PNG compression of a huge canvas.
+    const imgData = canvas.toDataURL("image/jpeg", 0.92);
     const pdf = new jsPDF({ unit: "mm", format: "a4", orientation: "portrait" });
 
     const pageWidth = pdf.internal.pageSize.getWidth();
@@ -35,13 +37,13 @@ export async function generateReportPDF(data: PublicReportData): Promise<void> {
     let heightLeft = imgHeight;
     let position = 0;
 
-    pdf.addImage(imgData, "PNG", 0, position, imgWidth, imgHeight);
+    pdf.addImage(imgData, "JPEG", 0, position, imgWidth, imgHeight);
     heightLeft -= pageContentHeight;
 
     while (heightLeft > 0) {
       position = heightLeft - imgHeight;
       pdf.addPage();
-      pdf.addImage(imgData, "PNG", 0, position, imgWidth, imgHeight);
+      pdf.addImage(imgData, "JPEG", 0, position, imgWidth, imgHeight);
       heightLeft -= pageContentHeight;
     }
 
