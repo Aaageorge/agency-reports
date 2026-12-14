@@ -7,6 +7,7 @@ begin;
 drop table if exists public.integration_picker_sessions;
 drop table if exists public.sync_runs;
 drop table if exists public.integration_metrics_daily;
+drop table if exists public.integration_metrics;
 drop table if exists public.integrations;
 
 -- Legacy per-client credential fields (GA4 service account / Meta token).
