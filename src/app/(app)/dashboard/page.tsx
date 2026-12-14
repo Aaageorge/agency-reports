@@ -9,7 +9,7 @@ import { TemplateLibrary } from "@/components/template-library";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Users, CreditCard, ArrowUpRight } from "lucide-react";
+import { Users, FileText, ArrowUpRight, Sparkles } from "lucide-react";
 import type { Client } from "@/lib/types";
 
 export default async function DashboardPage() {
@@ -34,6 +34,7 @@ export default async function DashboardPage() {
   const atLimit = clientCount >= limit;
   const planId = (subscription?.plan ?? "free") as "free" | "starter" | "pro" | "agency";
   const isPaid = planId !== "free";
+  const publishedCount = (clients ?? []).filter((c) => c.is_published).length;
 
   return (
     <div className="space-y-6">
@@ -87,11 +88,18 @@ export default async function DashboardPage() {
         <Card>
           <CardContent className="flex items-center gap-4 p-5">
             <div className="rounded-lg bg-primary/10 p-3">
-              <CreditCard className="h-5 w-5 text-primary" />
+              <FileText className="h-5 w-5 text-primary" />
             </div>
             <div>
-              <div className="text-2xl font-bold">{plan ? `$${plan.price}` : "$0"}</div>
-              <div className="text-sm text-muted-foreground">per month</div>
+              <div className="flex items-center gap-1.5 text-2xl font-bold">
+                {publishedCount}
+                <Sparkles className="h-4 w-4 text-amber-500" />
+              </div>
+              <div className="text-sm text-muted-foreground">
+                {publishedCount > 0
+                  ? "Published reports — AI-written & client-ready"
+                  : "No published reports yet — publish one to share it"}
+              </div>
             </div>
           </CardContent>
         </Card>
