@@ -289,7 +289,7 @@ export function ClientSetupForm({
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Button type="button" variant="outline" asChild>
-          <a href={`/client/${client.slug}`} target="_blank" rel="noreferrer">
+          <a href={`/clients/${client.id}/report`} target="_blank" rel="noreferrer">
             <Eye className="h-4 w-4" />
             Preview report
           </a>
