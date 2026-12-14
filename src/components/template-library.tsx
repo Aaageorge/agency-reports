@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { hasAccess, type Plan } from "@/lib/plan-access";
 import { TEMPLATES, templateFields, type Template } from "@/lib/templates";
-import { Lock, LayoutTemplate } from "lucide-react";
+import { Lock, LayoutTemplate, Sparkles, Loader2 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -59,8 +59,18 @@ export function TemplateLibrary({ userPlan, clients = [] }: TemplateLibraryProps
   const [autoGenerate, setAutoGenerate] = useState(true);
   const [creating, setCreating] = useState(false);
   const [generating, setGenerating] = useState(false);
+  const [genSeconds, setGenSeconds] = useState(0);
   const [error, setError] = useState("");
   const router = useRouter();
+
+  useEffect(() => {
+    if (!generating) {
+      setGenSeconds(0);
+      return;
+    }
+    const t = setInterval(() => setGenSeconds((s) => s + 1), 1000);
+    return () => clearInterval(t);
+  }, [generating]);
 
   const categories = ["all", ...Array.from(new Set(TEMPLATES.map((t) => t.category)))];
   const filtered = selectedCategory === "all" ? TEMPLATES : TEMPLATES.filter((t) => t.category === selectedCategory);
@@ -243,8 +253,44 @@ export function TemplateLibrary({ userPlan, clients = [] }: TemplateLibraryProps
         </CardContent>
       </Card>
 
-      <Dialog open={!!selectedTemplate} onOpenChange={(open) => !open && setSelectedTemplate(null)}>
+      <Dialog open={!!selectedTemplate} onOpenChange={(open) => !open && !generating && setSelectedTemplate(null)}>
         <DialogContent>
+          {generating ? (
+            <div className="flex flex-col items-center gap-5 py-12 text-center">
+              <div className="relative flex h-16 w-16 items-center justify-center">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-purple-400 opacity-40" />
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-purple-400 opacity-30 [animation-delay:0.6s]" />
+                <Sparkles className="relative h-8 w-8 text-purple-600 dark:text-purple-300" />
+              </div>
+              <div className="space-y-2">
+                <h3 className="text-lg font-semibold">
+                  AI is writing the best report for you…
+                </h3>
+                <p className="text-sm text-muted-foreground">
+                  Our AI is analyzing the data and crafting every section with
+                  deep insights. This usually takes 1–3 minutes.
+                </p>
+                <p className="text-xs font-medium uppercase tracking-wide text-purple-600 dark:text-purple-300">
+                  {genSeconds}s elapsed — please be patient and keep this tab open
+                </p>
+              </div>
+              <div className="w-full max-w-xs space-y-2 rounded-lg border bg-muted/40 p-4 text-left text-sm text-muted-foreground">
+                <p className="flex items-center gap-2">
+                  <Loader2 className="h-3.5 w-3.5 animate-spin text-purple-500" />
+                  Reading the client&rsquo;s metrics
+                </p>
+                <p className="flex items-center gap-2">
+                  <Loader2 className="h-3.5 w-3.5 animate-spin text-purple-500" />
+                  Writing analysis &amp; recommendations
+                </p>
+                <p className="flex items-center gap-2">
+                  <Loader2 className="h-3.5 w-3.5 animate-spin text-purple-500" />
+                  Polishing the final report
+                </p>
+              </div>
+            </div>
+          ) : (
+          <>
           <DialogHeader>
             <DialogTitle>Use {selectedTemplate?.name}</DialogTitle>
             <DialogDescription>
@@ -329,6 +375,8 @@ export function TemplateLibrary({ userPlan, clients = [] }: TemplateLibraryProps
                     : "Apply template"}
             </Button>
           </DialogFooter>
+          </>
+          )}
         </DialogContent>
       </Dialog>
     </>
