@@ -104,6 +104,8 @@ export function TemplateLibrary({ userPlan, clients = [] }: TemplateLibraryProps
     setError("");
 
     let targetId: string | null = null;
+    // Which report tab to generate/edit: 0 = primary, N = templates_applied[N-1]
+    let targetTab = 0;
 
     try {
       if (isNew) {
@@ -141,6 +143,12 @@ export function TemplateLibrary({ userPlan, clients = [] }: TemplateLibraryProps
           return;
         }
         targetId = clientChoice;
+        // The appended template lands at the end of templates_applied,
+        // which is report tab index = applied.length (tab 0 is primary).
+        const applied = Array.isArray(data.client?.templates_applied)
+          ? data.client.templates_applied
+          : [];
+        targetTab = applied.length;
       }
 
       // Optionally fill sections with AI-generated content
@@ -151,7 +159,7 @@ export function TemplateLibrary({ userPlan, clients = [] }: TemplateLibraryProps
           await fetch(`/api/clients/${targetId}/generate-report`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ all: true }),
+            body: JSON.stringify({ all: true, t: targetTab }),
           });
         } catch {
           // generation is best-effort — editor still opens with empty sections
@@ -160,7 +168,7 @@ export function TemplateLibrary({ userPlan, clients = [] }: TemplateLibraryProps
         }
       }
 
-      if (targetId) router.push(`/clients/${targetId}/report`);
+      if (targetId) router.push(`/clients/${targetId}/report?t=${targetTab}`);
       router.refresh();
       // keep picker list fresh (e.g. just-created client)
       supabase

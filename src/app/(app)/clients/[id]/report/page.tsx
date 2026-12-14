@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -27,6 +27,7 @@ interface Section {
 
 export default function ReportEditorPage() {
   const params = useParams<{ id: string }>();
+  const searchParams = useSearchParams();
   const router = useRouter();
   const supabase = createClient();
   const [client, setClient] = useState<Client | null>(null);
@@ -80,6 +81,8 @@ export default function ReportEditorPage() {
         }
       );
       setTabSections(map);
+      const t = parseInt(searchParams.get("t") ?? "0", 10);
+      if (t > 0 && map[t]) setActiveTab(t);
       setLoading(false);
     }
     load();

@@ -230,7 +230,7 @@ Insights to Cover: ${(section.insights ?? []).join(", ") || "N/A"}
       ],
       model: "openai/gpt-oss-120b",
       temperature: 0.6,
-      max_tokens: 6000,
+      max_tokens: 4500,
       top_p: 0.95,
       frequency_penalty: 0.8,
       presence_penalty: 0.8,
@@ -448,7 +448,7 @@ export async function POST(request: Request, { params }: { params: { id: string 
   // Generate per section — one focused call each so content stays unique.
   // Run with bounded concurrency: sequential awaits made large templates
   // take minutes; parallel calls cut that to ~1/concurrency of the time.
-  const CONCURRENCY = 4;
+  const CONCURRENCY = 6;
   const generatedByTitle = new Map<string, GeneratedSection>();
   const queue = targets.map(({ s }) => s);
   await Promise.all(
