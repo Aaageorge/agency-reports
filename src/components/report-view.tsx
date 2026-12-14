@@ -88,7 +88,7 @@ export function ReportView({ initialData }: { initialData: PublicReportData }) {
   return (
     <div id="report-export" className="min-h-screen bg-muted/30">
       {/* Client-branded header */}
-      <header className="border-b bg-card">
+      <header data-pdf-block className="border-b bg-card">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-5">
           <div className="flex items-center gap-3">
             {report.client.logo_url ? (
@@ -109,7 +109,7 @@ export function ReportView({ initialData }: { initialData: PublicReportData }) {
             </div>
           </div>
           <div className="flex items-center gap-3 text-xs text-muted-foreground">
-            <span className="hidden items-center gap-2 sm:flex">
+            <span className="no-print hidden items-center gap-2 sm:flex">
               <RefreshCw className="h-3.5 w-3.5" />
               Auto-refreshes every 5 min
               {lastRefresh && ` · Updated ${lastRefresh.toLocaleTimeString()}`}
@@ -164,7 +164,8 @@ export function ReportView({ initialData }: { initialData: PublicReportData }) {
           <motion.div
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            className="flex flex-col items-center rounded-xl border bg-card px-6 py-16 text-center"
+            className="no-print flex flex-col items-center rounded-xl border bg-card px-6 py-16 text-center"
+            data-pdf-block
           >
             <BarChart3 className="mb-4 h-12 w-12 text-muted-foreground" />
             <h2 className="text-lg font-semibold">No data yet</h2>
@@ -176,6 +177,7 @@ export function ReportView({ initialData }: { initialData: PublicReportData }) {
         ) : (
         <>
         <motion.div
+          data-pdf-block
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           className="grid grid-cols-2 gap-4 lg:grid-cols-4"
@@ -192,6 +194,7 @@ export function ReportView({ initialData }: { initialData: PublicReportData }) {
         </motion.div>
 
         <motion.div
+          data-pdf-block
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.05 }}
@@ -225,7 +228,7 @@ export function ReportView({ initialData }: { initialData: PublicReportData }) {
           </Card>
         </motion.div>
 
-        <div className="grid gap-6 lg:grid-cols-2">
+        <div data-pdf-block className="grid gap-6 lg:grid-cols-2">
           <motion.div
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
@@ -310,6 +313,8 @@ export function ReportView({ initialData }: { initialData: PublicReportData }) {
 
         {report.sections && report.sections.length > 0 && (
           <motion.div
+            data-pdf-block
+            data-pdf-split
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.2 }}
@@ -333,8 +338,8 @@ export function ReportView({ initialData }: { initialData: PublicReportData }) {
           </motion.div>
         )}
 
-        <footer className="pt-4 text-center text-xs text-muted-foreground">
-          Agency Report co
+        <footer data-pdf-block className="pt-4 text-center text-xs text-muted-foreground">
+          Powered by AgencyReports
         </footer>
       </main>
     </div>

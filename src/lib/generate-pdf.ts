@@ -7,44 +7,82 @@ import type { PublicReportData } from "@/lib/types";
 
 const EXPORT_ELEMENT_ID = "report-export";
 
+const PAGE_W = 210;
+const PAGE_H = 297;
+const MARGIN = 14;
+const FOOTER_SPACE = 10;
+const GAP = 6;
+const CONTENT_W = PAGE_W - MARGIN * 2;
+const CONTENT_H = PAGE_H - MARGIN * 2 - FOOTER_SPACE;
+
 export async function generateReportPDF(data: PublicReportData): Promise<void> {
   const element = document.getElementById(EXPORT_ELEMENT_ID);
   if (!element) throw new Error("Report element not found");
 
-  // Hide the PDF button and auto-refresh badge so they don't appear in the PDF
+  // Hide interactive elements so they don't appear in the PDF
   const noPrintEls = element.querySelectorAll<HTMLElement>(".no-print");
   noPrintEls.forEach((el) => (el.style.display = "none"));
 
   try {
-    const canvas = await html2canvas(element, {
-      scale: 1.5,
-      useCORS: true,
-      backgroundColor: "#ffffff",
-      logging: false,
+    // Collect printable blocks. Wrappers marked data-pdf-split contribute
+    // each child separately so a section card starts on a fresh page
+    // instead of being sliced mid-card.
+    const blocks: HTMLElement[] = [];
+    element.querySelectorAll<HTMLElement>("[data-pdf-block]").forEach((el) => {
+      if (el.hasAttribute("data-pdf-split")) {
+        Array.from(el.children).forEach((c) => blocks.push(c as HTMLElement));
+      } else {
+        blocks.push(el);
+      }
     });
+    if (blocks.length === 0) blocks.push(element);
 
-    // JPEG encodes far faster than PNG and produces a much smaller file —
-    // the main bottleneck on long reports was PNG compression of a huge canvas.
-    const imgData = canvas.toDataURL("image/jpeg", 0.92);
     const pdf = new jsPDF({ unit: "mm", format: "a4", orientation: "portrait" });
 
-    const pageWidth = pdf.internal.pageSize.getWidth();
-    const pageHeight = pdf.internal.pageSize.getHeight();
-    const imgWidth = pageWidth;
-    const imgHeight = (canvas.height * imgWidth) / canvas.width;
-    const pageContentHeight = pageHeight;
+    let y = MARGIN;
 
-    let heightLeft = imgHeight;
-    let position = 0;
+    for (const block of blocks) {
+      const canvas = await html2canvas(block, {
+        scale: 1.5,
+        useCORS: true,
+        backgroundColor: "#ffffff",
+        logging: false,
+      });
+      // JPEG encodes far faster than PNG and produces a much smaller file.
+      const imgData = canvas.toDataURL("image/jpeg", 0.92);
+      const imgW = CONTENT_W;
+      const imgH = (canvas.height * imgW) / canvas.width;
 
-    pdf.addImage(imgData, "JPEG", 0, position, imgWidth, imgHeight);
-    heightLeft -= pageContentHeight;
+      // A block taller than one full page must be sliced; anything else
+      // moves to a fresh page whole so cards/charts are never cut.
+      const sliceable = imgH > CONTENT_H;
+      let srcOffset = 0; // mm of the image already placed
+      let remaining = imgH;
 
-    while (heightLeft > 0) {
-      position = heightLeft - imgHeight;
-      pdf.addPage();
-      pdf.addImage(imgData, "JPEG", 0, position, imgWidth, imgHeight);
-      heightLeft -= pageContentHeight;
+      while (remaining > 0.5) {
+        const spaceLeft = CONTENT_H - y;
+
+        if (!sliceable && remaining === imgH && spaceLeft < imgH) {
+          // Whole block doesn't fit here but fits a fresh page — move on.
+          pdf.addPage();
+          y = MARGIN;
+          continue;
+        }
+
+        if (remaining <= spaceLeft) {
+          // Fits in the space left — draw the remainder and advance.
+          pdf.addImage(imgData, "JPEG", MARGIN, y - srcOffset, imgW, imgH);
+          y += remaining + GAP;
+          remaining = 0;
+        } else {
+          // Fill this page's remaining space, then continue on next page.
+          pdf.addImage(imgData, "JPEG", MARGIN, y - srcOffset, imgW, imgH);
+          srcOffset += spaceLeft;
+          remaining -= spaceLeft;
+          pdf.addPage();
+          y = MARGIN;
+        }
+      }
     }
 
     // Footer page numbers
@@ -55,8 +93,8 @@ export async function generateReportPDF(data: PublicReportData): Promise<void> {
       pdf.setTextColor(150, 150, 150);
       pdf.text(
         `Agency Report co • Page ${i} of ${pageCount}`,
-        pageWidth / 2,
-        pageHeight - 8,
+        PAGE_W / 2,
+        PAGE_H - 6,
         { align: "center" }
       );
     }
