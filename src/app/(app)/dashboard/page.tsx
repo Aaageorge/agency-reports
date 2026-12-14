@@ -6,7 +6,6 @@ import { ClientsDashboard } from "@/components/clients-dashboard";
 import { AIInsightsPanel } from "@/components/ai-insights-panel";
 import { AlertsPanel } from "@/components/alerts-panel";
 import { TemplateLibrary } from "@/components/template-library";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Users, FileText, ArrowUpRight, Sparkles } from "lucide-react";
@@ -48,9 +47,6 @@ export default async function DashboardPage() {
             {atLimit && " — upgrade your plan to add more"}
           </p>
         </div>
-        <Badge variant={isPaid ? "default" : "secondary"} className="px-3 py-1 text-sm capitalize">
-          {plan?.name ?? "Free"} plan
-        </Badge>
       </div>
 
       {!isPaid && (

@@ -9,7 +9,6 @@ import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { hasAccess, type Plan } from "@/lib/plan-access";
-import { getPlan } from "@/lib/plans";
 import {
   mainNavigation,
   accountNavigation,
@@ -96,6 +95,32 @@ function NavSection({
   );
 }
 
+// Prestige ring around the account avatar — highest paid tier gets gold,
+// then silver, then copper; free plans get no frame.
+const PLAN_FRAME: Partial<Record<Plan, string>> = {
+  agency:
+    "bg-gradient-to-tr from-yellow-200 via-amber-400 to-yellow-600 shadow-[0_0_12px_rgba(251,191,36,0.45)]",
+  pro: "bg-gradient-to-tr from-slate-200 via-slate-400 to-slate-500",
+  starter: "bg-gradient-to-tr from-amber-600 via-orange-700 to-amber-900",
+};
+
+function PlanAvatar({ email, plan, size = "md" }: { email: string; plan: Plan; size?: "md" | "lg" }) {
+  const frame = PLAN_FRAME[plan];
+  const dim = size === "lg" ? "h-10 w-10 text-base" : "h-9 w-9 text-sm";
+  return (
+    <div className={cn("shrink-0 rounded-full", frame && "p-[2.5px]", frame)}>
+      <div
+        className={cn(
+          "flex items-center justify-center rounded-full bg-primary/10 font-bold text-primary",
+          dim
+        )}
+      >
+        {email.charAt(0).toUpperCase()}
+      </div>
+    </div>
+  );
+}
+
 export function AppShell({
   children,
   userPlan = "free",
@@ -109,7 +134,6 @@ export function AppShell({
   const router = useRouter();
   const [collapsed, setCollapsed] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
-  const planName = getPlan(userPlan)?.name ?? "Free";
   const SignOutIcon = footerNavigation[0].icon;
 
   useEffect(() => {
@@ -162,12 +186,9 @@ export function AppShell({
         {!collapsed && userEmail && (
           <div className="border-b p-4">
             <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 font-bold text-primary">
-                {userEmail.charAt(0).toUpperCase()}
-              </div>
+              <PlanAvatar email={userEmail} plan={userPlan} />
               <div className="min-w-0">
                 <div className="truncate text-sm font-medium">{userEmail}</div>
-                <div className="text-xs capitalize text-muted-foreground">{planName} plan</div>
               </div>
             </div>
           </div>
@@ -206,9 +227,7 @@ export function AppShell({
             <BarChart3 className="h-5 w-5 text-primary" />
             AgencyReports
           </div>
-          <div className="hidden items-center gap-2 md:flex">
-            <span className="text-sm capitalize text-muted-foreground">{planName} plan</span>
-          </div>
+          <div className="hidden items-center gap-2 md:flex" />
           <div className="flex items-center gap-2">
             <ThemeToggle />
             <Button variant="outline" size="sm" className="md:hidden" onClick={handleSignOut}>
@@ -272,12 +291,9 @@ export function AppShell({
               <div className="mx-auto mt-2.5 h-1 w-10 rounded-full bg-muted" />
               {userEmail && (
                 <div className="flex items-center gap-3 border-b px-5 py-4">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 font-bold text-primary">
-                    {userEmail.charAt(0).toUpperCase()}
-                  </div>
+                  <PlanAvatar email={userEmail} plan={userPlan} />
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-sm font-medium">{userEmail}</div>
-                    <div className="text-xs capitalize text-muted-foreground">{planName} plan</div>
                   </div>
                 </div>
               )}
