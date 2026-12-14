@@ -334,7 +334,7 @@ export function ReportView({ initialData }: { initialData: PublicReportData }) {
         )}
 
         <footer className="pt-4 text-center text-xs text-muted-foreground">
-          Powered by AgencyReports
+          Agency Report co
         </footer>
       </main>
     </div>
