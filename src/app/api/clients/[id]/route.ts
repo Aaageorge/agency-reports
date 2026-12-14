@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 
 const ALLOWED_FIELDS = [
@@ -7,6 +8,7 @@ const ALLOWED_FIELDS = [
   "primary_color",
   "secondary_color",
   "is_published",
+  "template_id",
   "template_sections",
 ] as const;
 
@@ -64,6 +66,7 @@ export async function PATCH(request: Request, { params }: { params: { id: string
       if (error) {
         return NextResponse.json({ error: error.message }, { status: 500 });
       }
+      if (client?.slug) revalidatePath(`/client/${client.slug}`);
       return NextResponse.json({ client });
     }
     // No primary yet — fall through to set template_id/template_sections
@@ -92,12 +95,16 @@ export async function PATCH(request: Request, { params }: { params: { id: string
     const nextApplied = current.map((entry, i) =>
       i === idx ? { ...entry, template_sections: body.template_sections } : entry
     );
+    const appliedUpdates: Record<string, unknown> = {
+      templates_applied: nextApplied,
+      updated_at: new Date().toISOString(),
+    };
+    if (typeof body?.is_published === "boolean") {
+      appliedUpdates.is_published = body.is_published;
+    }
     const { data: client, error } = await supabase
       .from("clients")
-      .update({
-        templates_applied: nextApplied,
-        updated_at: new Date().toISOString(),
-      })
+      .update(appliedUpdates)
       .eq("id", params.id)
       .eq("agency_id", user.id)
       .select()
@@ -105,6 +112,7 @@ export async function PATCH(request: Request, { params }: { params: { id: string
     if (error) {
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
+    if (client?.slug) revalidatePath(`/client/${client.slug}`);
     return NextResponse.json({ client });
   }
 
@@ -129,5 +137,6 @@ export async function PATCH(request: Request, { params }: { params: { id: string
     return NextResponse.json({ error: "Client not found" }, { status: 404 });
   }
 
+  if (client.slug) revalidatePath(`/client/${client.slug}`);
   return NextResponse.json({ client });
 }

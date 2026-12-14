@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { BarChart3, ChevronLeft, ChevronRight, Ellipsis, Lock } from "lucide-react";
+import { BarChart3, Bell, ChevronLeft, ChevronRight, Ellipsis, Lock } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -243,6 +243,11 @@ export function AppShell({
           </div>
           <div className="hidden items-center gap-2 md:flex" />
           <div className="flex items-center gap-2">
+            <Button variant="ghost" size="icon" asChild aria-label="Notifications">
+              <Link href="/notifications" className={cn(pathname.startsWith("/notifications") && "bg-accent")}>
+                <Bell className="h-4 w-4" />
+              </Link>
+            </Button>
             <ThemeToggle />
             <Button variant="outline" size="sm" className="md:hidden" onClick={handleSignOut}>
               <SignOutIcon className="h-4 w-4" />
