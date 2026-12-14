@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -17,6 +18,7 @@ interface ProfileFormProps {
 }
 
 export function ProfileForm({ email, agencyName, avatarUrl: initialAvatar }: ProfileFormProps) {
+  const router = useRouter();
   const [avatarUrl, setAvatarUrl] = useState<string | null>(initialAvatar ?? null);
   const [avatarBusy, setAvatarBusy] = useState(false);
   const [avatarError, setAvatarError] = useState<string | null>(null);
@@ -81,13 +83,16 @@ export function ProfileForm({ email, agencyName, avatarUrl: initialAvatar }: Pro
       data: { user },
     } = await supabase.auth.getUser();
     if (user) {
-      await supabase
-        .from("profiles")
-        .update({ agency_name: formData.companyName })
-        .eq("id", user.id);
+      // upsert — a missing profiles row (e.g. OAuth signup without trigger)
+      // would make a plain update silently affect 0 rows.
+      await supabase.from("profiles").upsert(
+        { id: user.id, agency_name: formData.companyName },
+        { onConflict: "id" }
+      );
     }
 
     setStatus("saved");
+    router.refresh(); // re-render layout so the agency-name banner clears
     setTimeout(() => setStatus("idle"), 2500);
   }
 
@@ -119,6 +124,7 @@ export function ProfileForm({ email, agencyName, avatarUrl: initialAvatar }: Pro
     await supabase.from("profiles").update({ avatar_url: data.publicUrl }).eq("id", user.id);
     setAvatarUrl(url);
     setAvatarBusy(false);
+    router.refresh();
     e.target.value = "";
   }
 
