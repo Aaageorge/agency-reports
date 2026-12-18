@@ -54,8 +54,8 @@ export default function LandingPage() {
       <main className="flex-1">
         <section className="mx-auto max-w-6xl px-4 py-24 text-center">
           <h1 className="text-4xl font-bold tracking-tight sm:text-6xl">
-            Client reporting that makes your agency look like it&rsquo;s been doing this for{" "}
-            <span className="text-primary">30 years</span>.
+            Your clients deserve better reports.{" "}
+            <span className="text-primary">You deserve your Friday back.</span>
           </h1>
           <p className="mx-auto mt-6 max-w-2xl text-lg text-muted-foreground">
             Auto-sync Meta Ads, Facebook, Instagram &amp; GA4 into professional
@@ -64,7 +64,7 @@ export default function LandingPage() {
           </p>
           <div className="mt-10 flex flex-col items-center justify-center gap-4 sm:flex-row">
             <Button size="lg" asChild>
-              <Link href="/signup">Start free — 3 clients included</Link>
+              <Link href="/signup">Start free — no credit card required</Link>
             </Button>
             <Button size="lg" variant="outline" asChild>
               <Link href="/pricing">See a live report →</Link>
