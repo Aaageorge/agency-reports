@@ -34,14 +34,16 @@ const TESTIMONIALS = [
 ];
 
 const COMPARISON: { feature: string; free: string; agency: string }[] = [
-  { feature: "Clients", free: "3", agency: "Unlimited" },
-  { feature: "Data sync", free: "Manual", agency: "Daily auto-sync" },
+  { feature: "Clients", free: "Up to 3", agency: "Unlimited" },
+  { feature: "Data sync", free: "Manual CSV import", agency: "Daily auto-sync (Meta, GA4, FB, IG)" },
   { feature: "Reports", free: "Basic", agency: "Professional + AI insights" },
-  { feature: "White-label PDFs", free: "—", agency: "✓" },
-  { feature: "Live dashboards", free: "✓", agency: "✓" },
-  { feature: "Public report links", free: "✓", agency: "✓" },
-  { feature: "Custom logo & colors", free: "✓", agency: "✓" },
-  { feature: "Support", free: "Community", agency: "Priority" },
+  { feature: "White-label PDFs", free: "—", agency: "✓ (your logo, your colors)" },
+  { feature: "Live dashboard sharing", free: "✓", agency: "✓" },
+  { feature: "PDF export", free: "✓", agency: "✓" },
+  { feature: "Advanced templates", free: "—", agency: "✓" },
+  { feature: "Team members", free: "1", agency: "Up to 5" },
+  { feature: "API access", free: "—", agency: "✓" },
+  { feature: "Support", free: "Community", agency: "Priority (< 4h response)" },
 ];
 
 export default function PricingPage() {
@@ -50,14 +52,14 @@ export default function PricingPage() {
       {/* Hero */}
       <section className="border-b bg-muted/30 px-4 py-20 text-center">
         <h1 className="mx-auto max-w-3xl text-4xl font-bold tracking-tight sm:text-5xl">
-          Stop spending 20 hours/month on client reports
+          Simple pricing. No per-client fees. No surprises.
         </h1>
         <p className="mx-auto mt-4 max-w-xl text-lg text-muted-foreground">
-          Automate everything. Impress every client. Scale your agency.
+          Start free with 3 clients. Upgrade when your agency is ready to scale.
         </p>
         <div className="mt-8 flex flex-col items-center gap-2">
           <Button size="lg" asChild>
-            <Link href="/signup">Start free — 3 clients included</Link>
+            <Link href="/signup">Start free</Link>
           </Button>
           <p className="text-sm text-muted-foreground">Free forever plan • No credit card required</p>
         </div>

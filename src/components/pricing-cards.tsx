@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { Check } from "lucide-react";
+import { Check, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -13,14 +13,20 @@ import { PAID_PLANS } from "@/lib/plans";
 const FREE_PLAN = {
   name: "Free",
   price: 0,
-  tagline: "Free forever — 3 clients included",
-  cta: "Start Free",
+  tagline: "Free forever — no credit card required",
+  cta: "Start free",
   href: "/signup",
   features: [
-    "3 clients",
-    "Manual data sync",
+    "Up to 3 clients",
+    "Manual CSV import",
     "Basic reports",
-    "Public report link",
+    "Live dashboard sharing",
+    "PDF export",
+  ],
+  disabledFeatures: [
+    "Daily auto-sync",
+    "White-label branding",
+    "Priority support",
   ],
 };
 
@@ -97,6 +103,12 @@ export function PricingCards() {
                     {f}
                   </li>
                 ))}
+                {FREE_PLAN.disabledFeatures.map((f) => (
+                  <li key={f} className="flex items-start gap-2 text-sm text-muted-foreground/60">
+                    <X className="mt-0.5 h-4 w-4 shrink-0" />
+                    {f}
+                  </li>
+                ))}
               </ul>
             </CardContent>
             <CardFooter>
@@ -151,6 +163,12 @@ export function PricingCards() {
                         {f}
                       </li>
                     ))}
+                    {(plan.disabledFeatures ?? []).map((f) => (
+                      <li key={f} className="flex items-start gap-2 text-sm text-muted-foreground/60">
+                        <X className="mt-0.5 h-4 w-4 shrink-0" />
+                        {f}
+                      </li>
+                    ))}
                     {(BONUS[plan.id] ?? []).map((b) => (
                       <li key={b} className="flex items-start gap-2 text-sm text-muted-foreground">
                         <span className="mt-0.5 text-xs">🎁</span> {b}
@@ -173,7 +191,7 @@ export function PricingCards() {
                     {annual ? (
                       <a href="mailto:hello@agencyreports.com?subject=Annual plan interest">Contact sales</a>
                     ) : (
-                      <Link href={`/signup?plan=${plan.id}`}>Start Free Trial</Link>
+                      <Link href={`/signup?plan=${plan.id}`}>Start 14-day free trial</Link>
                     )}
                   </Button>
                 </CardFooter>

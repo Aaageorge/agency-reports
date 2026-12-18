@@ -7,6 +7,7 @@ export interface Plan {
   price: number;
   description: string;
   features: string[];
+  disabledFeatures?: string[];
   clientsLimit: number;
   highlighted?: boolean;
 }
@@ -19,11 +20,16 @@ export const PLANS: Plan[] = [
     description: "Free forever — perfect for trying it with your first clients",
     clientsLimit: 3,
     features: [
-      "3 clients",
-      "Manual data sync",
+      "Up to 3 clients",
+      "Manual CSV import",
       "Basic reports",
-      "Public report link",
-      "Community support",
+      "Live dashboard sharing",
+      "PDF export",
+    ],
+    disabledFeatures: [
+      "Daily auto-sync",
+      "White-label branding",
+      "Priority support",
     ],
   },
   {
@@ -35,10 +41,12 @@ export const PLANS: Plan[] = [
     highlighted: true,
     features: [
       "Unlimited clients",
-      "Daily auto-sync",
-      "White-label PDFs",
-      "Priority support",
-      "Live dashboards",
+      "Daily auto-sync (Meta, GA4, FB, IG)",
+      "White-label PDFs (your logo, your colors)",
+      "Priority support (< 4h response)",
+      "Advanced templates",
+      "Team members (up to 5)",
+      "API access",
     ],
   },
 ];

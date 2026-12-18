@@ -62,7 +62,7 @@ export const PLAN_LIMITS: Record<Plan, PlanFeatureLimits> = {
     templates: Infinity,
     aiInsights: true,
     whiteLabel: "full",
-    team: 10,
+    team: 5,
     api: true,
     scheduledReports: true,
     alerts: true,

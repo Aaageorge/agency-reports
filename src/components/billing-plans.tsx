@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { Check } from "lucide-react";
+import { Check, X } from "lucide-react";
 import { PAID_PLANS } from "@/lib/plans";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
@@ -62,6 +62,12 @@ export function BillingPlans({ currentPlan }: { currentPlan: string | null }) {
                     {plan.features.map((f) => (
                       <li key={f} className="flex items-start gap-2 text-sm">
                         <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                        {f}
+                      </li>
+                    ))}
+                    {(plan.disabledFeatures ?? []).map((f) => (
+                      <li key={f} className="flex items-start gap-2 text-sm text-muted-foreground/60">
+                        <X className="mt-0.5 h-4 w-4 shrink-0" />
                         {f}
                       </li>
                     ))}
