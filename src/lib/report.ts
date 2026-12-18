@@ -160,6 +160,9 @@ export async function getPublicReportData(
         label: PLATFORM_LABELS[platform] ?? platform,
         totals: Object.fromEntries(totals),
         overTime: Array.from(dayMap.entries())
+          // Skip zero-filled dates — sync writes a row per day in the window,
+          // but only dates with real metrics should appear on charts.
+          .filter(([, metrics]) => metrics.size > 0)
           .map(([date, metrics]) => ({
             date,
             metrics: Object.fromEntries(metrics),
@@ -167,6 +170,14 @@ export async function getPublicReportData(
           .sort((a, b) => a.date.localeCompare(b.date)),
       };
     });
+
+  // Social sections are meaningless without Facebook/Instagram data — hide
+  // them instead of showing AI paragraphs that admit "no data available".
+  const hasSocialData = platforms.some((p) =>
+    ["facebook_page", "instagram"].includes(p.platform)
+  );
+  const SOCIAL_SECTION_RE =
+    /social media|platform breakdown|audience insights/i;
 
   const metrics = [...((rows ?? []) as MetricRow[])];
   const existingDates = new Set(metrics.map((r) => String(r.date).slice(0, 10)));
@@ -293,9 +304,10 @@ export async function getPublicReportData(
     adsTotals.clicks > 0 ||
     adsTotals.reach > 0;
 
-  // Daily ad series for the spend-over-time chart.
+  // Daily ad series for the spend-over-time chart — data dates only.
   const adsOverTime = hasAds
     ? Array.from(intByDate.entries())
+        .filter(([, v]) => v.spend > 0 || v.impressions > 0 || v.clicks > 0 || v.reach > 0)
         .map(([date, v]) => ({ date, ...v }))
         .sort((a, b) => a.date.localeCompare(b.date))
     : undefined;
@@ -374,7 +386,11 @@ export async function getPublicReportData(
               keyFindings: s.keyFindings,
               recommendations: s.recommendations,
             }))
-            .filter((s) => s.content.trim().length > 0),
+            .filter(
+              (s) =>
+                s.content.trim().length > 0 &&
+                (hasSocialData || !SOCIAL_SECTION_RE.test(s.title))
+            ),
         }
       : {}),
   } as PublicReportData & { dateRange?: { from: string; to: string } };
