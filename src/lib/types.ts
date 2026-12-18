@@ -75,6 +75,13 @@ export interface PublicReportData {
     revenue: number;
     conversionRate: number;
   };
+  // Aggregated ad metrics from connected integrations (absent when none).
+  ads?: {
+    spend: number;
+    impressions: number;
+    clicks: number;
+    reach: number;
+  };
   trafficOverTime: { date: string; sessions: number; users: number }[];
   trafficSources: { name: string; value: number }[];
   topPages: { name: string; views: number }[];

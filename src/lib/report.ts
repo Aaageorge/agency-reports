@@ -68,7 +68,10 @@ export async function getPublicReportData(
     .eq("client_id", client.id);
   const intIds = (integrations ?? []).map((i) => i.id);
 
-  const intByDate = new Map<string, { spend: number; conversions: number }>();
+  const intByDate = new Map<
+    string,
+    { spend: number; conversions: number; impressions: number; clicks: number; reach: number }
+  >();
   if (intIds.length > 0) {
     let intQuery = supabase
       .from("integration_metrics_daily")
@@ -84,9 +87,18 @@ export async function getPublicReportData(
     for (const r of intRows ?? []) {
       const m = (r.metrics ?? {}) as Record<string, number>;
       const date = String(r.date).slice(0, 10);
-      const cur = intByDate.get(date) ?? { spend: 0, conversions: 0 };
+      const cur = intByDate.get(date) ?? {
+        spend: 0,
+        conversions: 0,
+        impressions: 0,
+        clicks: 0,
+        reach: 0,
+      };
       cur.spend += Number(m.spend) || 0;
       cur.conversions += Number(m.conversions) || 0;
+      cur.impressions += Number(m.impressions) || 0;
+      cur.clicks += Number(m.clicks) || 0;
+      cur.reach += Number(m.reach) || 0;
       intByDate.set(date, cur);
     }
   }
@@ -202,6 +214,20 @@ export async function getPublicReportData(
     ? String(metrics[metrics.length - 1].date).slice(0, 10)
     : null;
 
+  // Aggregate ad metrics across all connected integrations.
+  const adsTotals = { spend: 0, impressions: 0, clicks: 0, reach: 0 };
+  intByDate.forEach((v) => {
+    adsTotals.spend += v.spend;
+    adsTotals.impressions += v.impressions;
+    adsTotals.clicks += v.clicks;
+    adsTotals.reach += v.reach;
+  });
+  const hasAds =
+    adsTotals.spend > 0 ||
+    adsTotals.impressions > 0 ||
+    adsTotals.clicks > 0 ||
+    adsTotals.reach > 0;
+
   return {
     client: {
       name: client.name,
@@ -221,6 +247,7 @@ export async function getPublicReportData(
     trafficOverTime,
     trafficSources,
     topPages,
+    ...(hasAds ? { ads: adsTotals } : {}),
     lastUpdated: new Date().toISOString(),
     templateId: effectiveTemplateId ?? null,
     // list of report variants for the template switcher (only when >1)

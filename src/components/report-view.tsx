@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import useSWR from "swr";
 import { motion } from "framer-motion";
-import { Users, MousePointerClick, Percent, DollarSign, RefreshCw, BarChart3, Download } from "lucide-react";
+import { Users, MousePointerClick, Percent, DollarSign, RefreshCw, BarChart3, Download, Eye, Target } from "lucide-react";
 import type { PublicReportData } from "@/lib/types";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -84,6 +84,59 @@ export function ReportView({ initialData }: { initialData: PublicReportData }) {
   }
 
   const { totals } = report;
+  const ads = report.ads;
+
+  // Only render cards/charts that actually have data for this window.
+  const hasTrafficData = report.trafficOverTime.some(
+    (p) => p.sessions > 0 || p.users > 0
+  );
+  const hasSources = report.trafficSources.length > 0;
+  const hasPages = report.topPages.length > 0;
+  const hasAdsData =
+    !!ads && (ads.spend > 0 || ads.impressions > 0 || ads.clicks > 0 || ads.reach > 0);
+  const hasAnyMetrics =
+    hasTrafficData || totals.conversions > 0 || totals.revenue > 0 || hasAdsData;
+
+  const kpis: {
+    title: string;
+    value: string;
+    icon: React.ElementType;
+    color: string;
+  }[] = [];
+  if (totals.sessions > 0) {
+    kpis.push({ title: "Total sessions", value: formatCompact(totals.sessions), icon: MousePointerClick, color: primary });
+  }
+  if (totals.users > 0) {
+    kpis.push({ title: "Unique users", value: formatCompact(totals.users), icon: Users, color: report.client.secondary_color || "#64748b" });
+  }
+  if (totals.conversions > 0) {
+    kpis.push({ title: "Conversions", value: formatCompact(totals.conversions), icon: Percent, color: "#16a34a" });
+  }
+  if (totals.sessions > 0) {
+    kpis.push({
+      title: "Conversion rate",
+      value: `${totals.conversionRate.toFixed(2)}%`,
+      icon: DollarSign,
+      color: "#d97706",
+    });
+  }
+  if (ads && ads.spend > 0) {
+    kpis.push({
+      title: "Ad spend",
+      value: `$${ads.spend.toLocaleString(undefined, { maximumFractionDigits: 0 })}`,
+      icon: DollarSign,
+      color: "#dc2626",
+    });
+  }
+  if (ads && ads.impressions > 0) {
+    kpis.push({ title: "Impressions", value: formatCompact(ads.impressions), icon: Eye, color: "#7c3aed" });
+  }
+  if (ads && ads.clicks > 0) {
+    kpis.push({ title: "Ad clicks", value: formatCompact(ads.clicks), icon: MousePointerClick, color: "#0891b2" });
+  }
+  if (ads && ads.reach > 0) {
+    kpis.push({ title: "Ad reach", value: formatCompact(ads.reach), icon: Target, color: "#db2777" });
+  }
 
   return (
     <div id="report-export" className="min-h-screen bg-muted/30">
@@ -160,7 +213,7 @@ export function ReportView({ initialData }: { initialData: PublicReportData }) {
             ))}
           </div>
         )}
-        {report.trafficOverTime.length === 0 ? (
+        {!hasAnyMetrics ? (
           <motion.div
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
@@ -176,23 +229,20 @@ export function ReportView({ initialData }: { initialData: PublicReportData }) {
           </motion.div>
         ) : (
         <>
+        {kpis.length > 0 && (
         <motion.div
           data-pdf-block
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           className="grid grid-cols-2 gap-4 lg:grid-cols-4"
         >
-          <MetricCard title="Total sessions" value={formatCompact(totals.sessions)} icon={MousePointerClick} color={primary} />
-          <MetricCard title="Unique users" value={formatCompact(totals.users)} icon={Users} color={report.client.secondary_color || "#64748b"} />
-          <MetricCard title="Conversions" value={formatCompact(totals.conversions)} icon={Percent} color="#16a34a" />
-          <MetricCard
-            title="Conversion rate"
-            value={`${totals.conversionRate.toFixed(2)}%`}
-            icon={DollarSign}
-            color="#d97706"
-          />
+          {kpis.map((k) => (
+            <MetricCard key={k.title} title={k.title} value={k.value} icon={k.icon} color={k.color} />
+          ))}
         </motion.div>
+        )}
 
+        {hasTrafficData && (
         <motion.div
           data-pdf-block
           initial={{ opacity: 0, y: 12 }}
@@ -227,8 +277,11 @@ export function ReportView({ initialData }: { initialData: PublicReportData }) {
             </CardContent>
           </Card>
         </motion.div>
+        )}
 
+        {(hasSources || hasPages) && (
         <div data-pdf-block className="grid gap-6 lg:grid-cols-2">
+          {hasSources && (
           <motion.div
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
@@ -239,10 +292,7 @@ export function ReportView({ initialData }: { initialData: PublicReportData }) {
                 <CardTitle>Traffic sources</CardTitle>
               </CardHeader>
               <CardContent>
-                {report.trafficSources.length === 0 ? (
-                  <EmptyState />
-                ) : (
-                  <div className="flex h-64 items-center">
+                <div className="flex h-64 items-center">
                     <ResponsiveContainer width="55%" height="100%">
                       <PieChart>
                         <Pie data={report.trafficSources} dataKey="value" nameKey="name" innerRadius={50} outerRadius={80} paddingAngle={2}>
@@ -263,11 +313,12 @@ export function ReportView({ initialData }: { initialData: PublicReportData }) {
                       ))}
                     </ul>
                   </div>
-                )}
               </CardContent>
             </Card>
           </motion.div>
+          )}
 
+          {hasPages && (
           <motion.div
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
@@ -278,9 +329,6 @@ export function ReportView({ initialData }: { initialData: PublicReportData }) {
                 <CardTitle>Top pages</CardTitle>
               </CardHeader>
               <CardContent>
-                {report.topPages.length === 0 ? (
-                  <EmptyState />
-                ) : (
                   <div className="h-64">
                     <ResponsiveContainer width="100%" height="100%">
                       <BarChart data={report.topPages} layout="vertical" margin={{ left: 8, right: 16 }}>
@@ -302,11 +350,12 @@ export function ReportView({ initialData }: { initialData: PublicReportData }) {
                       </BarChart>
                     </ResponsiveContainer>
                   </div>
-                )}
               </CardContent>
             </Card>
           </motion.div>
+          )}
         </div>
+        )}
 
         </>
         )}
@@ -346,10 +395,4 @@ export function ReportView({ initialData }: { initialData: PublicReportData }) {
   );
 }
 
-function EmptyState() {
-  return (
-    <div className="flex h-64 items-center justify-center text-sm text-muted-foreground">
-      No data yet — import a CSV file to start tracking.
-    </div>
-  );
-}
+
