@@ -8,7 +8,7 @@ const features = [
   {
     icon: Link2,
     title: "Connect ad accounts",
-    description: "Link Google Analytics and Meta Ads in minutes — no code required.",
+    description: "Auto-sync Meta Ads, Facebook, Instagram & GA4 — no code required.",
   },
   {
     icon: Palette,
@@ -54,18 +54,20 @@ export default function LandingPage() {
       <main className="flex-1">
         <section className="mx-auto max-w-6xl px-4 py-24 text-center">
           <h1 className="text-4xl font-bold tracking-tight sm:text-6xl">
-            White-label reports your clients <span className="text-primary">love</span>
+            Client reporting that makes your agency look like it&rsquo;s been doing this for{" "}
+            <span className="text-primary">30 years</span>.
           </h1>
           <p className="mx-auto mt-6 max-w-2xl text-lg text-muted-foreground">
-            Connect your clients&rsquo; ad accounts, brand the dashboard with your logo, and send a
-            live report link — no spreadsheets, no manual updates.
+            Auto-sync Meta Ads, Facebook, Instagram &amp; GA4 into professional
+            white-label reports. Built by marketers with 20+ years of combined
+            expertise. US-based. Trusted globally.
           </p>
-          <div className="mt-10 flex justify-center gap-4">
+          <div className="mt-10 flex flex-col items-center justify-center gap-4 sm:flex-row">
             <Button size="lg" asChild>
-              <Link href="/signup">Start free trial</Link>
+              <Link href="/signup">Start free — 3 clients included</Link>
             </Button>
             <Button size="lg" variant="outline" asChild>
-              <Link href="/login">Sign in</Link>
+              <Link href="/pricing">See a live report →</Link>
             </Button>
           </div>
         </section>
