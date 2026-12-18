@@ -9,6 +9,7 @@ interface MetricRow {
   pageviews: number | null;
   conversions: number | null;
   revenue: number | null;
+  spend?: number | null;
   source?: string | null;
   page?: string | null;
 }
@@ -16,7 +17,8 @@ interface MetricRow {
 export async function getPublicReportData(
   supabase: SupabaseClient,
   slug: string,
-  templateIndex = 0
+  templateIndex = 0,
+  days = 0
 ): Promise<PublicReportData | null> {
   const { data: client } = await supabase
     .from("clients")
@@ -43,15 +45,75 @@ export async function getPublicReportData(
     effectiveSections = entry.template_sections as typeof client.template_sections;
   }
 
-  // Fetch ALL metric rows for this client (no date-window filter —
-  // the report shows whatever range exists in the data)
-  const { data: rows } = await supabase
+  // Fetch ALL metric rows for this client. When days>0, restrict to the
+  // trailing window (used by the ?days= selector on the report page).
+  let metricsQuery = supabase
     .from("metrics_daily")
     .select("*")
     .eq("client_id", client.id)
     .order("date", { ascending: true });
+  if (days > 0) {
+    const since = new Date(Date.now() - (days - 1) * 24 * 60 * 60 * 1000)
+      .toISOString()
+      .slice(0, 10);
+    metricsQuery = metricsQuery.gte("date", since);
+  }
+  const { data: rows } = await metricsQuery;
 
-  const metrics = (rows ?? []) as MetricRow[];
+  // Merge synced integration metrics (Meta ads/pages/IG) into the same
+  // daily buckets: spend + conversions roll into the report totals.
+  const { data: integrations } = await supabase
+    .from("integrations")
+    .select("id")
+    .eq("client_id", client.id);
+  const intIds = (integrations ?? []).map((i) => i.id);
+
+  const intByDate = new Map<string, { spend: number; conversions: number }>();
+  if (intIds.length > 0) {
+    let intQuery = supabase
+      .from("integration_metrics_daily")
+      .select("date, metrics")
+      .in("integration_id", intIds);
+    if (days > 0) {
+      const since = new Date(Date.now() - (days - 1) * 24 * 60 * 60 * 1000)
+        .toISOString()
+        .slice(0, 10);
+      intQuery = intQuery.gte("date", since);
+    }
+    const { data: intRows } = await intQuery;
+    for (const r of intRows ?? []) {
+      const m = (r.metrics ?? {}) as Record<string, number>;
+      const date = String(r.date).slice(0, 10);
+      const cur = intByDate.get(date) ?? { spend: 0, conversions: 0 };
+      cur.spend += Number(m.spend) || 0;
+      cur.conversions += Number(m.conversions) || 0;
+      intByDate.set(date, cur);
+    }
+  }
+
+  const metrics = [...((rows ?? []) as MetricRow[])];
+  const existingDates = new Set(metrics.map((r) => String(r.date).slice(0, 10)));
+  intByDate.forEach((v, date) => {
+    if (!existingDates.has(date)) {
+      metrics.push({
+        date,
+        sessions: 0,
+        users: 0,
+        pageviews: 0,
+        conversions: v.conversions,
+        revenue: 0,
+        spend: v.spend,
+      });
+    }
+  });
+  metrics.sort((a, b) => String(a.date).localeCompare(String(b.date)));
+  for (const r of metrics) {
+    const v = intByDate.get(String(r.date).slice(0, 10));
+    if (v) {
+      r.spend = (Number(r.spend ?? 0) || 0) + v.spend;
+      r.conversions = (Number(r.conversions ?? 0) || 0) + v.conversions;
+    }
+  }
 
   // ---- Totals: sum across every row ----
   const totals = metrics.reduce(

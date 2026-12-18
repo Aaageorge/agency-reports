@@ -1,0 +1,161 @@
+import { NextResponse } from "next/server";
+import { createClient } from "@/lib/supabase/server";
+import { createServiceClient } from "@/lib/supabase/service";
+import { encryptToken } from "@/lib/token-crypto";
+import {
+  probeToken,
+  exchangeLongLivedToken,
+  discoverMetaAccounts,
+  MetaError,
+} from "@/lib/meta";
+
+// POST /api/integrations/manual-save
+//
+// Discovery mode:  { accessToken }                    → probe + list accounts
+// Save mode:       { platform, externalId, accountName, clientId, accountToken }
+//                  → exchange token (meta_ads), encrypt, UPSERT. NO auto-sync.
+
+const PLATFORM_DAYS: Record<string, number | null> = {
+  meta_ads: null, // auto-expands 7→365 on sync
+  facebook_page: 30,
+  instagram: 30,
+};
+
+export async function POST(request: Request) {
+  const supabase = createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+  if (!process.env.TOKEN_ENCRYPTION_KEY) {
+    return NextResponse.json(
+      { error: "TOKEN_ENCRYPTION_KEY is not configured on the server" },
+      { status: 500 }
+    );
+  }
+
+  const body = (await request.json().catch(() => ({}))) as {
+    accessToken?: string;
+    accountToken?: string;
+    platform?: string;
+    externalId?: string;
+    accountName?: string;
+    clientId?: string | null;
+  };
+
+  const accessToken = (body.accessToken ?? "").trim();
+  if (!accessToken) {
+    return NextResponse.json({ error: "accessToken is required" }, { status: 400 });
+  }
+
+  // ---------- Discovery mode ----------
+  if (!body.externalId) {
+    try {
+      await probeToken(accessToken);
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : "invalid";
+      return NextResponse.json(
+        { error: msg === "TOKEN_EXPIRED" ? "Token expired — generate a fresh one." : `Invalid Meta token: ${msg}` },
+        { status: 400 }
+      );
+    }
+    try {
+      const result = await discoverMetaAccounts(accessToken);
+      return NextResponse.json(result);
+    } catch (e) {
+      return NextResponse.json(
+        { error: e instanceof MetaError ? e.message : "Could not list accounts" },
+        { status: 502 }
+      );
+    }
+  }
+
+  // ---------- Save mode ----------
+  const platform = (body.platform ?? "").trim();
+  const externalId = body.externalId.trim();
+  if (!platform || !externalId) {
+    return NextResponse.json({ error: "platform and externalId are required" }, { status: 400 });
+  }
+  if (!(platform in PLATFORM_DAYS)) {
+    return NextResponse.json({ error: `Unsupported platform: ${platform}` }, { status: 400 });
+  }
+
+  // Validate client ownership when assigning.
+  if (body.clientId) {
+    const { data: client } = await supabase
+      .from("clients")
+      .select("id")
+      .eq("id", body.clientId)
+      .eq("agency_id", user.id)
+      .maybeSingle();
+    if (!client) {
+      return NextResponse.json({ error: "Client not found" }, { status: 404 });
+    }
+  }
+
+  // Token to store: accountToken (e.g. page token) wins over the user token.
+  const tokenToStore = (body.accountToken ?? accessToken).trim();
+
+  let encrypted: string;
+  let expiresAt: string | null = null;
+  let storedTokenForProbe = tokenToStore;
+
+  if (platform === "meta_ads") {
+    // Exchange the short user token for a ~60-day long-lived one.
+    try {
+      const exchanged = await exchangeLongLivedToken(tokenToStore);
+      storedTokenForProbe = exchanged.accessToken;
+      expiresAt = new Date(
+        Date.now() + Math.min(exchanged.expiresIn, 59 * 24 * 3600) * 1000
+      ).toISOString();
+      encrypted = encryptToken(storedTokenForProbe);
+    } catch (e) {
+      return NextResponse.json(
+        { error: e instanceof Error ? e.message : "Could not extend token" },
+        { status: 400 }
+      );
+    }
+  } else {
+    // Page/IG tokens derived from a long-lived user token don't expire.
+    encrypted = encryptToken(tokenToStore);
+  }
+
+  // Sanity-probe the token we're about to store.
+  try {
+    await probeToken(storedTokenForProbe);
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : "probe failed";
+    return NextResponse.json(
+      { error: msg === "TOKEN_EXPIRED" ? "Token expired — generate a fresh one." : `Token check failed: ${msg}` },
+      { status: 400 }
+    );
+  }
+
+  const service = createServiceClient();
+  const { data: saved, error } = await service
+    .from("integrations")
+    .upsert(
+      {
+        agency_id: user.id,
+        client_id: body.clientId ?? null,
+        platform,
+        external_id: externalId,
+        account_name: body.accountName?.trim() || null,
+        access_token: encrypted,
+        token_expires_at: expiresAt,
+        status: "active",
+        metadata: { manual: true, window: PLATFORM_DAYS[platform] },
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: "agency_id,platform,external_id" }
+    )
+    .select("id, platform, external_id, account_name, client_id, token_expires_at, status")
+    .single();
+
+  if (error) {
+    return NextResponse.json({ error: error.message }, { status: 500 });
+  }
+
+  return NextResponse.json({ ok: true, integration: saved });
+}

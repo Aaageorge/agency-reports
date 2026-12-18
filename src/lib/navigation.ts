@@ -11,6 +11,7 @@ import {
   MessageCircle,
   LogOut,
   Sparkles,
+  Plug,
   type LucideIcon,
 } from "lucide-react";
 import type { Plan } from "@/lib/plan-access";
@@ -30,6 +31,7 @@ export const mainNavigation: NavItem[] = [
   { name: "Clients", href: "/clients", icon: Users },
   { name: "Reports", href: "/reports", icon: FileText, badge: "New" },
   { name: "Templates", href: "/templates", icon: Sparkles, planRequired: "starter" },
+  { name: "Connections", href: "/dashboard/connections", icon: Plug },
   { name: "Billing", href: "/billing", icon: CreditCard },
 ];
 

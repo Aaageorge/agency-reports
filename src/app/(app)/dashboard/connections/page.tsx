@@ -1,0 +1,52 @@
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import { ConnectionsManager } from "@/components/connections-manager";
+import { cleanupStuckRuns } from "@/lib/sync";
+
+export const dynamic = "force-dynamic";
+
+export default async function ConnectionsPage() {
+  const supabase = createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect("/login");
+
+  // Auto-close sync_runs stuck in 'running' >2min (killed functions).
+  await cleanupStuckRuns(user.id).catch(() => 0);
+
+  const [{ data: integrations }, { data: clients }] = await Promise.all([
+    supabase
+      .from("integrations")
+      .select(
+        "id, platform, external_id, account_name, status, client_id, token_expires_at, last_sync_at, last_sync_status, last_sync_error, metadata, created_at"
+      )
+      .eq("agency_id", user.id)
+      .order("created_at", { ascending: false }),
+    supabase.from("clients").select("id, name").eq("agency_id", user.id).order("name"),
+  ]);
+
+  const config = {
+    hasMetaAppId: !!process.env.META_APP_ID,
+    hasMetaAppSecret: !!process.env.META_APP_SECRET,
+    hasTokenEncryptionKey: !!process.env.TOKEN_ENCRYPTION_KEY,
+    hasServiceRole: !!process.env.SUPABASE_SERVICE_ROLE_KEY,
+  };
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-bold">Connections</h1>
+        <p className="text-muted-foreground">
+          Connect Meta ad accounts, Facebook Pages and Instagram — then sync
+          metrics into client reports on demand.
+        </p>
+      </div>
+      <ConnectionsManager
+        integrations={integrations ?? []}
+        clients={clients ?? []}
+        config={config}
+      />
+    </div>
+  );
+}

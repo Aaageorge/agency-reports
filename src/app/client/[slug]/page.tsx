@@ -13,8 +13,15 @@ export async function generateMetadata({ params }: { params: { slug: string } })
   return { title: data ? `${data.client.name} — Performance Report` : "Report" };
 }
 
-export default async function ClientReportPage({ params }: { params: { slug: string } }) {
+export default async function ClientReportPage({
+  params,
+  searchParams,
+}: {
+  params: { slug: string };
+  searchParams: { days?: string };
+}) {
   const supabase = createPublicClient();
+  const days = Math.max(0, parseInt(searchParams.days ?? "0", 10) || 0);
 
   // Distinguish "draft report" from "no such report" so preview links
   // don't dead-end on a bare 404.
@@ -38,7 +45,7 @@ export default async function ClientReportPage({ params }: { params: { slug: str
     );
   }
 
-  const data = await getPublicReportData(supabase, params.slug);
+  const data = await getPublicReportData(supabase, params.slug, 0, days);
   if (!data) notFound();
 
   return <ReportView initialData={data} />;
