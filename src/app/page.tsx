@@ -112,6 +112,43 @@ export default function LandingPage() {
         </section>
 
         <section className="mx-auto max-w-6xl px-4 pb-24">
+          <div className="mb-10 text-center">
+            <h2 className="text-3xl font-bold tracking-tight">From chaos to client-ready in 3 steps</h2>
+          </div>
+          <div className="grid gap-6 sm:grid-cols-3">
+            {[
+              {
+                title: "Auto-sync daily",
+                description:
+                  "Connect Meta Ads, Facebook Pages, Instagram, GA4. Data flows in automatically every day. No manual work.",
+              },
+              {
+                title: "Professional reports in minutes",
+                description:
+                  "White-label PDFs and live dashboards your clients will actually read. Your logo, your colors, your brand.",
+              },
+              {
+                title: "Built for agencies, not freelancers",
+                description:
+                  "Manage unlimited clients. Share secure links. Track performance across all accounts from one dashboard.",
+              },
+            ].map((step, i) => (
+              <Card key={step.title}>
+                <CardHeader>
+                  <span className="mb-2 flex h-9 w-9 items-center justify-center rounded-full bg-primary/10 text-sm font-bold text-primary">
+                    {i + 1}
+                  </span>
+                  <CardTitle className="text-base">{step.title}</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <CardDescription>{step.description}</CardDescription>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        </section>
+
+        <section className="mx-auto max-w-6xl px-4 pb-24">
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {features.map((f) => (
               <Card key={f.title}>
