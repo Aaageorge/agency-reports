@@ -82,6 +82,14 @@ export interface PublicReportData {
     clicks: number;
     reach: number;
   };
+  // Daily ad metrics for the spend-over-time chart (Meta Ads integrations).
+  adsOverTime?: {
+    date: string;
+    spend: number;
+    impressions: number;
+    clicks: number;
+    reach: number;
+  }[];
   trafficOverTime: { date: string; sessions: number; users: number }[];
   trafficSources: { name: string; value: number }[];
   topPages: { name: string; views: number }[];

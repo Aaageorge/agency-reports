@@ -228,6 +228,13 @@ export async function getPublicReportData(
     adsTotals.clicks > 0 ||
     adsTotals.reach > 0;
 
+  // Daily ad series for the spend-over-time chart.
+  const adsOverTime = hasAds
+    ? Array.from(intByDate.entries())
+        .map(([date, v]) => ({ date, ...v }))
+        .sort((a, b) => a.date.localeCompare(b.date))
+    : undefined;
+
   return {
     client: {
       name: client.name,
@@ -247,7 +254,7 @@ export async function getPublicReportData(
     trafficOverTime,
     trafficSources,
     topPages,
-    ...(hasAds ? { ads: adsTotals } : {}),
+    ...(hasAds ? { ads: adsTotals, adsOverTime } : {}),
     lastUpdated: new Date().toISOString(),
     templateId: effectiveTemplateId ?? null,
     // list of report variants for the template switcher (only when >1)

@@ -279,6 +279,48 @@ export function ReportView({ initialData }: { initialData: PublicReportData }) {
         </motion.div>
         )}
 
+        {hasAdsData && report.adsOverTime && report.adsOverTime.length > 0 && (
+        <motion.div
+          data-pdf-block
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.07 }}
+        >
+          <Card>
+            <CardHeader>
+              <CardTitle>Ad spend over time</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="h-72">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={report.adsOverTime}>
+                    <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
+                    <XAxis
+                      dataKey="date"
+                      tickFormatter={(d: string) => new Date(d).toLocaleDateString(undefined, { month: "short", day: "numeric" })}
+                      tick={{ fontSize: 12 }}
+                      tickLine={false}
+                    />
+                    <YAxis tick={{ fontSize: 12 }} tickLine={false} axisLine={false} />
+                    <Tooltip
+                      labelFormatter={(d) => new Date(d).toLocaleDateString()}
+                      formatter={(value, name) => [
+                        name === "Spend"
+                          ? `$${Number(value).toLocaleString()}`
+                          : Number(value).toLocaleString(),
+                        name,
+                      ]}
+                      contentStyle={{ borderRadius: 8, border: "1px solid hsl(var(--border))" }}
+                    />
+                    <Bar dataKey="spend" name="Spend" fill="#dc2626" radius={[4, 4, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </CardContent>
+          </Card>
+        </motion.div>
+        )}
+
         {(hasSources || hasPages) && (
         <div data-pdf-block className="grid gap-6 lg:grid-cols-2">
           {hasSources && (
