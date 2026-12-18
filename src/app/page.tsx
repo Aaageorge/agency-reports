@@ -70,6 +70,23 @@ export default function LandingPage() {
               <Link href="/pricing">See a live report →</Link>
             </Button>
           </div>
+          <p className="mt-8 text-sm font-medium text-muted-foreground">
+            Trusted by agencies managing <span className="text-foreground">$2M+ in monthly ad spend</span>
+          </p>
+        </section>
+
+        {/* Agency logos — beta: placeholder slots until real partner logos arrive */}
+        <section className="mx-auto max-w-6xl px-4 pb-16">
+          <div className="flex flex-wrap items-center justify-center gap-6">
+            {[0, 1, 2, 3, 4].map((i) => (
+              <div
+                key={i}
+                className="flex h-12 w-32 items-center justify-center rounded-lg border border-dashed border-border text-[10px] font-medium uppercase tracking-widest text-muted-foreground/50"
+              >
+                Logo {i + 1}
+              </div>
+            ))}
+          </div>
         </section>
 
         <section className="mx-auto max-w-6xl px-4 pb-24">
