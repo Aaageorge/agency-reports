@@ -90,6 +90,28 @@ export default function LandingPage() {
         </section>
 
         <section className="mx-auto max-w-6xl px-4 pb-24">
+          <div className="mb-10 text-center">
+            <h2 className="text-3xl font-bold tracking-tight">
+              Reporting shouldn&rsquo;t take longer than the campaign itself.
+            </h2>
+          </div>
+          <div className="grid gap-6 sm:grid-cols-3">
+            {[
+              "4 hours every Friday copying numbers from 5 different dashboards",
+              "Clients asking \u201cwhere's my report?\u201d while you're still in Excel",
+              "Screenshots that look unprofessional and break trust",
+            ].map((pain) => (
+              <Card key={pain} className="border-red-200/60 bg-red-50/40 dark:border-red-900/40 dark:bg-red-950/20">
+                <CardContent className="flex items-start gap-3 p-6">
+                  <span className="mt-0.5 text-lg leading-none text-red-500">✕</span>
+                  <p className="text-sm font-medium text-muted-foreground">{pain}</p>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        </section>
+
+        <section className="mx-auto max-w-6xl px-4 pb-24">
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {features.map((f) => (
               <Card key={f.title}>
