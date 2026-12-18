@@ -118,19 +118,18 @@ export default function LandingPage() {
           <div className="grid gap-6 sm:grid-cols-3">
             {[
               {
-                title: "Auto-sync daily",
+                title: "Connect your accounts",
                 description:
-                  "Connect Meta Ads, Facebook Pages, Instagram, GA4. Data flows in automatically every day. No manual work.",
+                  "Paste your Meta token or OAuth. Takes 2 minutes.",
               },
               {
-                title: "Professional reports in minutes",
-                description:
-                  "White-label PDFs and live dashboards your clients will actually read. Your logo, your colors, your brand.",
+                title: "Assign to clients",
+                description: "Link each ad account to a client. One click.",
               },
               {
-                title: "Built for agencies, not freelancers",
+                title: "Share reports",
                 description:
-                  "Manage unlimited clients. Share secure links. Track performance across all accounts from one dashboard.",
+                  "Live dashboard + PDF. Your client sees results, you see growth.",
               },
             ].map((step, i) => (
               <Card key={step.title}>
