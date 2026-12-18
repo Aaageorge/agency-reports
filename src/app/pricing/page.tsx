@@ -33,23 +33,15 @@ const TESTIMONIALS = [
   },
 ];
 
-const COMPARISON: { feature: string; free: string; starter: string; pro: string; agency: string }[] = [
-  { feature: "Client reports", free: "1", starter: "3", pro: "10", agency: "Unlimited" },
-  { feature: "Report pages", free: "5", starter: "20", pro: "Unlimited", agency: "Unlimited" },
-  { feature: "Data updates", free: "Weekly", starter: "Weekly", pro: "Daily", agency: "Real-time" },
-  { feature: "Templates", free: "1 basic", starter: "5", pro: "20", agency: "Custom" },
-  { feature: "Logo & colors", free: "✓", starter: "✓", pro: "✓", agency: "✓" },
-  { feature: "PDF export", free: "—", starter: "✓", pro: "✓", agency: "✓" },
-  { feature: "CSV/Excel import", free: "—", starter: "✓", pro: "✓", agency: "✓" },
-  { feature: "Google Analytics", free: "—", starter: "✓", pro: "✓", agency: "✓" },
-  { feature: "Meta Ads", free: "—", starter: "—", pro: "✓", agency: "✓" },
-  { feature: "Custom domain", free: "—", starter: "—", pro: "✓", agency: "✓" },
-  { feature: "Full white-label", free: "—", starter: "—", pro: "Partial", agency: "✓" },
-  { feature: "API access", free: "—", starter: "—", pro: "✓", agency: "✓" },
-  { feature: "Webhooks", free: "—", starter: "—", pro: "—", agency: "✓" },
-  { feature: "Team seats", free: "1", starter: "1", pro: "3", agency: "10" },
-  { feature: "Support", free: "Community", starter: "Email (24h)", pro: "Priority (4h)", agency: "24/7 dedicated" },
-  { feature: "SLA", free: "—", starter: "—", pro: "—", agency: "99.9%" },
+const COMPARISON: { feature: string; free: string; agency: string }[] = [
+  { feature: "Clients", free: "3", agency: "Unlimited" },
+  { feature: "Data sync", free: "Manual", agency: "Daily auto-sync" },
+  { feature: "Reports", free: "Basic", agency: "Professional + AI insights" },
+  { feature: "White-label PDFs", free: "—", agency: "✓" },
+  { feature: "Live dashboards", free: "✓", agency: "✓" },
+  { feature: "Public report links", free: "✓", agency: "✓" },
+  { feature: "Custom logo & colors", free: "✓", agency: "✓" },
+  { feature: "Support", free: "Community", agency: "Priority" },
 ];
 
 export default function PricingPage() {
@@ -65,9 +57,9 @@ export default function PricingPage() {
         </p>
         <div className="mt-8 flex flex-col items-center gap-2">
           <Button size="lg" asChild>
-            <Link href="/signup">Start 14-day free trial</Link>
+            <Link href="/signup">Start free — 3 clients included</Link>
           </Button>
-          <p className="text-sm text-muted-foreground">No credit card required</p>
+          <p className="text-sm text-muted-foreground">Free forever plan • No credit card required</p>
         </div>
       </section>
 
@@ -86,16 +78,14 @@ export default function PricingPage() {
                 <tr className="border-b bg-muted/50">
                   <th className="px-4 py-3 text-left font-medium">Feature</th>
                   <th className="px-4 py-3 text-center font-medium">Free</th>
-                  <th className="px-4 py-3 text-center font-medium">Starter</th>
-                  <th className="px-4 py-3 text-center font-medium text-primary">Pro</th>
-                  <th className="px-4 py-3 text-center font-medium">Agency</th>
+                  <th className="px-4 py-3 text-center font-medium text-primary">Agency</th>
                 </tr>
               </thead>
               <tbody>
                 {COMPARISON.map((row) => (
                   <tr key={row.feature} className="border-b last:border-0">
                     <td className="px-4 py-2.5">{row.feature}</td>
-                    {[row.free, row.starter, row.pro, row.agency].map((v, i) => (
+                    {[row.free, row.agency].map((v, i) => (
                       <td key={i} className="px-4 py-2.5 text-center">
                         {v === "✓" ? <span className="text-green-600">✓</span> : v === "—" ? <span className="text-muted-foreground">—</span> : v}
                       </td>
@@ -170,7 +160,7 @@ export default function PricingPage() {
         <ShieldCheck className="mx-auto mb-4 h-10 w-10" />
         <h2 className="text-3xl font-bold">Ready to scale your agency?</h2>
         <p className="mx-auto mt-3 max-w-xl text-primary-foreground/80">
-          Join 500+ agencies saving 20+ hours every month.
+          Join agencies saving 20+ hours every month.
         </p>
         <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
           <Button size="lg" variant="secondary" asChild>
@@ -181,7 +171,7 @@ export default function PricingPage() {
           </Button>
         </div>
         <p className="mt-6 text-sm text-primary-foreground/70">
-          14-day free trial • No credit card required • Cancel anytime • 14-day money-back guarantee
+          Free forever plan • No credit card required • Cancel anytime
         </p>
       </section>
 

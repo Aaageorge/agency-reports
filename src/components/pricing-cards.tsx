@@ -13,21 +13,18 @@ import { PAID_PLANS } from "@/lib/plans";
 const FREE_PLAN = {
   name: "Free",
   price: 0,
-  tagline: "Try it with your first client",
-  cta: "Get Started Free",
+  tagline: "Free forever — 3 clients included",
+  cta: "Start Free",
   href: "/signup",
   features: [
-    "1 client report",
-    "5 report pages",
-    "Weekly updates",
-    "1 basic template",
-    "Community support",
+    "3 clients",
+    "Manual data sync",
+    "Basic reports",
+    "Public report link",
   ],
 };
 
 const BONUS: Record<string, string[]> = {
-  starter: ["First Client Guide PDF", "Client contract template"],
-  pro: ["20 email templates", "ROI calculator tool", "Raise Your Rates 3x course", "Private Pro community"],
   agency: [
     "Monthly strategy call (1h)",
     "Custom template design",
@@ -38,9 +35,7 @@ const BONUS: Record<string, string[]> = {
 };
 
 const ROI_TEXT: Record<string, string> = {
-  starter: "Close your first $500 client",
-  pro: "Manage 10 clients, save 40 hours/month",
-  agency: "Build your agency brand, manage unlimited clients",
+  agency: "Manage unlimited clients, save 20+ hours/month",
 };
 
 export function PricingCards() {
@@ -82,7 +77,7 @@ export function PricingCards() {
         </p>
       )}
 
-      <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-4">
+      <div className="mx-auto grid max-w-3xl gap-6 md:grid-cols-2">
         {/* Free */}
         <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}>
           <Card className="flex h-full flex-col">

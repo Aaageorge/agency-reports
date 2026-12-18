@@ -27,11 +27,11 @@ export default async function DashboardPage() {
     supabase.from("subscriptions").select("*").eq("agency_id", user.id).maybeSingle(),
   ]);
 
-  const plan = getPlan(subscription?.plan);
+  const planId = (subscription?.plan ?? "free") as "free" | "starter" | "pro" | "agency";
+  const plan = getPlan(subscription?.plan) ?? getPlan(planId === "free" ? "free" : "agency");
   const limit = plan?.clientsLimit ?? 0;
   const clientCount = clients?.length ?? 0;
   const atLimit = clientCount >= limit;
-  const planId = (subscription?.plan ?? "free") as "free" | "starter" | "pro" | "agency";
   const isPaid = planId !== "free";
   const publishedCount = (clients ?? []).filter((c) => c.is_published).length;
 
@@ -55,7 +55,7 @@ export default async function DashboardPage() {
             <div>
               <h3 className="font-semibold">Unlock more with a paid plan</h3>
               <p className="text-sm text-muted-foreground">
-                Get AI insights, smart alerts, more templates, and up to 10 client reports.
+                Get daily auto-sync, white-label PDFs, AI insights, and unlimited clients.
               </p>
             </div>
             <Button asChild>

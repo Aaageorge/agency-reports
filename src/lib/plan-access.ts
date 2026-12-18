@@ -24,7 +24,7 @@ export interface PlanFeatureLimits {
 
 export const PLAN_LIMITS: Record<Plan, PlanFeatureLimits> = {
   free: {
-    clients: 1,
+    clients: 3,
     pages: 5,
     templates: 1,
     aiInsights: false,
