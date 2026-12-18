@@ -147,6 +147,21 @@ export default function LandingPage() {
           </div>
         </section>
 
+        <section className="mx-auto max-w-3xl px-4 pb-24">
+          <Card className="border-primary/20 bg-primary/5">
+            <CardContent className="p-8 text-center sm:p-10">
+              <p className="text-2xl font-semibold leading-snug tracking-tight sm:text-3xl">
+                &ldquo;Agency Reports cut our reporting time from 4 hours to 15
+                minutes per client. The reports look like they came from a
+                $10K/month agency.&rdquo;
+              </p>
+              <p className="mt-4 text-sm font-medium text-muted-foreground">
+                — [Beta agency name]
+              </p>
+            </CardContent>
+          </Card>
+        </section>
+
         <section className="mx-auto max-w-6xl px-4 pb-24">
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {features.map((f) => (
