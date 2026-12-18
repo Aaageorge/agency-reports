@@ -33,17 +33,17 @@ const TESTIMONIALS = [
   },
 ];
 
-const COMPARISON: { feature: string; free: string; agency: string }[] = [
-  { feature: "Clients", free: "Up to 3", agency: "Unlimited" },
-  { feature: "Data sync", free: "Manual CSV import", agency: "Daily auto-sync (Meta, GA4, FB, IG)" },
-  { feature: "Reports", free: "Basic", agency: "Professional + AI insights" },
-  { feature: "White-label PDFs", free: "—", agency: "✓ (your logo, your colors)" },
-  { feature: "Live dashboard sharing", free: "✓", agency: "✓" },
-  { feature: "PDF export", free: "✓", agency: "✓" },
-  { feature: "Advanced templates", free: "—", agency: "✓" },
-  { feature: "Team members", free: "1", agency: "Up to 5" },
-  { feature: "API access", free: "—", agency: "✓" },
-  { feature: "Support", free: "Community", agency: "Priority (< 4h response)" },
+const COMPARISON: { feature: string; free: string; pro: string; agency: string }[] = [
+  { feature: "Clients", free: "Up to 3", pro: "Up to 10", agency: "Unlimited" },
+  { feature: "Data sync", free: "Manual CSV import", pro: "Daily auto-sync (Meta, GA4, FB, IG)", agency: "Daily auto-sync (Meta, GA4, FB, IG)" },
+  { feature: "Reports", free: "Basic", pro: "Professional", agency: "Professional + AI insights" },
+  { feature: "White-label PDFs", free: "—", pro: "—", agency: "✓ (your logo, your colors)" },
+  { feature: "Live dashboard sharing", free: "✓", pro: "✓", agency: "✓" },
+  { feature: "PDF export", free: "✓", pro: "✓", agency: "✓" },
+  { feature: "Templates", free: "Basic", pro: "Basic", agency: "Advanced" },
+  { feature: "Team members", free: "1", pro: "1", agency: "Up to 5" },
+  { feature: "API access", free: "—", pro: "—", agency: "✓" },
+  { feature: "Support", free: "Community", pro: "Email (< 24h)", agency: "Priority (< 4h response)" },
 ];
 
 export default function PricingPage() {
@@ -80,6 +80,7 @@ export default function PricingPage() {
                 <tr className="border-b bg-muted/50">
                   <th className="px-4 py-3 text-left font-medium">Feature</th>
                   <th className="px-4 py-3 text-center font-medium">Free</th>
+                  <th className="px-4 py-3 text-center font-medium">Pro</th>
                   <th className="px-4 py-3 text-center font-medium text-primary">Agency</th>
                 </tr>
               </thead>
@@ -87,7 +88,7 @@ export default function PricingPage() {
                 {COMPARISON.map((row) => (
                   <tr key={row.feature} className="border-b last:border-0">
                     <td className="px-4 py-2.5">{row.feature}</td>
-                    {[row.free, row.agency].map((v, i) => (
+                    {[row.free, row.pro, row.agency].map((v, i) => (
                       <td key={i} className="px-4 py-2.5 text-center">
                         {v === "✓" ? <span className="text-green-600">✓</span> : v === "—" ? <span className="text-muted-foreground">—</span> : v}
                       </td>

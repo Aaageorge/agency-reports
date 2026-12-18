@@ -60,22 +60,45 @@ export async function getPublicReportData(
   }
   const { data: rows } = await metricsQuery;
 
-  // Merge synced integration metrics (Meta ads/pages/IG) into the same
-  // daily buckets: spend + conversions roll into the report totals.
+  // Merge synced integration metrics into the same daily buckets:
+  // spend + conversions roll into the report totals, and each platform
+  // gets its own aggregate for grouped KPI cards/charts.
   const { data: integrations } = await supabase
     .from("integrations")
-    .select("id")
+    .select("id, platform, account_name")
     .eq("client_id", client.id);
   const intIds = (integrations ?? []).map((i) => i.id);
+  const platformById = new Map(
+    (integrations ?? []).map((i) => [i.id as string, i.platform as string])
+  );
 
   const intByDate = new Map<
     string,
     { spend: number; conversions: number; impressions: number; clicks: number; reach: number }
   >();
+
+  // Per-platform aggregation: platform → metric totals + daily series.
+  const PLATFORM_LABELS: Record<string, string> = {
+    meta_ads: "Meta Ads",
+    facebook_page: "Facebook Page",
+    instagram: "Instagram",
+    ga4: "Google Analytics",
+  };
+  const platformTotals = new Map<string, Map<string, number>>();
+  const platformByDate = new Map<
+    string,
+    Map<string, Map<string, number>>
+  >();
+  const addMetric = (
+    totals: Map<string, number>,
+    key: string,
+    value: number
+  ) => totals.set(key, (totals.get(key) ?? 0) + value);
+
   if (intIds.length > 0) {
     let intQuery = supabase
       .from("integration_metrics_daily")
-      .select("date, metrics")
+      .select("integration_id, date, metrics")
       .in("integration_id", intIds);
     if (days > 0) {
       const since = new Date(Date.now() - (days - 1) * 24 * 60 * 60 * 1000)
@@ -100,8 +123,50 @@ export async function getPublicReportData(
       cur.clicks += Number(m.clicks) || 0;
       cur.reach += Number(m.reach) || 0;
       intByDate.set(date, cur);
+
+      const platform = platformById.get(r.integration_id as string);
+      if (!platform) continue;
+      let totals = platformTotals.get(platform);
+      if (!totals) {
+        totals = new Map();
+        platformTotals.set(platform, totals);
+      }
+      let dayMap = platformByDate.get(platform);
+      if (!dayMap) {
+        dayMap = new Map();
+        platformByDate.set(platform, dayMap);
+      }
+      let dayMetrics = dayMap.get(date);
+      if (!dayMetrics) {
+        dayMetrics = new Map();
+        dayMap.set(date, dayMetrics);
+      }
+      for (const [key, raw] of Object.entries(m)) {
+        const value = Number(raw);
+        if (!Number.isFinite(value) || value === 0) continue;
+        addMetric(totals, key, value);
+        addMetric(dayMetrics, key, value);
+      }
     }
   }
+
+  // Only expose platforms that actually have non-zero data.
+  const platforms = Array.from(platformTotals.entries())
+    .filter(([, totals]) => Array.from(totals.values()).some((v) => v !== 0))
+    .map(([platform, totals]) => {
+      const dayMap = platformByDate.get(platform) ?? new Map();
+      return {
+        platform,
+        label: PLATFORM_LABELS[platform] ?? platform,
+        totals: Object.fromEntries(totals),
+        overTime: Array.from(dayMap.entries())
+          .map(([date, metrics]) => ({
+            date,
+            metrics: Object.fromEntries(metrics),
+          }))
+          .sort((a, b) => a.date.localeCompare(b.date)),
+      };
+    });
 
   const metrics = [...((rows ?? []) as MetricRow[])];
   const existingDates = new Set(metrics.map((r) => String(r.date).slice(0, 10)));
@@ -255,6 +320,7 @@ export async function getPublicReportData(
     trafficSources,
     topPages,
     ...(hasAds ? { ads: adsTotals, adsOverTime } : {}),
+    ...(platforms.length > 0 ? { platforms } : {}),
     lastUpdated: new Date().toISOString(),
     templateId: effectiveTemplateId ?? null,
     // list of report variants for the template switcher (only when >1)

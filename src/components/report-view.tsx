@@ -1,11 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import useSWR from "swr";
 import { motion } from "framer-motion";
 import { Users, MousePointerClick, Percent, DollarSign, RefreshCw, BarChart3, Download, Eye, Target } from "lucide-react";
 import type { PublicReportData } from "@/lib/types";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import {
   LineChart,
   Line,
@@ -28,6 +30,83 @@ function formatCompact(n: number) {
   if (n >= 1_000) return `${(n / 1_000).toFixed(1)}K`;
   return n.toLocaleString();
 }
+
+function formatMoney(n: number) {
+  return `$${n.toLocaleString(undefined, {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })}`;
+}
+
+function formatMetric(value: number, format: "money" | "compact" | "percent") {
+  if (format === "money") return formatMoney(value);
+  if (format === "percent") return `${value.toFixed(2)}%`;
+  return formatCompact(value);
+}
+
+// KPI cards rendered per connected platform — only keys with data appear.
+const PLATFORM_KPIS: Record<
+  string,
+  { key: string; title: string; format: "money" | "compact" | "percent" }[]
+> = {
+  meta_ads: [
+    { key: "spend", title: "Spend", format: "money" },
+    { key: "impressions", title: "Impressions", format: "compact" },
+    { key: "clicks", title: "Clicks", format: "compact" },
+    { key: "reach", title: "Reach", format: "compact" },
+  ],
+  facebook_page: [
+    { key: "impressions", title: "Impressions", format: "compact" },
+    { key: "engagement", title: "Engagement", format: "compact" },
+    { key: "new_followers", title: "New followers", format: "compact" },
+    { key: "followers", title: "Followers", format: "compact" },
+  ],
+  instagram: [
+    { key: "reach", title: "Reach", format: "compact" },
+    { key: "followers", title: "Followers", format: "compact" },
+    { key: "profile_views", title: "Profile views", format: "compact" },
+    { key: "engagement", title: "Engagement", format: "compact" },
+  ],
+  ga4: [
+    { key: "sessions", title: "Sessions", format: "compact" },
+    { key: "users", title: "Unique users", format: "compact" },
+    { key: "conversions", title: "Conversions", format: "compact" },
+    { key: "conversion_rate", title: "Conversion rate", format: "percent" },
+  ],
+};
+
+const PLATFORM_COLORS: Record<string, string> = {
+  meta_ads: "#dc2626",
+  facebook_page: "#2563eb",
+  instagram: "#db2777",
+  ga4: "#16a34a",
+};
+
+const PLATFORM_ORDER = ["meta_ads", "facebook_page", "instagram", "ga4"];
+
+// Which metric keys each platform charts, and the chart title.
+const PLATFORM_CHARTS: Record<string, { title: string; keys: string[] }> = {
+  meta_ads: { title: "Ad spend over time", keys: ["spend"] },
+  facebook_page: { title: "Impressions over time", keys: ["impressions", "engagement"] },
+  instagram: { title: "Reach over time", keys: ["reach", "followers"] },
+};
+
+const CHART_PALETTE = ["#dc2626", "#2563eb", "#db2777", "#16a34a", "#d97706", "#7c3aed"];
+
+const KPI_ICONS: Record<string, React.ElementType> = {
+  spend: DollarSign,
+  impressions: Eye,
+  clicks: MousePointerClick,
+  reach: Target,
+  followers: Users,
+  engagement: Percent,
+  profile_views: Eye,
+  new_followers: Users,
+  sessions: MousePointerClick,
+  users: Users,
+  conversions: Percent,
+  conversion_rate: DollarSign,
+};
 
 function MetricCard({
   title,
@@ -69,6 +148,7 @@ export function ReportView({ initialData }: { initialData: PublicReportData }) {
   const report = data ?? (templateIndex === 0 ? initialData : null);
   const [lastRefresh, setLastRefresh] = useState<Date | null>(null);
   const [downloading, setDownloading] = useState(false);
+  const [fullRange, setFullRange] = useState(false);
   const primary = report?.client.primary_color || "#1e40af";
 
   useEffect(() => {
@@ -84,7 +164,6 @@ export function ReportView({ initialData }: { initialData: PublicReportData }) {
   }
 
   const { totals } = report;
-  const ads = report.ads;
 
   // Only render cards/charts that actually have data for this window.
   const hasTrafficData = report.trafficOverTime.some(
@@ -92,50 +171,54 @@ export function ReportView({ initialData }: { initialData: PublicReportData }) {
   );
   const hasSources = report.trafficSources.length > 0;
   const hasPages = report.topPages.length > 0;
-  const hasAdsData =
-    !!ads && (ads.spend > 0 || ads.impressions > 0 || ads.clicks > 0 || ads.reach > 0);
-  const hasAnyMetrics =
-    hasTrafficData || totals.conversions > 0 || totals.revenue > 0 || hasAdsData;
+  const platforms = [...(report.platforms ?? [])].sort(
+    (a, b) =>
+      (PLATFORM_ORDER.indexOf(a.platform) === -1
+        ? PLATFORM_ORDER.length
+        : PLATFORM_ORDER.indexOf(a.platform)) -
+      (PLATFORM_ORDER.indexOf(b.platform) === -1
+        ? PLATFORM_ORDER.length
+        : PLATFORM_ORDER.indexOf(b.platform))
+  );
+  const hasWebsiteData =
+    hasTrafficData || totals.conversions > 0 || totals.revenue > 0;
+  const hasAnyMetrics = hasWebsiteData || platforms.length > 0 || hasSources || hasPages;
 
-  const kpis: {
+  // Auto-zoom time series to [min-7d, max+7d]; "Show full range" disables it.
+  const DAY_MS = 24 * 60 * 60 * 1000;
+  function zoomed<T extends { date: string }>(series: T[]): T[] {
+    if (fullRange || series.length < 2) return series;
+    const times = series.map((s) => new Date(`${s.date}T00:00:00Z`).getTime());
+    const min = Math.min(...times) - 7 * DAY_MS;
+    const max = Math.max(...times) + 7 * DAY_MS;
+    return series.filter((s) => {
+      const t = new Date(`${s.date}T00:00:00Z`).getTime();
+      return t >= min && t <= max;
+    });
+  }
+
+  const websiteKpis: {
     title: string;
     value: string;
     icon: React.ElementType;
     color: string;
   }[] = [];
   if (totals.sessions > 0) {
-    kpis.push({ title: "Total sessions", value: formatCompact(totals.sessions), icon: MousePointerClick, color: primary });
+    websiteKpis.push({ title: "Total sessions", value: formatCompact(totals.sessions), icon: MousePointerClick, color: primary });
   }
   if (totals.users > 0) {
-    kpis.push({ title: "Unique users", value: formatCompact(totals.users), icon: Users, color: report.client.secondary_color || "#64748b" });
+    websiteKpis.push({ title: "Unique users", value: formatCompact(totals.users), icon: Users, color: report.client.secondary_color || "#64748b" });
   }
   if (totals.conversions > 0) {
-    kpis.push({ title: "Conversions", value: formatCompact(totals.conversions), icon: Percent, color: "#16a34a" });
+    websiteKpis.push({ title: "Conversions", value: formatCompact(totals.conversions), icon: Percent, color: "#16a34a" });
   }
   if (totals.sessions > 0) {
-    kpis.push({
+    websiteKpis.push({
       title: "Conversion rate",
       value: `${totals.conversionRate.toFixed(2)}%`,
       icon: DollarSign,
       color: "#d97706",
     });
-  }
-  if (ads && ads.spend > 0) {
-    kpis.push({
-      title: "Ad spend",
-      value: `$${ads.spend.toLocaleString(undefined, { maximumFractionDigits: 0 })}`,
-      icon: DollarSign,
-      color: "#dc2626",
-    });
-  }
-  if (ads && ads.impressions > 0) {
-    kpis.push({ title: "Impressions", value: formatCompact(ads.impressions), icon: Eye, color: "#7c3aed" });
-  }
-  if (ads && ads.clicks > 0) {
-    kpis.push({ title: "Ad clicks", value: formatCompact(ads.clicks), icon: MousePointerClick, color: "#0891b2" });
-  }
-  if (ads && ads.reach > 0) {
-    kpis.push({ title: "Ad reach", value: formatCompact(ads.reach), icon: Target, color: "#db2777" });
   }
 
   return (
@@ -167,6 +250,12 @@ export function ReportView({ initialData }: { initialData: PublicReportData }) {
               Auto-refreshes every 5 min
               {lastRefresh && ` · Updated ${lastRefresh.toLocaleTimeString()}`}
             </span>
+            <button
+              onClick={() => setFullRange((v) => !v)}
+              className="no-print rounded-md border px-3 py-1.5 text-xs font-medium transition hover:bg-accent"
+            >
+              {fullRange ? "Zoom to data" : "Show full range"}
+            </button>
             <button
               onClick={async () => {
                 setDownloading(true);
@@ -223,23 +312,113 @@ export function ReportView({ initialData }: { initialData: PublicReportData }) {
             <BarChart3 className="mb-4 h-12 w-12 text-muted-foreground" />
             <h2 className="text-lg font-semibold">No data yet</h2>
             <p className="mt-1 max-w-sm text-sm text-muted-foreground">
-              This report doesn&apos;t have any metrics yet. Data will appear here automatically
-              once tracking is connected or a CSV import is added.
+              No data yet — connect your first ad account to see live metrics.
             </p>
+            <Button asChild className="no-print mt-4">
+              <Link href="/dashboard/connections">Connect account</Link>
+            </Button>
           </motion.div>
         ) : (
         <>
-        {kpis.length > 0 && (
-        <motion.div
-          data-pdf-block
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="grid grid-cols-2 gap-4 lg:grid-cols-4"
-        >
-          {kpis.map((k) => (
-            <MetricCard key={k.title} title={k.title} value={k.value} icon={k.icon} color={k.color} />
-          ))}
-        </motion.div>
+        {platforms.map((p) => {
+          const color = PLATFORM_COLORS[p.platform] ?? primary;
+          const defs = PLATFORM_KPIS[p.platform] ?? [];
+          const known = new Set(defs.map((d) => d.key));
+          const extras = Object.keys(p.totals).filter(
+            (k) => !known.has(k) && p.totals[k] !== 0
+          );
+          const kpisForPlatform = [
+            ...defs
+              .filter((d) => (p.totals[d.key] ?? 0) !== 0)
+              .map((d) => ({
+                title: d.title,
+                value: formatMetric(p.totals[d.key], d.format),
+                icon: KPI_ICONS[d.key] ?? BarChart3,
+                color,
+              })),
+            ...extras.map((k) => ({
+              title: k.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()),
+              value: formatCompact(p.totals[k]),
+              icon: BarChart3,
+              color,
+            })),
+          ];
+          const chartCfg = PLATFORM_CHARTS[p.platform];
+          const chartKeys = (chartCfg?.keys ?? []).filter((k) =>
+            p.overTime.some((d) => (d.metrics[k] ?? 0) !== 0)
+          );
+          const chartData = zoomed(p.overTime).map((d) => ({
+            date: d.date,
+            ...d.metrics,
+          }));
+          const hasChart = chartData.length > 0 && chartKeys.length > 0;
+          return (
+            <div key={p.platform} data-pdf-block className="space-y-4">
+              <h2 className="text-lg font-semibold">{p.label} Performance</h2>
+              {kpisForPlatform.length > 0 && (
+                <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+                  {kpisForPlatform.map((k) => (
+                    <MetricCard key={k.title} title={k.title} value={k.value} icon={k.icon} color={k.color} />
+                  ))}
+                </div>
+              )}
+              {hasChart && (
+                <Card>
+                  <CardHeader>
+                    <CardTitle>{chartCfg?.title ?? `${p.label} over time`}</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="h-72">
+                      <ResponsiveContainer width="100%" height="100%">
+                        <LineChart data={chartData}>
+                          <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
+                          <XAxis
+                            dataKey="date"
+                            tickFormatter={(d: string) => new Date(d).toLocaleDateString(undefined, { month: "short", day: "numeric" })}
+                            tick={{ fontSize: 12 }}
+                            tickLine={false}
+                          />
+                          <YAxis tick={{ fontSize: 12 }} tickLine={false} axisLine={false} />
+                          <Tooltip
+                            labelFormatter={(d) => new Date(d).toLocaleDateString()}
+                            formatter={(value, name) => [
+                              name === "Spend" ? formatMoney(Number(value)) : formatCompact(Number(value)),
+                              name,
+                            ]}
+                            contentStyle={{ borderRadius: 8, border: "1px solid hsl(var(--border))" }}
+                          />
+                          {chartKeys.map((k, i) => (
+                            <Line
+                              key={k}
+                              type="monotone"
+                              dataKey={k}
+                              name={k.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())}
+                              stroke={i === 0 ? color : CHART_PALETTE[i % CHART_PALETTE.length]}
+                              strokeWidth={2}
+                              dot={false}
+                            />
+                          ))}
+                        </LineChart>
+                      </ResponsiveContainer>
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
+            </div>
+          );
+        })}
+
+        {hasWebsiteData && (
+        <div data-pdf-block className="space-y-4">
+          <h2 className="text-lg font-semibold">Website Analytics</h2>
+          {websiteKpis.length > 0 && (
+          <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+            {websiteKpis.map((k) => (
+              <MetricCard key={k.title} title={k.title} value={k.value} icon={k.icon} color={k.color} />
+            ))}
+          </div>
+          )}
+        </div>
         )}
 
         {hasTrafficData && (
@@ -256,7 +435,7 @@ export function ReportView({ initialData }: { initialData: PublicReportData }) {
             <CardContent>
               <div className="h-72">
                 <ResponsiveContainer width="100%" height="100%">
-                  <LineChart data={report.trafficOverTime}>
+                  <LineChart data={zoomed(report.trafficOverTime)}>
                     <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
                     <XAxis
                       dataKey="date"
@@ -272,48 +451,6 @@ export function ReportView({ initialData }: { initialData: PublicReportData }) {
                     <Line type="monotone" dataKey="sessions" name="Sessions" stroke={primary} strokeWidth={2} dot={false} />
                     <Line type="monotone" dataKey="users" name="Users" stroke={report.client.secondary_color || "#64748b"} strokeWidth={2} dot={false} />
                   </LineChart>
-                </ResponsiveContainer>
-              </div>
-            </CardContent>
-          </Card>
-        </motion.div>
-        )}
-
-        {hasAdsData && report.adsOverTime && report.adsOverTime.length > 0 && (
-        <motion.div
-          data-pdf-block
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.07 }}
-        >
-          <Card>
-            <CardHeader>
-              <CardTitle>Ad spend over time</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="h-72">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={report.adsOverTime}>
-                    <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
-                    <XAxis
-                      dataKey="date"
-                      tickFormatter={(d: string) => new Date(d).toLocaleDateString(undefined, { month: "short", day: "numeric" })}
-                      tick={{ fontSize: 12 }}
-                      tickLine={false}
-                    />
-                    <YAxis tick={{ fontSize: 12 }} tickLine={false} axisLine={false} />
-                    <Tooltip
-                      labelFormatter={(d) => new Date(d).toLocaleDateString()}
-                      formatter={(value, name) => [
-                        name === "Spend"
-                          ? `$${Number(value).toLocaleString()}`
-                          : Number(value).toLocaleString(),
-                        name,
-                      ]}
-                      contentStyle={{ borderRadius: 8, border: "1px solid hsl(var(--border))" }}
-                    />
-                    <Bar dataKey="spend" name="Spend" fill="#dc2626" radius={[4, 4, 0, 0]} />
-                  </BarChart>
                 </ResponsiveContainer>
               </div>
             </CardContent>

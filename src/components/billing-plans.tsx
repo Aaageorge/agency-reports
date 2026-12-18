@@ -33,7 +33,7 @@ export function BillingPlans({ currentPlan }: { currentPlan: string | null }) {
   return (
     <div>
       {error && <p className="mb-4 text-sm text-destructive">{error}</p>}
-      <div className="mx-auto grid max-w-3xl gap-6 md:grid-cols-2">
+      <div className="mx-auto grid max-w-5xl gap-6 md:grid-cols-3">
         {PAID_PLANS.map((plan, i) => {
           const isCurrent = currentPlan === plan.id;
           return (

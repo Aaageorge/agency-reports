@@ -30,17 +30,16 @@ const FREE_PLAN = {
   ],
 };
 
-const BONUS: Record<string, string[]> = {
-  agency: [
-    "Monthly strategy call (1h)",
-    "Custom template design",
-    "Agency Partners program",
-    "20% off add-ons",
-    "Early access to new features",
-  ],
-};
+const AGENCY_PERKS = [
+  "Monthly strategy call (1h)",
+  "Custom template design",
+  "Agency Partners program",
+  "20% off add-ons",
+  "Early access to new features",
+];
 
 const ROI_TEXT: Record<string, string> = {
+  pro: "Manage 10 clients, save 40 hours/month",
   agency: "Manage unlimited clients, save 20+ hours/month",
 };
 
@@ -83,7 +82,7 @@ export function PricingCards() {
         </p>
       )}
 
-      <div className="mx-auto grid max-w-3xl gap-6 md:grid-cols-2">
+      <div className="mx-auto grid max-w-5xl gap-6 md:grid-cols-3">
         {/* Free */}
         <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}>
           <Card className="flex h-full flex-col">
@@ -169,11 +168,18 @@ export function PricingCards() {
                         {f}
                       </li>
                     ))}
-                    {(BONUS[plan.id] ?? []).map((b) => (
-                      <li key={b} className="flex items-start gap-2 text-sm text-muted-foreground">
-                        <span className="mt-0.5 text-xs">🎁</span> {b}
+                    {plan.id === "agency" && (
+                      <li className="pt-2 text-xs font-semibold uppercase tracking-wide text-amber-600">
+                        Agency Perks
                       </li>
-                    ))}
+                    )}
+                    {plan.id === "agency" &&
+                      AGENCY_PERKS.map((b) => (
+                        <li key={b} className="flex items-start gap-2 text-sm text-muted-foreground">
+                          <Check className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" />
+                          {b}
+                        </li>
+                      ))}
                   </ul>
                   {ROI_TEXT[plan.id] && (
                     <p className="rounded-md bg-primary/5 p-2 text-xs font-medium text-primary">

@@ -33,6 +33,26 @@ export const PLANS: Plan[] = [
     ],
   },
   {
+    id: "pro",
+    name: "Pro",
+    price: 29,
+    description: "For growing agencies",
+    clientsLimit: 10,
+    features: [
+      "Up to 10 clients",
+      "Daily auto-sync (Meta, GA4, FB, IG)",
+      "PDF export",
+      "Live dashboard sharing",
+      "Basic templates",
+      "Email support (< 24h response)",
+    ],
+    disabledFeatures: [
+      "White-label branding",
+      "Team members",
+      "API access",
+    ],
+  },
+  {
     id: "agency",
     name: "Agency",
     price: 49,

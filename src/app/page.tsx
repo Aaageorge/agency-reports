@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BarChart3, Palette, Link2, ShieldCheck } from "lucide-react";
+import { BarChart3, Palette, Link2, ShieldCheck, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -176,6 +176,86 @@ export default function LandingPage() {
               </Card>
             ))}
           </div>
+        </section>
+
+        <section className="mx-auto max-w-6xl px-4 pb-24">
+          <div className="mb-10 text-center">
+            <h2 className="text-3xl font-bold tracking-tight">Simple pricing. No surprises.</h2>
+            <p className="mt-2 text-muted-foreground">Free forever for up to 3 clients.</p>
+          </div>
+          <div className="mx-auto grid max-w-4xl gap-6 md:grid-cols-3">
+            {[
+              {
+                name: "Free",
+                price: "$0",
+                period: "/mo",
+                features: ["3 clients", "Manual import", "Basic reports"],
+                cta: "Start free",
+                href: "/signup",
+                highlight: false,
+              },
+              {
+                name: "Pro",
+                price: "$29",
+                period: "/mo",
+                features: ["10 clients", "Daily auto-sync", "PDF export"],
+                cta: "Start free trial",
+                href: "/signup?plan=pro",
+                highlight: false,
+              },
+              {
+                name: "Agency",
+                price: "$49",
+                period: "/mo",
+                features: ["Unlimited clients", "White-label", "Team & API"],
+                cta: "Start free trial",
+                href: "/signup?plan=agency",
+                highlight: true,
+              },
+            ].map((tier) => (
+              <Card
+                key={tier.name}
+                className={tier.highlight ? "border-primary shadow-lg" : undefined}
+              >
+                <CardHeader>
+                  <CardTitle className="flex items-center justify-between">
+                    {tier.name}
+                    {tier.highlight && (
+                      <span className="rounded-full bg-primary px-2 py-0.5 text-[10px] font-semibold uppercase text-primary-foreground">
+                        Popular
+                      </span>
+                    )}
+                  </CardTitle>
+                  <div className="pt-1">
+                    <span className="text-3xl font-bold">{tier.price}</span>
+                    <span className="text-sm text-muted-foreground">{tier.period}</span>
+                  </div>
+                </CardHeader>
+                <CardContent className="flex-1">
+                  <ul className="mb-6 space-y-2">
+                    {tier.features.map((f) => (
+                      <li key={f} className="flex items-start gap-2 text-sm">
+                        <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                        {f}
+                      </li>
+                    ))}
+                  </ul>
+                  <Button
+                    className="w-full"
+                    variant={tier.highlight ? "default" : "outline"}
+                    asChild
+                  >
+                    <Link href={tier.href}>{tier.cta}</Link>
+                  </Button>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+          <p className="mt-6 text-center">
+            <Link href="/pricing" className="text-sm font-medium text-primary hover:underline">
+              Compare plans in detail →
+            </Link>
+          </p>
         </section>
       </main>
 

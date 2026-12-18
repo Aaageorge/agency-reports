@@ -60,6 +60,15 @@ export interface MetricsBreakdown {
   value: number;
 }
 
+// One connected ad/analytics platform, aggregated across the client's
+// integrations of that type (from integration_metrics_daily).
+export interface PlatformReport {
+  platform: string; // meta_ads | facebook_page | instagram | ...
+  label: string; // "Meta Ads", "Facebook Page", "Instagram"
+  totals: Record<string, number>;
+  overTime: { date: string; metrics: Record<string, number> }[];
+}
+
 export interface PublicReportData {
   client: {
     name: string;
@@ -90,6 +99,8 @@ export interface PublicReportData {
     clicks: number;
     reach: number;
   }[];
+  // Per-platform aggregates (only platforms with data are included).
+  platforms?: PlatformReport[];
   trafficOverTime: { date: string; sessions: number; users: number }[];
   trafficSources: { name: string; value: number }[];
   topPages: { name: string; views: number }[];

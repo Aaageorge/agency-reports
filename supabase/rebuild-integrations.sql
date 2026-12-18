@@ -67,6 +67,32 @@ drop policy if exists sr_select on sync_runs;
 create policy sr_select on sync_runs
   for select using (agency_id = auth.uid());
 
+-- Public report access: anon visitors can read integrations + daily metrics,
+-- but only for clients whose report is published. The encrypted access_token
+-- column stays unreadable for anon/authenticated (service role bypasses).
+drop policy if exists int_public_select on integrations;
+create policy int_public_select on integrations
+  for select to anon using (
+    exists (
+      select 1 from clients c
+      where c.id = integrations.client_id and c.is_published = true
+    )
+  );
+
+drop policy if exists imd_public_select on integration_metrics_daily;
+create policy imd_public_select on integration_metrics_daily
+  for select to anon using (
+    exists (
+      select 1
+      from integrations i
+      join clients c on c.id = i.client_id
+      where i.id = integration_metrics_daily.integration_id
+        and c.is_published = true
+    )
+  );
+
+revoke select (access_token) on integrations from anon, authenticated;
+
 commit;
 
 notify pgrst, 'reload schema';
