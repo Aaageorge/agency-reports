@@ -179,16 +179,28 @@ export default function LandingPage() {
         </section>
       </main>
 
-      <footer className="border-t py-8 text-center text-sm text-muted-foreground">
-        <p>
-          © {new Date().getFullYear()} AgencyReports ·{" "}
+      <footer className="border-t py-10 text-center text-sm text-muted-foreground">
+        <div className="mb-2 flex items-center justify-center gap-2 font-semibold text-foreground">
+          <BarChart3 className="h-5 w-5 text-primary" />
+          Agency Reports Inc.
+        </div>
+        <p className="mb-4">Based in the United States · Serving agencies worldwide</p>
+        <nav className="mb-4 flex items-center justify-center gap-4">
           <Link href="/privacy" className="hover:text-foreground hover:underline">
-            Privacy Policy
-          </Link>{" "}
-          ·{" "}
-          <Link href="/terms" className="hover:text-foreground hover:underline">
-            Terms of Service
+            Privacy
           </Link>
+          <Link href="/terms" className="hover:text-foreground hover:underline">
+            Terms
+          </Link>
+          <Link href="/security" className="hover:text-foreground hover:underline">
+            Security
+          </Link>
+          <a href="mailto:hello@agencyreports.com" className="hover:text-foreground hover:underline">
+            Contact
+          </a>
+        </nav>
+        <p>
+          © {new Date().getFullYear()} Agency Reports Inc. All rights reserved.
         </p>
       </footer>
     </div>
