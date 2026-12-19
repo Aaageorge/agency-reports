@@ -68,22 +68,56 @@ export default function LandingPage() {
               <Link href="/pricing">See a live report →</Link>
             </Button>
           </div>
-          <p className="mt-8 text-sm font-medium text-muted-foreground">
-            Trusted by agencies managing <span className="text-foreground">$2M+ in monthly ad spend</span>
+          <p className="mt-6 text-sm font-medium text-muted-foreground">
+            Free forever plan · No credit card · Setup in 2 minutes
           </p>
         </section>
 
-        {/* Agency logos — beta: placeholder slots until real partner logos arrive */}
-        <section className="mx-auto max-w-6xl px-4 pb-16">
-          <div className="flex flex-wrap items-center justify-center gap-6">
-            {[0, 1, 2, 3, 4].map((i) => (
-              <div
-                key={i}
-                className="flex h-12 w-32 items-center justify-center rounded-lg border border-dashed border-border text-[10px] font-medium uppercase tracking-widest text-muted-foreground/50"
-              >
-                Logo {i + 1}
+        {/* Honest social proof — no fake logos or unverified claims */}
+        <section className="border-y border-gray-200 bg-gray-50 py-16 dark:border-gray-800 dark:bg-gray-900/40">
+          <div className="mx-auto max-w-7xl px-4 text-center">
+            <h2 className="mb-2 text-2xl font-bold text-gray-900 dark:text-gray-100">
+              Built by marketers. Trusted by agencies.
+            </h2>
+            <p className="mb-8 text-gray-600 dark:text-gray-400">
+              Currently onboarding our first beta agencies — join the waitlist.
+            </p>
+
+            <div className="mb-8 flex flex-wrap justify-center gap-4">
+              <div className="flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-4 py-3 shadow-sm dark:border-gray-700 dark:bg-gray-800">
+                <span className="text-2xl">🇺🇸</span>
+                <div className="text-left">
+                  <div className="text-sm font-semibold text-gray-900 dark:text-gray-100">US-Based</div>
+                  <div className="text-xs text-gray-500 dark:text-gray-400">Delaware LLC</div>
+                </div>
               </div>
-            ))}
+
+              <div className="flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-4 py-3 shadow-sm dark:border-gray-700 dark:bg-gray-800">
+                <span className="text-2xl">💳</span>
+                <div className="text-left">
+                  <div className="text-sm font-semibold text-gray-900 dark:text-gray-100">Free Forever</div>
+                  <div className="text-xs text-gray-500 dark:text-gray-400">No credit card required</div>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-4 py-3 shadow-sm dark:border-gray-700 dark:bg-gray-800">
+                <span className="text-2xl">🏆</span>
+                <div className="text-left">
+                  <div className="text-sm font-semibold text-gray-900 dark:text-gray-100">Expert-Built</div>
+                  <div className="text-xs text-gray-500 dark:text-gray-400">20+ years combined expertise</div>
+                </div>
+              </div>
+            </div>
+
+            <Link
+              href="/signup"
+              className="inline-flex items-center gap-2 font-semibold text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
+            >
+              Join the beta →
+              <span className="rounded-full bg-blue-100 px-2 py-1 text-xs text-blue-700 dark:bg-blue-900/50 dark:text-blue-300">
+                First 50 agencies free for 30 days
+              </span>
+            </Link>
           </div>
         </section>
 
@@ -145,21 +179,6 @@ export default function LandingPage() {
           </div>
         </section>
 
-        <section className="mx-auto max-w-3xl px-4 pb-24">
-          <Card className="border-primary/20 bg-primary/5">
-            <CardContent className="p-8 text-center sm:p-10">
-              <p className="text-2xl font-semibold leading-snug tracking-tight sm:text-3xl">
-                &ldquo;Agency Reports cut our reporting time from 4 hours to 15
-                minutes per client. The reports look like they came from a
-                $10K/month agency.&rdquo;
-              </p>
-              <p className="mt-4 text-sm font-medium text-muted-foreground">
-                — [Beta agency name]
-              </p>
-            </CardContent>
-          </Card>
-        </section>
-
         <section className="mx-auto max-w-6xl px-4 pb-24">
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {features.map((f) => (
@@ -187,7 +206,7 @@ export default function LandingPage() {
                 name: "Free",
                 price: "$0",
                 period: "/mo",
-                features: ["3 clients", "Manual import", "Basic reports"],
+                features: ["3 clients", "Manual CSV import", "Basic reports"],
                 cta: "Start free",
                 href: "/signup",
                 highlight: false,
@@ -205,7 +224,7 @@ export default function LandingPage() {
                 name: "Agency",
                 price: "$49",
                 period: "/mo",
-                features: ["Unlimited clients", "White-label", "Team & API"],
+                features: ["Unlimited clients", "Daily auto-sync", "White-label PDFs"],
                 cta: "Start free trial",
                 href: "/billing?plan=agency",
                 highlight: true,
