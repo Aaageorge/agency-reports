@@ -17,15 +17,15 @@ interface FaqItem {
 const FAQS: FaqItem[] = [
   {
     category: "General",
-    question: "What is AgencyReports?",
+    question: "What is Agency Reports?",
     answer:
-      "AgencyReports is a white-label reporting platform designed for marketing agencies. It helps you create, automate, and deliver professional client reports.",
+      "Agency Reports is a white-label reporting platform designed for marketing agencies. It helps you create, automate, and deliver professional client reports.",
   },
   {
     category: "General",
     question: "Who is this platform for?",
     answer:
-      "AgencyReports is built for marketing agencies, freelancers, and consultants who need to deliver professional reports to their clients regularly.",
+      "Agency Reports is built for marketing agencies, freelancers, and consultants who need to deliver professional reports to their clients regularly.",
   },
   {
     category: "Billing",
@@ -79,7 +79,7 @@ const FAQS: FaqItem[] = [
     category: "Security",
     question: "Do you comply with GDPR?",
     answer:
-      "Yes — AgencyReports is GDPR compliant. You can export or delete your data at any time.",
+      "Yes — Agency Reports is GDPR compliant. You can export or delete your data at any time.",
   },
   {
     category: "Support",

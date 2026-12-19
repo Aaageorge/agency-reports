@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { BarChart3, Bell, ChevronLeft, ChevronRight, Ellipsis, Lock } from "lucide-react";
+import { Bell, ChevronLeft, ChevronRight, Ellipsis, Lock } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -175,8 +175,13 @@ export function AppShell({
           )}
         >
           <Link href="/dashboard" className="flex items-center gap-2 font-bold">
-            <BarChart3 className="h-5 w-5 shrink-0 text-primary" />
-            {!collapsed && <span>AgencyReports</span>}
+            {collapsed ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src="/brand/logo-icon.svg" alt="Agency Reports" className="h-7 w-7 shrink-0" />
+            ) : (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src="/brand/logo.svg" alt="Agency Reports" className="h-8 w-auto" />
+            )}
           </Link>
           {!collapsed && (
             <Button
@@ -229,7 +234,7 @@ export function AppShell({
         <div className="border-t p-3">
           {!collapsed && (
             <p className="text-center text-xs text-muted-foreground">
-              © {new Date().getFullYear()} AgencyReports
+              © {new Date().getFullYear()} Agency Reports
             </p>
           )}
         </div>
@@ -238,8 +243,8 @@ export function AppShell({
       <div className="flex flex-1 flex-col">
         <header className="sticky top-0 z-40 flex h-16 items-center justify-between border-b bg-background/80 px-4 backdrop-blur-md sm:px-6">
           <div className="flex items-center gap-2 font-bold md:hidden">
-            <BarChart3 className="h-5 w-5 text-primary" />
-            AgencyReports
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/brand/logo.svg" alt="Agency Reports" className="h-8 w-auto" />
           </div>
           <div className="hidden items-center gap-2 md:flex" />
           <div className="flex items-center gap-2">

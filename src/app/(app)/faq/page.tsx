@@ -6,7 +6,7 @@ export default function FaqPage() {
       <div className="text-center">
         <h1 className="text-2xl font-bold">Frequently Asked Questions</h1>
         <p className="text-muted-foreground">
-          Everything you need to know about AgencyReports.
+          Everything you need to know about Agency Reports.
         </p>
       </div>
       <FaqBrowser />

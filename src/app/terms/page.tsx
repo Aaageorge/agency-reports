@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 export const metadata: Metadata = {
-  title: "Terms of Service — AgencyReports",
+  title: "Terms of Service",
 };
 
 export default function TermsPage() {
@@ -15,7 +15,7 @@ export default function TermsPage() {
         <section>
           <p>
             These Terms of Service (&ldquo;Terms&rdquo;) govern your access to and use of
-            AgencyReports (the &ldquo;Service&rdquo;) at https://agency-reports.vercel.app. By
+            Agency Reports (the &ldquo;Service&rdquo;) at https://agency-reports.vercel.app. By
             creating an account or using the Service, you agree to these Terms.
           </p>
         </section>
@@ -101,7 +101,7 @@ export default function TermsPage() {
             The Service is provided &ldquo;as is&rdquo; and &ldquo;as available&rdquo; without
             warranties of any kind, express or implied, including fitness for a particular purpose.
             Reports depend on third-party data sources and may contain inaccuracies or delays. To
-            the maximum extent permitted by law, AgencyReports shall not be liable for indirect,
+            the maximum extent permitted by law, Agency Reports shall not be liable for indirect,
             incidental, or consequential damages, or for lost profits or data, arising from your
             use of the Service. Our total liability for any claim shall not exceed the amount you
             paid us for the Service in the twelve months preceding the claim (or USD 50 if you

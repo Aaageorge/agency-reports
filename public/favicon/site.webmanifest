@@ -1,0 +1,15 @@
+{
+  "name": "Agency Reports",
+  "short_name": "Agency Reports",
+  "description": "Automated white-label client reporting for agencies.",
+  "start_url": "/dashboard",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#2563EB",
+  "icons": [
+    { "src": "/favicon/android-chrome-192x192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/favicon/android-chrome-512x512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/brand/logo-icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}

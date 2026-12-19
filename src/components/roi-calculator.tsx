@@ -25,7 +25,7 @@ export function RoiCalculator() {
     <Card>
       <CardHeader>
         <CardTitle>ROI Calculator</CardTitle>
-        <CardDescription>See how much time and money AgencyReports saves you.</CardDescription>
+        <CardDescription>See how much time and money Agency Reports saves you.</CardDescription>
       </CardHeader>
       <CardContent className="grid gap-6 md:grid-cols-2">
         <div className="space-y-4">

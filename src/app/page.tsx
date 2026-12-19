@@ -32,10 +32,8 @@ export default function LandingPage() {
     <div className="flex min-h-screen flex-col">
       <header className="sticky top-0 z-40 border-b bg-background/80 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4">
-          <div className="flex items-center gap-2 font-bold text-xl">
-            <BarChart3 className="h-6 w-6 text-primary" />
-            AgencyReports
-          </div>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/brand/logo.svg" alt="Agency Reports" className="h-9 w-auto" />
           <nav className="flex items-center gap-2">
             <ThemeToggle />
             <Button variant="ghost" asChild>
@@ -261,7 +259,8 @@ export default function LandingPage() {
 
       <footer className="border-t py-10 text-center text-sm text-muted-foreground">
         <div className="mb-2 flex items-center justify-center gap-2 font-semibold text-foreground">
-          <BarChart3 className="h-5 w-5 text-primary" />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/brand/logo-icon.svg" alt="" className="h-5 w-5" />
           Agency Reports Inc.
         </div>
         <p className="mb-4">Based in the United States · Serving agencies worldwide</p>

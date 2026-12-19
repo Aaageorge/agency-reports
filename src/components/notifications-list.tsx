@@ -18,7 +18,7 @@ interface Notification {
 const MOCK: Notification[] = [
   {
     id: "1",
-    title: "Welcome to AgencyReports!",
+    title: "Welcome to Agency Reports!",
     message: "Thanks for joining. Start by adding your first client.",
     type: "success",
     isRead: false,

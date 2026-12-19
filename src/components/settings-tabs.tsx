@@ -220,7 +220,7 @@ export function SettingsTabs({ userPlan }: { userPlan: Plan }) {
                     <div>
                       <div className="font-medium">API access is a Pro feature</div>
                       <div className="text-sm text-muted-foreground">
-                        Generate API keys to integrate AgencyReports with your tools.
+                        Generate API keys to integrate Agency Reports with your tools.
                       </div>
                     </div>
                     <Button asChild size="sm">

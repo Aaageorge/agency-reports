@@ -8,7 +8,7 @@ import { RoiCalculator } from "@/components/roi-calculator";
 import { Faq } from "@/components/faq";
 
 export const metadata: Metadata = {
-  title: "Pricing — AgencyReports",
+  title: "Pricing",
   description: "Simple pricing for white-label client reporting. Free plan available.",
 };
 
@@ -179,7 +179,7 @@ export default function PricingPage() {
       </section>
 
       <footer className="border-t py-6 text-center text-xs text-muted-foreground">
-        © {new Date().getFullYear()} AgencyReports
+        © {new Date().getFullYear()} Agency Reports
       </footer>
     </div>
   );

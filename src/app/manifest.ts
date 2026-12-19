@@ -3,8 +3,8 @@ import type { MetadataRoute } from "next";
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: "/",
-    name: "AgencyReports — White-label client reporting",
-    short_name: "AgencyReports",
+    name: "Agency Reports — Automated Client Reporting",
+    short_name: "Agency Reports",
     description:
       "Connect your clients' ad accounts, brand the dashboard with your logo, and send live report links.",
     start_url: "/dashboard",

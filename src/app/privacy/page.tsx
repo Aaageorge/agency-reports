@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 export const metadata: Metadata = {
-  title: "Privacy Policy — AgencyReports",
+  title: "Privacy Policy",
 };
 
 export default function PrivacyPage() {
@@ -14,8 +14,8 @@ export default function PrivacyPage() {
       <div className="mt-10 space-y-8 text-sm leading-7 text-muted-foreground">
         <section>
           <p>
-            AgencyReports (&ldquo;we&rdquo;, &ldquo;us&rdquo;, or &ldquo;our&rdquo;) operates the
-            website https://agency-reports.vercel.app and the AgencyReports application (the
+            Agency Reports (&ldquo;we&rdquo;, &ldquo;us&rdquo;, or &ldquo;our&rdquo;) operates the
+            website https://agency-reports.vercel.app and the Agency Reports application (the
             &ldquo;Service&rdquo;), a white-label client reporting platform for marketing
             agencies. This Privacy Policy explains what information we collect, how we use it,
             and the choices you have. By using the Service, you agree to this policy.
@@ -127,7 +127,7 @@ export default function PrivacyPage() {
               aaageorgetoffi@gmail.com
             </a>
             . We will delete or anonymize your data within 30 days, except where retention is
-            required by law. You can also revoke AgencyReports&apos; access to your Google account
+            required by law. You can also revoke Agency Reports&apos; access to your Google account
             at any time from your{" "}
             <a
               href="https://myaccount.google.com/permissions"
