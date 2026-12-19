@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BarChart3, Palette, Link2, ShieldCheck, Check, Lock, KeyRound, FileCheck2 } from "lucide-react";
+import { BarChart3, Palette, Link2, ShieldCheck, Check, Lock, KeyRound, FileCheck2, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -387,30 +387,80 @@ export default function LandingPage() {
         </section>
       </main>
 
-      <footer className="border-t py-10 text-center text-sm text-muted-foreground">
-        <div className="mb-2 flex items-center justify-center gap-2 font-semibold text-foreground">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/brand/logo-icon.svg" alt="" className="h-5 w-5" />
-          Agency Reports Inc.
+      <footer className="bg-gray-900 py-12 text-gray-300 dark:bg-gray-950">
+        <div className="mx-auto max-w-7xl px-4">
+          <div className="mb-8 grid gap-8 md:grid-cols-4">
+            {/* Brand */}
+            <div>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/brand/logo-white.svg" alt="Agency Reports" className="h-9 w-auto" />
+              <p className="mt-4 text-sm text-gray-400">
+                Automated client reporting for marketing agencies.
+                US-based, trusted globally.
+              </p>
+            </div>
+
+            {/* Product */}
+            <div>
+              <h4 className="mb-4 font-semibold text-white">Product</h4>
+              <ul className="space-y-2 text-sm">
+                <li>
+                  <Link href="/pricing" className="hover:text-white">Pricing</Link>
+                </li>
+                <li>
+                  <Link href="/security" className="hover:text-white">Security</Link>
+                </li>
+              </ul>
+            </div>
+
+            {/* Company */}
+            <div>
+              <h4 className="mb-4 font-semibold text-white">Company</h4>
+              <ul className="space-y-2 text-sm">
+                <li>
+                  <a href="mailto:hello@agencyreports.com" className="hover:text-white">Contact</a>
+                </li>
+              </ul>
+            </div>
+
+            {/* Legal */}
+            <div>
+              <h4 className="mb-4 font-semibold text-white">Legal</h4>
+              <ul className="space-y-2 text-sm">
+                <li>
+                  <Link href="/privacy" className="hover:text-white">Privacy Policy</Link>
+                </li>
+                <li>
+                  <Link href="/terms" className="hover:text-white">Terms of Service</Link>
+                </li>
+                <li>
+                  <Link href="/security" className="hover:text-white">Security</Link>
+                </li>
+                <li>
+                  <Link href="/privacy" className="hover:text-white">GDPR</Link>
+                </li>
+              </ul>
+            </div>
+          </div>
+
+          {/* Bottom bar */}
+          <div className="flex flex-col items-center justify-between gap-4 border-t border-gray-800 pt-8 md:flex-row">
+            <p className="text-sm text-gray-400">
+              © {new Date().getFullYear()} Agency Reports Inc. All rights reserved.
+            </p>
+            <div className="flex items-center gap-6 text-sm text-gray-400">
+              <span className="flex items-center gap-1.5">
+                <MapPin className="h-3.5 w-3.5" /> US-Based
+              </span>
+              <span className="flex items-center gap-1.5">
+                <Lock className="h-3.5 w-3.5" /> SSL Secured
+              </span>
+              <span className="flex items-center gap-1.5">
+                <ShieldCheck className="h-3.5 w-3.5" /> GDPR Compliant
+              </span>
+            </div>
+          </div>
         </div>
-        <p className="mb-4">Based in the United States · Serving agencies worldwide</p>
-        <nav className="mb-4 flex items-center justify-center gap-4">
-          <Link href="/privacy" className="hover:text-foreground hover:underline">
-            Privacy
-          </Link>
-          <Link href="/terms" className="hover:text-foreground hover:underline">
-            Terms
-          </Link>
-          <Link href="/security" className="hover:text-foreground hover:underline">
-            Security
-          </Link>
-          <a href="mailto:hello@agencyreports.com" className="hover:text-foreground hover:underline">
-            Contact
-          </a>
-        </nav>
-        <p>
-          © {new Date().getFullYear()} Agency Reports Inc. All rights reserved.
-        </p>
       </footer>
     </div>
   );
