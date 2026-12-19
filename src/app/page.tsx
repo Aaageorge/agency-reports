@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BarChart3, Palette, Link2, ShieldCheck, Check, Lock, KeyRound, FileCheck2, MapPin } from "lucide-react";
+import { BarChart3, Palette, Link2, ShieldCheck, Check, Lock, KeyRound, FileCheck2, MapPin, Zap, FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -19,6 +19,16 @@ const features = [
     icon: BarChart3,
     title: "Live client reports",
     description: "Share a beautiful public link. Data refreshes automatically.",
+  },
+  {
+    icon: Zap,
+    title: "Automatic daily sync",
+    description: "Connected accounts refresh every day — no manual exports, no stale numbers.",
+  },
+  {
+    icon: FileText,
+    title: "PDF & dashboard export",
+    description: "Download a polished PDF or share a live dashboard link that stays up to date.",
   },
   {
     icon: ShieldCheck,
@@ -143,7 +153,7 @@ export default function LandingPage() {
           </div>
         </section>
 
-        <section className="mx-auto max-w-6xl px-4 pb-24">
+        <section id="how-it-works" className="mx-auto max-w-6xl scroll-mt-20 px-4 pb-24">
           <h2 className="mb-12 text-center text-3xl font-bold tracking-tight text-gray-900 dark:text-gray-100">
             From data to client-ready report in 3 steps
           </h2>
@@ -176,8 +186,8 @@ export default function LandingPage() {
           </div>
         </section>
 
-        <section className="mx-auto max-w-6xl px-4 pb-24">
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+        <section id="features" className="mx-auto max-w-6xl scroll-mt-20 px-4 pb-24">
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {features.map((f) => (
               <Card key={f.title}>
                 <CardHeader>
@@ -232,7 +242,7 @@ export default function LandingPage() {
           </div>
         </section>
 
-        <section className="mx-auto max-w-6xl px-4 py-24">
+        <section id="pricing" className="mx-auto max-w-6xl scroll-mt-20 px-4 py-24">
           <div className="mb-10 text-center">
             <h2 className="text-3xl font-bold tracking-tight">Simple pricing. No surprises.</h2>
             <p className="mt-2 text-muted-foreground">Free forever for up to 3 clients.</p>
@@ -405,6 +415,12 @@ export default function LandingPage() {
               <h4 className="mb-4 font-semibold text-white">Product</h4>
               <ul className="space-y-2 text-sm">
                 <li>
+                  <Link href="/#features" className="hover:text-white">Features</Link>
+                </li>
+                <li>
+                  <Link href="/#how-it-works" className="hover:text-white">How it works</Link>
+                </li>
+                <li>
                   <Link href="/pricing" className="hover:text-white">Pricing</Link>
                 </li>
                 <li>
@@ -418,7 +434,10 @@ export default function LandingPage() {
               <h4 className="mb-4 font-semibold text-white">Company</h4>
               <ul className="space-y-2 text-sm">
                 <li>
-                  <a href="mailto:hello@agencyreports.com" className="hover:text-white">Contact</a>
+                  <Link href="/about" className="hover:text-white">About</Link>
+                </li>
+                <li>
+                  <Link href="/contact" className="hover:text-white">Contact</Link>
                 </li>
               </ul>
             </div>
@@ -437,7 +456,7 @@ export default function LandingPage() {
                   <Link href="/security" className="hover:text-white">Security</Link>
                 </li>
                 <li>
-                  <Link href="/privacy" className="hover:text-white">GDPR</Link>
+                  <Link href="/gdpr" className="hover:text-white">GDPR</Link>
                 </li>
               </ul>
             </div>
