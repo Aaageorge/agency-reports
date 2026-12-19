@@ -311,6 +311,53 @@ export default function LandingPage() {
             </Link>
           </p>
         </section>
+
+        <section className="mx-auto max-w-3xl px-4 pb-24">
+          <h2 className="mb-12 text-center text-3xl font-bold tracking-tight text-gray-900 dark:text-gray-100">
+            Frequently asked questions
+          </h2>
+          <div className="space-y-6">
+            {[
+              {
+                q: "How long does setup take?",
+                a: "2 minutes. Connect your ad platforms via OAuth, choose a template, and your first report is ready. No API keys, no developer needed.",
+              },
+              {
+                q: "Do I need a credit card to start?",
+                a: "No. The Free plan is free forever with no credit card required. Upgrade to Pro or Agency when you're ready.",
+              },
+              {
+                q: "Can I white-label reports?",
+                a: "Yes. Agency plan includes full white-labeling: your logo, your colors, your domain. Clients never see \u201cAgency Reports\u201d.",
+              },
+              {
+                q: "How often does data sync?",
+                a: "Daily. Free plan: manual CSV import. Pro & Agency: automatic daily sync — reports stay fresh without manual work.",
+              },
+              {
+                q: "Can I cancel anytime?",
+                a: "Yes. No contracts, no cancellation fees. Downgrade to Free or export your data anytime.",
+              },
+              {
+                q: "Is my data secure?",
+                a: "Yes. SSL encryption, GDPR compliant, OAuth 2.0 authentication. We never store your ad platform passwords. Infrastructure on SOC 2-compliant cloud.",
+              },
+              {
+                q: "Do you offer support?",
+                a: "Free: email support. Pro: email support (< 24h response). Agency: priority support (< 4h response).",
+              },
+              {
+                q: "Can I manage multiple clients?",
+                a: "Yes. Free: up to 3 clients. Pro: up to 10 clients. Agency: unlimited clients.",
+              },
+            ].map((item) => (
+              <div key={item.q} className="border-b border-gray-200 pb-6 dark:border-gray-800">
+                <h3 className="mb-2 text-lg font-semibold">{item.q}</h3>
+                <p className="text-gray-600 dark:text-gray-400">{item.a}</p>
+              </div>
+            ))}
+          </div>
+        </section>
       </main>
 
       <footer className="border-t py-10 text-center text-sm text-muted-foreground">
