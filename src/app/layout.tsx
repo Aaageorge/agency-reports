@@ -41,7 +41,7 @@ export const metadata: Metadata = {
     siteName: "Agency Reports",
     images: [
       {
-        url: "/og-image.png",
+        url: "/og",
         width: 1200,
         height: 630,
         alt: "Agency Reports — Automated Client Reporting for Agencies",
@@ -54,7 +54,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "Agency Reports — Automated Client Reporting",
     description: "Auto-sync Meta Ads + GA4 into white-label reports.",
-    images: ["/og-image.png"],
+    images: ["/og"],
   },
 };
 
