@@ -197,7 +197,7 @@ export function PricingCards() {
                     {annual ? (
                       <a href="mailto:hello@agencyreports.com?subject=Annual plan interest">Contact sales</a>
                     ) : (
-                      <Link href={`/signup?plan=${plan.id}`}>Start 14-day free trial</Link>
+                      <Link href={`/billing?plan=${plan.id}`}>Start 14-day free trial</Link>
                     )}
                   </Button>
                 </CardFooter>

@@ -200,7 +200,7 @@ export default function LandingPage() {
                 period: "/mo",
                 features: ["10 clients", "Daily auto-sync", "PDF export"],
                 cta: "Start free trial",
-                href: "/signup?plan=pro",
+                href: "/billing?plan=pro",
                 highlight: false,
               },
               {
@@ -209,7 +209,7 @@ export default function LandingPage() {
                 period: "/mo",
                 features: ["Unlimited clients", "White-label", "Team & API"],
                 cta: "Start free trial",
-                href: "/signup?plan=agency",
+                href: "/billing?plan=agency",
                 highlight: true,
               },
             ].map((tier) => (
