@@ -14,13 +14,19 @@ export default async function AdminPage() {
   await requireAdmin();
   const db = adminDb();
 
-  const [{ count: userCount }, { count: clientCount }, { count: publishedCount }, { data: subscriptions }] =
-    await Promise.all([
-      db.from("profiles").select("id", { count: "exact", head: true }),
-      db.from("clients").select("id", { count: "exact", head: true }),
-      db.from("clients").select("id", { count: "exact", head: true }).eq("is_published", true),
-      db.from("subscriptions").select("agency_id, plan, status"),
-    ]);
+  const [
+    { count: userCount },
+    { count: clientCount },
+    { count: publishedCount },
+    { count: activeSubCount },
+    { data: subscriptions },
+  ] = await Promise.all([
+    db.from("profiles").select("id", { count: "exact", head: true }),
+    db.from("clients").select("id", { count: "exact", head: true }),
+    db.from("clients").select("id", { count: "exact", head: true }).eq("is_published", true),
+    db.from("subscriptions").select("id", { count: "exact", head: true }).eq("status", "active"),
+    db.from("subscriptions").select("agency_id, plan, status"),
+  ]);
 
   const planByUser = new Map(
     (subscriptions ?? []).map((s) => [s.agency_id as string, `${s.plan} (${s.status})`])
@@ -58,18 +64,36 @@ export default async function AdminPage() {
           <h1 className="text-2xl font-bold tracking-tight">Admin Dashboard</h1>
           <p className="text-sm text-muted-foreground">Platform overview — admins only.</p>
         </div>
-        <Link href="/dashboard" className="text-sm text-primary hover:underline">
-          ← Back to app
-        </Link>
+        <div className="flex items-center gap-3">
+          <a
+            href="https://dashboard.tawk.to"
+            target="_blank"
+            rel="noreferrer"
+            className="rounded-md border px-3 py-1.5 text-sm font-medium hover:bg-accent"
+          >
+            Tawk.to Dashboard ↗
+          </a>
+          <Link href="/dashboard" className="text-sm text-primary hover:underline">
+            ← Back to app
+          </Link>
+        </div>
       </div>
 
-      <div className="mb-8 grid gap-4 sm:grid-cols-3">
+      <div className="mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Agencies</CardTitle>
+            <CardTitle className="text-sm font-medium text-muted-foreground">Total users</CardTitle>
           </CardHeader>
           <CardContent>
             <p className="text-3xl font-bold">{userCount ?? 0}</p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-medium text-muted-foreground">Active subscriptions</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-3xl font-bold">{activeSubCount ?? 0}</p>
           </CardContent>
         </Card>
         <Card>
@@ -89,6 +113,31 @@ export default async function AdminPage() {
           </CardContent>
         </Card>
       </div>
+
+      <Card className="mb-8">
+        <CardHeader>
+          <CardTitle className="text-base">Recent signups</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <ul className="divide-y">
+            {rows.slice(0, 5).map((r) => (
+              <li key={r.id} className="flex items-center justify-between py-3 text-sm">
+                <div className="min-w-0">
+                  <p className="truncate font-medium">{r.email}</p>
+                  <p className="truncate text-xs text-muted-foreground">{r.name}</p>
+                </div>
+                <div className="flex shrink-0 items-center gap-3 text-muted-foreground">
+                  <span>{r.plan}</span>
+                  <span>{new Date(r.createdAt).toLocaleDateString()}</span>
+                </div>
+              </li>
+            ))}
+            {rows.length === 0 && (
+              <li className="py-6 text-center text-sm text-muted-foreground">No signups yet.</li>
+            )}
+          </ul>
+        </CardContent>
+      </Card>
 
       <Card>
         <CardHeader>

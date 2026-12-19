@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Bell, ChevronLeft, ChevronRight, Ellipsis, Lock } from "lucide-react";
+import { Bell, ChevronLeft, ChevronRight, Ellipsis, Lock, ShieldCheck } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -16,6 +16,13 @@ import {
   footerNavigation,
   type NavItem,
 } from "@/lib/navigation";
+
+const adminNavItem: NavItem = {
+  name: "Admin Dashboard",
+  href: "/admin",
+  icon: ShieldCheck,
+  badge: "Admin",
+};
 
 function NavLink({
   item,
@@ -136,12 +143,14 @@ export function AppShell({
   userEmail = "",
   avatarUrl = null,
   needsAgencyName = false,
+  isAdmin = false,
 }: {
   children: React.ReactNode;
   userPlan?: Plan;
   userEmail?: string;
   avatarUrl?: string | null;
   needsAgencyName?: boolean;
+  isAdmin?: boolean;
 }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -149,6 +158,7 @@ export function AppShell({
   const [moreOpen, setMoreOpen] = useState(false);
   const [agencyPromptDismissed, setAgencyPromptDismissed] = useState(false);
   const SignOutIcon = footerNavigation[0].icon;
+  const accountItems = isAdmin ? [...accountNavigation, adminNavItem] : accountNavigation;
 
   useEffect(() => {
     setMoreOpen(false);
@@ -207,7 +217,14 @@ export function AppShell({
             <div className="flex items-center gap-3">
               <PlanAvatar email={userEmail} plan={userPlan} avatarUrl={avatarUrl} />
               <div className="min-w-0">
-                <div className="truncate text-sm font-medium">{userEmail}</div>
+                <div className="flex items-center gap-2">
+                  <span className="truncate text-sm font-medium">{userEmail}</span>
+                  {isAdmin && (
+                    <span className="rounded-full bg-blue-600 px-1.5 py-0.5 text-[10px] font-semibold text-white">
+                      Admin
+                    </span>
+                  )}
+                </div>
               </div>
             </div>
           </div>
@@ -215,7 +232,7 @@ export function AppShell({
 
         <nav className="flex-1 space-y-4 overflow-y-auto p-4">
           <NavSection title="Main" items={mainNavigation} pathname={pathname} userPlan={userPlan} collapsed={collapsed} />
-          <NavSection title="Account" items={accountNavigation} pathname={pathname} userPlan={userPlan} collapsed={collapsed}>
+          <NavSection title="Account" items={accountItems} pathname={pathname} userPlan={userPlan} collapsed={collapsed}>
             <Button
               variant="ghost"
               className={cn(
@@ -341,12 +358,19 @@ export function AppShell({
                 <div className="flex items-center gap-3 border-b px-5 py-4">
                   <PlanAvatar email={userEmail} plan={userPlan} avatarUrl={avatarUrl} />
                   <div className="min-w-0 flex-1">
-                    <div className="truncate text-sm font-medium">{userEmail}</div>
+                    <div className="flex items-center gap-2">
+                      <span className="truncate text-sm font-medium">{userEmail}</span>
+                      {isAdmin && (
+                        <span className="rounded-full bg-blue-600 px-1.5 py-0.5 text-[10px] font-semibold text-white">
+                          Admin
+                        </span>
+                      )}
+                    </div>
                   </div>
                 </div>
               )}
               <div className="space-y-1 p-3">
-                {[...mainNavigation.slice(3), ...accountNavigation, ...helpNavigation].map(
+                {[...mainNavigation.slice(3), ...accountItems, ...helpNavigation].map(
                   (item) => {
                     const locked = item.planRequired ? !hasAccess(userPlan, item.planRequired) : false;
                     const active = pathname.startsWith(item.href);
