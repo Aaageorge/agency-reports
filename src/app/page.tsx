@@ -144,37 +144,34 @@ export default function LandingPage() {
         </section>
 
         <section className="mx-auto max-w-6xl px-4 pb-24">
-          <div className="mb-10 text-center">
-            <h2 className="text-3xl font-bold tracking-tight">From chaos to client-ready in 3 steps</h2>
-          </div>
-          <div className="grid gap-6 sm:grid-cols-3">
+          <h2 className="mb-12 text-center text-3xl font-bold tracking-tight text-gray-900 dark:text-gray-100">
+            From data to client-ready report in 3 steps
+          </h2>
+          <div className="grid gap-8 md:grid-cols-3">
             {[
               {
-                title: "Connect your accounts",
+                title: "Connect Your Data",
                 description:
-                  "Paste your Meta token or OAuth. Takes 2 minutes.",
+                  "Link Meta Ads, GA4, Facebook, Instagram in 2 minutes. One-time OAuth — no API keys needed.",
               },
               {
-                title: "Assign to clients",
-                description: "Link each ad account to a client. One click.",
+                title: "Build Your Report",
+                description:
+                  "Choose a template or build from scratch. Add your logo, colors, and custom commentary.",
               },
               {
-                title: "Share reports",
+                title: "Deliver to Clients",
                 description:
-                  "Live dashboard + PDF. Your client sees results, you see growth.",
+                  "Export PDF or share a live dashboard link. Auto-sync daily — reports stay fresh automatically.",
               },
             ].map((step, i) => (
-              <Card key={step.title}>
-                <CardHeader>
-                  <span className="mb-2 flex h-9 w-9 items-center justify-center rounded-full bg-primary/10 text-sm font-bold text-primary">
-                    {i + 1}
-                  </span>
-                  <CardTitle className="text-base">{step.title}</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <CardDescription>{step.description}</CardDescription>
-                </CardContent>
-              </Card>
+              <div key={step.title} className="text-center">
+                <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-blue-100 dark:bg-blue-900/40">
+                  <span className="text-2xl font-bold text-blue-600 dark:text-blue-400">{i + 1}</span>
+                </div>
+                <h3 className="mb-2 text-xl font-semibold">{step.title}</h3>
+                <p className="text-gray-600 dark:text-gray-400">{step.description}</p>
+              </div>
             ))}
           </div>
         </section>
