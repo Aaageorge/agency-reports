@@ -27,19 +27,28 @@ export async function getCurrentUser(): Promise<AdminUser | null> {
   };
 }
 
+function isEmailAllowed(email: string | null | undefined): boolean {
+  const allowed = (process.env.ADMIN_ALLOWED_EMAILS ?? "")
+    .split(",")
+    .map((e) => e.trim().toLowerCase())
+    .filter(Boolean);
+  return !!email && allowed.includes(email.toLowerCase());
+}
+
 // For server components / route handlers: redirects instead of throwing
 // so unauthenticated users land on /login and non-admins on /dashboard.
+// Requires BOTH role='admin' and an ADMIN_ALLOWED_EMAILS match.
 export async function requireAdmin(): Promise<AdminUser> {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
-  if (user.role !== "admin") redirect("/dashboard");
+  if (user.role !== "admin" || !isEmailAllowed(user.email)) redirect("/dashboard");
   return user;
 }
 
 // Throws for API routes where a redirect response isn't appropriate.
 export async function requireAdminOrThrow(): Promise<AdminUser> {
   const user = await getCurrentUser();
-  if (!user || user.role !== "admin") {
+  if (!user || user.role !== "admin" || !isEmailAllowed(user.email)) {
     throw new Error("Unauthorized: Admin access required");
   }
   return user;
