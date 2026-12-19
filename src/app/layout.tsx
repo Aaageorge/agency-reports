@@ -3,6 +3,7 @@ import localFont from "next/font/local";
 import "./globals.css";
 import { ThemeProvider } from "@/components/theme-provider";
 import PwaRegister from "@/components/pwa-register";
+import { TawkChat } from "@/components/TawkChat";
 
 const geistSans = localFont({
   src: "./fonts/GeistVF.woff",
@@ -68,6 +69,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           {children}
         </ThemeProvider>
         <PwaRegister />
+        <TawkChat />
       </body>
     </html>
   );
