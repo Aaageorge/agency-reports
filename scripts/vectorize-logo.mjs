@@ -43,7 +43,7 @@ const ICON = `  <g transform="translate(12,8)">
   </g>`;
 
 function build({ iconBg, glyph, agencyFill, reportsFill }) {
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 80">
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 336 80">
 ${ICON.replaceAll("{ICON_BG}", iconBg).replaceAll("{GLYPH}", glyph)}
   <path d="${agencyD}" fill="${agencyFill}"/>
   <path d="${reportsD}" fill="${reportsFill}"/>
