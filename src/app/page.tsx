@@ -358,6 +358,33 @@ export default function LandingPage() {
             ))}
           </div>
         </section>
+
+        <section className="bg-gradient-to-r from-blue-600 to-blue-700 py-20">
+          <div className="mx-auto max-w-4xl px-4 text-center">
+            <h2 className="mb-4 text-3xl font-bold text-white">
+              Stop losing Fridays to Excel.
+            </h2>
+            <p className="mb-8 text-lg text-blue-100">
+              Join agencies that deliver professional reports in minutes, not hours.
+            </p>
+            <div className="flex flex-col justify-center gap-4 sm:flex-row">
+              <Button size="lg" variant="secondary" asChild>
+                <Link href="/signup">Start free — no credit card</Link>
+              </Button>
+              <Button
+                size="lg"
+                variant="outline"
+                asChild
+                className="border-2 border-white bg-transparent text-white hover:bg-white/10 hover:text-white"
+              >
+                <Link href="/pricing">View pricing</Link>
+              </Button>
+            </div>
+            <p className="mt-6 text-sm text-blue-200">
+              Free forever plan · Setup in 2 minutes · Cancel anytime
+            </p>
+          </div>
+        </section>
       </main>
 
       <footer className="border-t py-10 text-center text-sm text-muted-foreground">
