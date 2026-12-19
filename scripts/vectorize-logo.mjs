@@ -17,8 +17,10 @@ const BASELINE_Y = 54;
 
 function wordPath(word, x) {
   const p = font.getPath(word, x, BASELINE_Y, FONT_SIZE);
+  // getPath() already returns y-down SVG coordinates — flipY must be off
+  // or toPathData flips the glyphs vertically (upside-down text).
   return typeof p.toPathData === "function"
-    ? p.toPathData()
+    ? p.toPathData({ flipY: false })
     : p.commands
         .map((c) => {
           const pts = c.points.map(([px, py]) => `${px.toFixed(2)} ${py.toFixed(2)}`).join(" ");
