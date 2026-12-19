@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BarChart3, Palette, Link2, ShieldCheck, Check } from "lucide-react";
+import { BarChart3, Palette, Link2, ShieldCheck, Check, Lock, KeyRound, FileCheck2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -192,7 +192,47 @@ export default function LandingPage() {
           </div>
         </section>
 
-        <section className="mx-auto max-w-6xl px-4 pb-24">
+        <section className="border-y border-gray-200 bg-gray-50 py-16 dark:border-gray-800 dark:bg-gray-900/40">
+          <div className="mx-auto max-w-7xl px-4">
+            <h2 className="mb-12 text-center text-3xl font-bold tracking-tight text-gray-900 dark:text-gray-100">
+              Enterprise-grade security. Your data is safe.
+            </h2>
+            <div className="grid gap-6 md:grid-cols-4">
+              {[
+                {
+                  icon: Lock,
+                  title: "SSL Encrypted",
+                  description: "All data encrypted in transit (HTTPS) and at rest (AES-256)",
+                },
+                {
+                  icon: ShieldCheck,
+                  title: "GDPR Compliant",
+                  description: "EU data protection standards. Data never sold or shared.",
+                },
+                {
+                  icon: KeyRound,
+                  title: "OAuth 2.0",
+                  description: "We never store your ad platform passwords. Token-based auth only.",
+                },
+                {
+                  icon: FileCheck2,
+                  title: "SOC 2 Ready",
+                  description: "Infrastructure on SOC 2-compliant cloud (Vercel + Supabase)",
+                },
+              ].map((item) => (
+                <Card key={item.title} className="border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800">
+                  <CardContent className="p-6">
+                    <item.icon className="mb-3 h-8 w-8 text-primary" />
+                    <h3 className="mb-2 font-semibold">{item.title}</h3>
+                    <p className="text-sm text-gray-600 dark:text-gray-400">{item.description}</p>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section className="mx-auto max-w-6xl px-4 py-24">
           <div className="mb-10 text-center">
             <h2 className="text-3xl font-bold tracking-tight">Simple pricing. No surprises.</h2>
             <p className="mt-2 text-muted-foreground">Free forever for up to 3 clients.</p>
