@@ -15,7 +15,10 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   // (migration not run), this query fails gracefully instead of
   // breaking the whole profile fetch and showing the name banner.
   const [{ data: profile }, { data: subscription }, { data: roleRow }] = await Promise.all([
-    supabase.from("profiles").select("id, agency_name, avatar_url").eq("id", user.id).maybeSingle(),
+    // select("*") so optional columns (avatar_url, role) that may not
+    // exist yet in the DB don't fail the whole query and trigger the
+    // agency-name banner for users who already have a name.
+    supabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
     supabase.from("subscriptions").select("plan").eq("agency_id", user.id).maybeSingle(),
     supabase.from("profiles").select("role").eq("id", user.id).maybeSingle(),
   ]);
