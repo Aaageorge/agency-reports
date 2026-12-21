@@ -3,6 +3,8 @@ import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { rateLimit, authLimiter } from "@/lib/rate-limit";
 import type { NextRequest } from "next/server";
 
+const isSecure = process.env.NODE_ENV === "production";
+
 export async function GET(request: NextRequest) {
   const limited = await rateLimit(request, authLimiter);
   if (limited) return limited;
@@ -28,7 +30,12 @@ export async function GET(request: NextRequest) {
             console.log("Setting cookies:", cookiesToSet.map(c => c.name));
             cookiesToSet.forEach(({ name, value, options }) => {
               request.cookies.set(name, value);
-              response.cookies.set(name, value, options);
+              response.cookies.set(name, value, {
+                ...options,
+                path: "/",
+                sameSite: "lax",
+                secure: isSecure,
+              });
             });
           },
         },
