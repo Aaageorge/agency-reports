@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import Stripe from "stripe";
 import { createClient } from "@supabase/supabase-js";
+import { logAudit } from "@/lib/audit";
 
 const PRICE_PLAN: Record<string, string> = {
   [process.env.NEXT_PUBLIC_STRIPE_PRICE_STARTER ?? ""]: "starter",
@@ -61,6 +62,19 @@ export async function POST(request: Request) {
           (sub.items.data[0]?.current_period_end ?? 0) * 1000
         ).toISOString(),
       });
+      await logAudit({
+        actorId: agencyId,
+        actorEmail: session.customer_email ?? session.customer_details?.email ?? null,
+        action: "subscription_created",
+        targetType: "subscription",
+        targetId: subId,
+        details: {
+          plan: session.metadata?.plan ?? PRICE_PLAN[priceId] ?? null,
+          amount: session.amount_total,
+          currency: session.currency,
+        },
+        request,
+      });
       break;
     }
 
@@ -79,6 +93,17 @@ export async function POST(request: Request) {
           (sub.items.data[0]?.current_period_end ?? 0) * 1000
         ).toISOString(),
       });
+      await logAudit({
+        actorId: agencyId,
+        action: "subscription_updated",
+        targetType: "subscription",
+        targetId: sub.id,
+        details: {
+          status: sub.status,
+          plan: PRICE_PLAN[priceId] ?? sub.metadata?.plan ?? null,
+        },
+        request,
+      });
       break;
     }
 
@@ -87,6 +112,14 @@ export async function POST(request: Request) {
       const agencyId = sub.metadata?.agency_id;
       if (!agencyId) break;
       await upsertSubscription(agencyId, { status: "cancelled" });
+      await logAudit({
+        actorId: agencyId,
+        action: "subscription_cancelled",
+        targetType: "subscription",
+        targetId: sub.id,
+        details: { status: sub.status },
+        request,
+      });
       break;
     }
 
@@ -99,6 +132,18 @@ export async function POST(request: Request) {
       const agencyId = sub.metadata?.agency_id;
       if (!agencyId) break;
       await upsertSubscription(agencyId, { status: "past_due" });
+      await logAudit({
+        actorId: agencyId,
+        action: "payment_failed",
+        targetType: "invoice",
+        targetId: invoice.id ?? null,
+        details: {
+          subscription: subId,
+          amount_due: invoice.amount_due,
+          currency: invoice.currency,
+        },
+        request,
+      });
       break;
     }
 
