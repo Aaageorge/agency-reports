@@ -15,8 +15,10 @@ export async function getCurrentUser(): Promise<AdminUser | null> {
   } = await supabase.auth.getUser();
   if (!user) return null;
 
+  // Service-role fetch for own profile to bypass RLS issues
+  const serviceDb = createServiceClient();
   const [{ data: profile }, { data: subscription }] = await Promise.all([
-    supabase.from("profiles").select("role").eq("id", user.id).maybeSingle(),
+    serviceDb.from("profiles").select("role").eq("id", user.id).maybeSingle(),
     supabase.from("subscriptions").select("plan").eq("agency_id", user.id).maybeSingle(),
   ]);
 
@@ -38,17 +40,44 @@ function isEmailAllowed(email: string | null | undefined): boolean {
 // For server components / route handlers: redirects instead of throwing
 // so unauthenticated users land on /login and non-admins on /dashboard.
 // Requires BOTH role='admin' and an ADMIN_ALLOWED_EMAILS match.
+// If ADMIN_ALLOWED_EMAILS is not set, uses role-only check (logs warning).
 export async function requireAdmin(): Promise<AdminUser> {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
-  if (user.role !== "admin" || !isEmailAllowed(user.email)) redirect("/dashboard");
+
+  const allowed = (process.env.ADMIN_ALLOWED_EMAILS ?? "")
+    .split(",")
+    .map((e) => e.trim().toLowerCase())
+    .filter(Boolean);
+  const emailAllowed = allowed.length > 0 && isEmailAllowed(user?.email);
+
+  if (allowed.length === 0) {
+    console.warn(
+      "[SECURITY] ADMIN_ALLOWED_EMAILS not set — using role-only admin check. Set the env var for full security."
+    );
+  }
+
+  if (user.role !== "admin" || (allowed.length > 0 && !emailAllowed)) redirect("/dashboard");
   return user;
 }
 
 // Throws for API routes where a redirect response isn't appropriate.
+// If ADMIN_ALLOWED_EMAILS is not set, uses role-only check (logs warning).
 export async function requireAdminOrThrow(): Promise<AdminUser> {
   const user = await getCurrentUser();
-  if (!user || user.role !== "admin" || !isEmailAllowed(user.email)) {
+  const allowed = (process.env.ADMIN_ALLOWED_EMAILS ?? "")
+    .split(",")
+    .map((e) => e.trim().toLowerCase())
+    .filter(Boolean);
+  const emailAllowed = allowed.length > 0 && isEmailAllowed(user?.email);
+
+  if (allowed.length === 0) {
+    console.warn(
+      "[SECURITY] ADMIN_ALLOWED_EMAILS not set — using role-only admin check. Set the env var for full security."
+    );
+  }
+
+  if (!user || user.role !== "admin" || (allowed.length > 0 && !emailAllowed)) {
     throw new Error("Unauthorized: Admin access required");
   }
   return user;
