@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { parseBody, updateClientBody } from "@/lib/validation";
 
 const ALLOWED_FIELDS = [
   "name",
@@ -27,7 +28,9 @@ export async function PATCH(request: Request, { params }: { params: { id: string
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const body = await request.json();
+  const parsed = await parseBody(request, updateClientBody);
+  if (!parsed.ok) return parsed.response;
+  const body = parsed.data;
 
   // Append an additional template report — only when the client already
   // has a primary template; otherwise fall through and set it as primary

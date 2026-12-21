@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { requireAdmin, adminDb } from "@/lib/admin";
 import { checkEnv } from "@/lib/env-check";
+import { logAudit } from "@/lib/audit";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 
@@ -13,7 +14,13 @@ export const dynamic = "force-dynamic";
 
 export default async function AdminPage() {
   checkEnv();
-  await requireAdmin();
+  const admin = await requireAdmin();
+  void logAudit({
+    actorId: admin.id,
+    actorEmail: admin.email ?? null,
+    action: "admin_access",
+    targetType: "admin_dashboard",
+  });
   const db = adminDb();
 
   const [

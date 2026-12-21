@@ -3,6 +3,7 @@ import Groq from "groq-sdk";
 import { createClient } from "@/lib/supabase/server";
 import { TEMPLATES } from "@/lib/templates";
 import { AI_SYSTEM_PROMPT, REPORT_LANGUAGE } from "@/lib/ai-system-prompt";
+import { parseBody, generateReportBody } from "@/lib/validation";
 
 interface TemplateSection {
   title: string;
@@ -283,9 +284,10 @@ export async function POST(request: Request, { params }: { params: { id: string 
     return NextResponse.json({ error: "Client not found" }, { status: 404 });
   }
 
-  const body = await request.json().catch(() => ({}));
-  const regenerateAll = body?.all === true;
-  const templateIndex = Math.max(0, parseInt(body?.t ?? "0", 10) || 0);
+  const parsed = await parseBody(request, generateReportBody);
+  if (!parsed.ok) return parsed.response;
+  const regenerateAll = parsed.data.all === true;
+  const templateIndex = Math.max(0, parseInt(String(parsed.data.t ?? "0"), 10) || 0);
 
   // Resolve which template report to generate: 0 = primary, N = applied[N-1]
   const applied = Array.isArray(client.templates_applied)

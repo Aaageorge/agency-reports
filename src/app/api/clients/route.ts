@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { parseBody, createClientBody } from "@/lib/validation";
 
 function slugify(name: string) {
   const base = name
@@ -20,10 +21,9 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const { name, template_id, template_sections } = await request.json();
-  if (!name || typeof name !== "string" || name.trim().length === 0) {
-    return NextResponse.json({ error: "Client name is required" }, { status: 400 });
-  }
+  const parsed = await parseBody(request, createClientBody);
+  if (!parsed.ok) return parsed.response;
+  const { name, template_id, template_sections } = parsed.data;
 
   // Enforce plan client limit
   const { data: subscription } = await supabase

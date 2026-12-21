@@ -3,6 +3,8 @@ import Stripe from "stripe";
 import { createClient } from "@/lib/supabase/server";
 import { PLANS } from "@/lib/plans";
 import { rateLimit, apiLimiter } from "@/lib/rate-limit";
+import { logAudit } from "@/lib/audit";
+import { parseBody, checkoutBody } from "@/lib/validation";
 
 const FREE_PLAN = "free";
 
@@ -24,7 +26,9 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const { plan } = await request.json();
+  const parsed = await parseBody(request, checkoutBody);
+  if (!parsed.ok) return parsed.response;
+  const { plan } = parsed.data;
   if (plan === FREE_PLAN) {
     return NextResponse.json({ error: "The Free plan does not require checkout" }, { status: 400 });
   }
@@ -64,6 +68,14 @@ export async function POST(request: Request) {
       cancel_url: `${appUrl}/billing?checkout=cancelled`,
     });
 
+    await logAudit({
+      actorId: user.id,
+      actorEmail: user.email ?? null,
+      action: "checkout_initiated",
+      targetType: "subscription",
+      details: { plan },
+      request,
+    });
     return NextResponse.json({ url: session.url });
   } catch (e) {
     return NextResponse.json(

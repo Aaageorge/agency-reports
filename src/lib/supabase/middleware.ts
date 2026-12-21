@@ -1,5 +1,6 @@
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { createServiceClient } from "@/lib/supabase/service";
 
 export async function updateSession(request: NextRequest) {
   let response = NextResponse.next({ request });
@@ -72,6 +73,19 @@ export async function updateSession(request: NextRequest) {
       console.warn(
         `[SECURITY] Unauthorized admin access attempt: ${user.email ?? user.id}`
       );
+      try {
+        await createServiceClient().from("audit_log").insert({
+          actor_id: user.id,
+          actor_email: user.email ?? null,
+          action: "admin_access_denied",
+          target_type: "admin_route",
+          details: { path: request.nextUrl.pathname },
+          ip_address: request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? null,
+          user_agent: request.headers.get("user-agent"),
+        });
+      } catch {
+        // audit must never block the redirect
+      }
       const url = request.nextUrl.clone();
       url.pathname = "/dashboard";
       return NextResponse.redirect(url);

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
+import { parseBody, integrationPatchBody } from "@/lib/validation";
 
 // PATCH /api/integrations/[id] — reassign client (or clear it).
 export async function PATCH(request: Request, { params }: { params: { id: string } }) {
@@ -10,7 +11,9 @@ export async function PATCH(request: Request, { params }: { params: { id: string
   } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const body = (await request.json().catch(() => ({}))) as { client_id?: string | null };
+  const parsed = await parseBody(request, integrationPatchBody);
+  if (!parsed.ok) return parsed.response;
+  const body = parsed.data;
   if (!("client_id" in body)) {
     return NextResponse.json({ error: "client_id is required" }, { status: 400 });
   }

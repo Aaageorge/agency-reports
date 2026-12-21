@@ -8,6 +8,7 @@ import {
   discoverMetaAccounts,
   MetaError,
 } from "@/lib/meta";
+import { parseBody, manualSaveBody } from "@/lib/validation";
 
 // POST /api/integrations/manual-save
 //
@@ -35,14 +36,9 @@ export async function POST(request: Request) {
     );
   }
 
-  const body = (await request.json().catch(() => ({}))) as {
-    accessToken?: string;
-    accountToken?: string;
-    platform?: string;
-    externalId?: string;
-    accountName?: string;
-    clientId?: string | null;
-  };
+  const parsed = await parseBody(request, manualSaveBody);
+  if (!parsed.ok) return parsed.response;
+  const body = parsed.data;
 
   const accessToken = (body.accessToken ?? "").trim();
   if (!accessToken) {

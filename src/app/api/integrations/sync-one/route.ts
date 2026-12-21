@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { syncIntegration } from "@/lib/sync";
+import { parseBody, syncOneBody } from "@/lib/validation";
 
 export const maxDuration = 60;
 
@@ -12,12 +13,9 @@ export async function POST(request: Request) {
   } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const { integrationId } = (await request.json().catch(() => ({}))) as {
-    integrationId?: string;
-  };
-  if (!integrationId) {
-    return NextResponse.json({ error: "integrationId is required" }, { status: 400 });
-  }
+  const parsed = await parseBody(request, syncOneBody);
+  if (!parsed.ok) return parsed.response;
+  const { integrationId } = parsed.data;
 
   // Ownership check with the user-scoped client.
   const { data: integration } = await supabase

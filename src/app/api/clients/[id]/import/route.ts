@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import type { ParsedRow } from "@/lib/parseFile";
+import { parseBody, importBody } from "@/lib/validation";
 
 function normalize(header: string) {
   return header.toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -42,10 +43,9 @@ export async function POST(request: Request, { params }: { params: { id: string 
     .maybeSingle();
   if (!client) return NextResponse.json({ error: "Client not found" }, { status: 404 });
 
-  const { rows } = (await request.json()) as { rows: ParsedRow[] };
-  if (!Array.isArray(rows) || rows.length === 0) {
-    return NextResponse.json({ error: "No rows provided" }, { status: 400 });
-  }
+  const parsed = await parseBody(request, importBody);
+  if (!parsed.ok) return parsed.response;
+  const { rows } = parsed.data as { rows: ParsedRow[] };
 
   // Flexible column mapping — accepts common GA4/Excel export header names
   const sample = rows[0];
