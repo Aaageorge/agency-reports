@@ -169,7 +169,7 @@ export function AppShell({
     }
   }, []);
   const SignOutIcon = footerNavigation[0].icon;
-  const accountItems = isAdmin ? [...accountNavigation, adminNavItem] : accountNavigation;
+  const accountItems = accountNavigation;
 
   useEffect(() => {
     setMoreOpen(false);
@@ -243,6 +243,36 @@ export function AppShell({
 
         <nav className="flex-1 space-y-4 overflow-y-auto p-4">
           <NavSection title="Main" items={mainNavigation} pathname={pathname} userPlan={userPlan} collapsed={collapsed} />
+          {isAdmin && (
+            <div className="space-y-1">
+              {!collapsed && (
+                <p className="px-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  Admin
+                </p>
+              )}
+              <Link
+                href="/admin"
+                title={collapsed ? "Admin Dashboard" : undefined}
+                className={cn(
+                  "flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors",
+                  collapsed && "justify-center px-2",
+                  pathname.startsWith("/admin")
+                    ? "bg-amber-500 text-white"
+                    : "text-amber-600 hover:bg-amber-50 hover:text-amber-700 dark:text-amber-400 dark:hover:bg-amber-950/40 dark:hover:text-amber-300"
+                )}
+              >
+                <ShieldCheck className="h-4 w-4 shrink-0" />
+                {!collapsed && (
+                  <>
+                    <span className="flex-1">Admin Dashboard</span>
+                    <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-semibold uppercase text-amber-600 dark:text-amber-400">
+                      Admin
+                    </span>
+                  </>
+                )}
+              </Link>
+            </div>
+          )}
           <NavSection title="Account" items={accountItems} pathname={pathname} userPlan={userPlan} collapsed={collapsed}>
             <Button
               variant="ghost"
@@ -386,7 +416,12 @@ export function AppShell({
                 </div>
               )}
               <div className="space-y-1 p-3">
-                {[...mainNavigation.slice(3), ...accountItems, ...helpNavigation].map(
+                {[
+                  ...mainNavigation.slice(3),
+                  ...(isAdmin ? [adminNavItem] : []),
+                  ...accountItems,
+                  ...helpNavigation,
+                ].map(
                   (item) => {
                     const locked = item.planRequired ? !hasAccess(userPlan, item.planRequired) : false;
                     const active = pathname.startsWith(item.href);
