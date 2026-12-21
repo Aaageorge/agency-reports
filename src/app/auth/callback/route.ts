@@ -11,6 +11,8 @@ export async function GET(request: NextRequest) {
   const code = searchParams.get("code");
   const next = searchParams.get("next") ?? "/dashboard";
 
+  console.log("Auth callback:", { code: !!code, origin, next });
+
   let response = NextResponse.next({ request });
 
   if (code) {
@@ -23,6 +25,7 @@ export async function GET(request: NextRequest) {
             return request.cookies.getAll();
           },
           setAll(cookiesToSet: { name: string; value: string; options: CookieOptions }[]) {
+            console.log("Setting cookies:", cookiesToSet.map(c => c.name));
             cookiesToSet.forEach(({ name, value, options }) => {
               request.cookies.set(name, value);
               response.cookies.set(name, value, options);
@@ -34,12 +37,14 @@ export async function GET(request: NextRequest) {
 
     const { error } = await supabase.auth.exchangeCodeForSession(code);
     if (!error) {
+      console.log("Auth callback success");
       response = NextResponse.redirect(`${origin}${next}`);
     } else {
       console.error("Auth callback error:", error);
       response = NextResponse.redirect(`${origin}/login?error=${encodeURIComponent(error.message)}`);
     }
   } else {
+    console.error("Auth callback: no code");
     response = NextResponse.redirect(`${origin}/login?error=auth_callback_failed`);
   }
 
