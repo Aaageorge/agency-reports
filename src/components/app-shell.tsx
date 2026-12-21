@@ -157,6 +157,17 @@ export function AppShell({
   const [collapsed, setCollapsed] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [agencyPromptDismissed, setAgencyPromptDismissed] = useState(false);
+
+  // Restore persisted dismiss state (survives refreshes/navigation)
+  useEffect(() => {
+    try {
+      if (localStorage.getItem("agency-name-banner-dismissed") === "1") {
+        setAgencyPromptDismissed(true);
+      }
+    } catch {
+      // localStorage unavailable (private mode) — banner just won't persist
+    }
+  }, []);
   const SignOutIcon = footerNavigation[0].icon;
   const accountItems = isAdmin ? [...accountNavigation, adminNavItem] : accountNavigation;
 
@@ -291,7 +302,12 @@ export function AppShell({
                 </Link>
                 <button
                   type="button"
-                  onClick={() => setAgencyPromptDismissed(true)}
+                  onClick={() => {
+                    setAgencyPromptDismissed(true);
+                    try {
+                      localStorage.setItem("agency-name-banner-dismissed", "1");
+                    } catch {}
+                  }}
                   className="rounded-md px-2 py-1.5 text-xs text-amber-800/70 transition-colors hover:text-amber-900 dark:text-amber-300/70 dark:hover:text-amber-200"
                 >
                   Dismiss

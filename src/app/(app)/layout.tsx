@@ -11,9 +11,13 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   if (!user) redirect("/login");
 
-  const [{ data: profile }, { data: subscription }] = await Promise.all([
-    supabase.from("profiles").select("id, agency_name, avatar_url, role").eq("id", user.id).maybeSingle(),
+  // role is selected separately: if the role column doesn't exist yet
+  // (migration not run), this query fails gracefully instead of
+  // breaking the whole profile fetch and showing the name banner.
+  const [{ data: profile }, { data: subscription }, { data: roleRow }] = await Promise.all([
+    supabase.from("profiles").select("id, agency_name, avatar_url").eq("id", user.id).maybeSingle(),
     supabase.from("subscriptions").select("plan").eq("agency_id", user.id).maybeSingle(),
+    supabase.from("profiles").select("role").eq("id", user.id).maybeSingle(),
   ]);
 
   // Missing/blank agency name → nudge via a dismissible banner instead of
@@ -28,7 +32,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       userEmail={user.email ?? ""}
       avatarUrl={profile?.avatar_url ?? null}
       needsAgencyName={needsAgencyName}
-      isAdmin={profile?.role === "admin"}
+      isAdmin={roleRow?.role === "admin"}
     >
       {children}
     </AppShell>
