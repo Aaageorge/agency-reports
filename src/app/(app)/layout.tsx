@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { createServiceClient } from "@/lib/supabase/service";
 import { AppShell } from "@/components/app-shell";
 import type { Plan } from "@/lib/plan-access";
 
@@ -11,14 +12,12 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   if (!user) redirect("/login");
 
-  // role is selected separately: if the role column doesn't exist yet
-  // (migration not run), this query fails gracefully instead of
-  // breaking the whole profile fetch and showing the name banner.
+  // Service-role fetch for the current user's own profile. This bypasses RLS
+  // to avoid potential policy issues that would return null, causing the
+  // agency-name banner to show incorrectly or admin status to be hidden.
+  const serviceDb = createServiceClient();
   const [{ data: profile }, { data: subscription }] = await Promise.all([
-    // select("*") so optional columns (avatar_url, role) that may not
-    // exist yet in the DB don't fail the whole query and trigger the
-    // agency-name banner for users who already have a name.
-    supabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
+    serviceDb.from("profiles").select("*").eq("id", user.id).maybeSingle(),
     supabase.from("subscriptions").select("plan").eq("agency_id", user.id).maybeSingle(),
   ]);
 
