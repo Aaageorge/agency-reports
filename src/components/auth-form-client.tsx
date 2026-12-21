@@ -58,7 +58,10 @@ export function AuthFormClient({ mode }: { mode: "login" | "signup" }) {
     setLoading(true);
     const { error } = await createClient().auth.signInWithOAuth({
       provider: "google",
-      options: { redirectTo: `${window.location.origin}/auth/callback` },
+      options: {
+        redirectTo: `${window.location.origin}/auth/callback`,
+        skipBrowserAuth: true,
+      },
     });
     if (error) {
       setError(error.message);
