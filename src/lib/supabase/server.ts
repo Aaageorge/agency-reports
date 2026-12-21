@@ -1,6 +1,8 @@
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { cookies } from "next/headers";
 
+const isSecure = process.env.NODE_ENV === "production";
+
 export function createClient() {
   const cookieStore = cookies();
 
@@ -8,6 +10,13 @@ export function createClient() {
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
+      cookieOptions: {
+        name: "sb",
+        path: "/",
+        sameSite: "lax",
+        secure: isSecure,
+        maxAge: 60 * 60 * 24 * 7, // 7 days
+      },
       cookies: {
         getAll() {
           return cookieStore.getAll();
@@ -15,7 +24,13 @@ export function createClient() {
         setAll(cookiesToSet: { name: string; value: string; options: CookieOptions }[]) {
           try {
             cookiesToSet.forEach(({ name, value, options }) =>
-              cookieStore.set(name, value, options)
+              cookieStore.set(name, value, {
+                ...options,
+                path: "/",
+                sameSite: "lax",
+                secure: isSecure,
+                maxAge: 60 * 60 * 24 * 7,
+              })
             );
           } catch {
             // Called from a Server Component — safe to ignore when middleware refreshes sessions.

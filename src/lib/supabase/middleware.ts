@@ -16,6 +16,7 @@ export async function updateSession(request: NextRequest) {
         path: "/",
         sameSite: "lax",
         secure: isSecure,
+        maxAge: 60 * 60 * 24 * 7, // 7 days
       },
       cookies: {
         getAll() {
@@ -30,6 +31,7 @@ export async function updateSession(request: NextRequest) {
               path: "/",
               sameSite: "lax",
               secure: isSecure,
+              maxAge: 60 * 60 * 24 * 7,
             })
           );
         },
