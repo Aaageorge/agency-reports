@@ -7,16 +7,16 @@ export function createClient() {
     {
       auth: {
         storage: {
-          getItem: (key) => {
+          getItem: (key: string) => {
             if (typeof window === "undefined") return null;
             const item = localStorage.getItem(key);
             return item;
           },
-          setItem: (key, value) => {
+          setItem: (key: string, value: string) => {
             if (typeof window === "undefined") return;
             localStorage.setItem(key, value);
           },
-          removeItem: (key) => {
+          removeItem: (key: string) => {
             if (typeof window === "undefined") return;
             localStorage.removeItem(key);
           },
