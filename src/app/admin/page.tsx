@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { requireAdmin, adminDb } from "@/lib/admin";
-import { checkEnv } from "@/lib/env-check";
+import { requireAdmin } from "@/lib/admin";
 import { logAudit } from "@/lib/audit";
+import { getAdminOverview } from "@/lib/admin-queries";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import { MrrChart, PlanChart, SignupsChart } from "@/components/admin-charts";
+import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = {
   title: "Admin",
@@ -12,8 +13,66 @@ export const metadata: Metadata = {
 
 export const dynamic = "force-dynamic";
 
-export default async function AdminPage() {
-  checkEnv();
+function KpiCard({
+  label,
+  value,
+  sub,
+  tone,
+}: {
+  label: string;
+  value: string;
+  sub?: string;
+  tone?: "green" | "amber" | "red";
+}) {
+  return (
+    <Card>
+      <CardHeader className="pb-2">
+        <CardTitle className="text-sm font-medium text-muted-foreground">{label}</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <p className="text-3xl font-bold tracking-tight">{value}</p>
+        {sub && (
+          <p
+            className={cn(
+              "mt-1 text-xs",
+              tone === "green" && "text-emerald-600",
+              tone === "amber" && "text-amber-600",
+              tone === "red" && "text-red-600",
+              !tone && "text-muted-foreground"
+            )}
+          >
+            {sub}
+          </p>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+function describeAction(a: { action: string; actor_email: string | null; details: unknown }) {
+  const actor = a.actor_email ?? "system";
+  const details = (a.details ?? {}) as Record<string, unknown>;
+  switch (a.action) {
+    case "admin_access":
+      return `${actor} opened the admin dashboard`;
+    case "admin_access_denied":
+      return `Blocked admin access attempt: ${actor}`;
+    case "checkout_initiated":
+      return `${actor} started checkout (${details.plan ?? "unknown plan"})`;
+    case "subscription_created":
+      return `${actor} subscribed (${details.plan ?? "plan"})`;
+    case "subscription_updated":
+      return `${actor} subscription updated`;
+    case "subscription_cancelled":
+      return `${actor} subscription cancelled`;
+    case "payment_failed":
+      return `Payment failed for ${actor}`;
+    default:
+      return `${a.action} — ${actor}`;
+  }
+}
+
+export default async function AdminOverviewPage() {
   const admin = await requireAdmin();
   void logAudit({
     actorId: admin.id,
@@ -21,173 +80,109 @@ export default async function AdminPage() {
     action: "admin_access",
     targetType: "admin_dashboard",
   });
-  const db = adminDb();
 
-  const [
-    { count: userCount },
-    { count: clientCount },
-    { count: publishedCount },
-    { count: activeSubCount },
-    { data: subscriptions },
-  ] = await Promise.all([
-    db.from("profiles").select("id", { count: "exact", head: true }),
-    db.from("clients").select("id", { count: "exact", head: true }),
-    db.from("clients").select("id", { count: "exact", head: true }).eq("is_published", true),
-    db.from("subscriptions").select("id", { count: "exact", head: true }).eq("status", "active"),
-    db.from("subscriptions").select("agency_id, plan, status"),
-  ]);
+  const o = await getAdminOverview();
 
-  const planByUser = new Map(
-    (subscriptions ?? []).map((s) => [s.agency_id as string, `${s.plan} (${s.status})`])
-  );
-
-  const { data: usersPage } = await db.auth.admin.listUsers({ perPage: 200 });
-  const authUsers = usersPage?.users ?? [];
-
-  const { data: profiles } = await db
-    .from("profiles")
-    .select("id, agency_name, role, created_at")
-    .order("created_at", { ascending: false })
-    .limit(200);
-
-  const profileById = new Map((profiles ?? []).map((p) => [p.id as string, p]));
-
-  const rows = authUsers
-    .map((u) => {
-      const p = profileById.get(u.id);
-      return {
-        id: u.id,
-        email: u.email ?? "",
-        name: (p?.agency_name as string) || "—",
-        role: (p?.role as string) ?? "user",
-        plan: planByUser.get(u.id) ?? "free",
-        createdAt: u.created_at,
-      };
-    })
-    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const churnTone =
+    o.churnRate == null ? undefined : o.churnRate < 5 ? "green" : o.churnRate <= 10 ? "amber" : "red";
+  const syncTone =
+    o.syncHealth == null ? undefined : o.syncHealth >= 95 ? "green" : o.syncHealth >= 80 ? "amber" : "red";
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-10">
-      <div className="mb-8 flex items-center justify-between">
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Admin Dashboard</h1>
-          <p className="text-sm text-muted-foreground">Platform overview — admins only.</p>
+          <h1 className="text-2xl font-bold tracking-tight">Overview</h1>
+          <p className="text-sm text-muted-foreground">Platform health at a glance.</p>
         </div>
-        <div className="flex items-center gap-3">
-          <a
-            href="https://dashboard.tawk.to"
-            target="_blank"
-            rel="noreferrer"
-            className="rounded-md border px-3 py-1.5 text-sm font-medium hover:bg-accent"
-          >
-            Tawk.to Dashboard ↗
-          </a>
-          <Link href="/dashboard" className="text-sm text-primary hover:underline">
-            ← Back to app
+        <a
+          href="https://dashboard.tawk.to"
+          target="_blank"
+          rel="noreferrer"
+          className="rounded-md border px-3 py-1.5 text-sm font-medium hover:bg-accent"
+        >
+          Tawk.to Dashboard ↗
+        </a>
+      </div>
+
+      {/* KPI cards */}
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6">
+        <KpiCard label="MRR" value={`$${o.mrr.toLocaleString()}`} sub="Active subscriptions" />
+        <KpiCard
+          label="Active Subscribers"
+          value={String(o.activeSubscribers)}
+          sub={`trialing: ${o.trialingCount}`}
+        />
+        <KpiCard
+          label="Total Signups"
+          value={String(o.totalSignups)}
+          sub={`+${o.signupsToday} today`}
+        />
+        <KpiCard label="Active Clients" value={String(o.activeClients)} />
+        <KpiCard
+          label="Churn Rate"
+          value={o.churnRate == null ? "—" : `${o.churnRate.toFixed(1)}%`}
+          sub="cancellations this month"
+          tone={churnTone}
+        />
+        <KpiCard
+          label="Sync Health"
+          value={o.syncHealth == null ? "—" : `${o.syncHealth.toFixed(1)}%`}
+          sub="successful syncs · 24h"
+          tone={syncTone}
+        />
+      </div>
+
+      {/* Charts */}
+      <div className="grid gap-4 lg:grid-cols-3">
+        <Card className="lg:col-span-1">
+          <CardHeader>
+            <CardTitle className="text-base">Signups — last 30 days</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <SignupsChart data={o.signupsSeries} />
+          </CardContent>
+        </Card>
+        <Card className="lg:col-span-1">
+          <CardHeader>
+            <CardTitle className="text-base">New MRR — last 6 months</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <MrrChart data={o.mrrSeries} />
+          </CardContent>
+        </Card>
+        <Card className="lg:col-span-1">
+          <CardHeader>
+            <CardTitle className="text-base">Plan distribution</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <PlanChart data={o.planDistribution} />
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Recent activity */}
+      <Card>
+        <CardHeader className="flex flex-row items-center justify-between">
+          <CardTitle className="text-base">Recent activity</CardTitle>
+          <Link href="/admin/audit" className="text-sm text-primary hover:underline">
+            View all →
           </Link>
-        </div>
-      </div>
-
-      <div className="mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Total users</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-3xl font-bold">{userCount ?? 0}</p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Active subscriptions</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-3xl font-bold">{activeSubCount ?? 0}</p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Clients</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-3xl font-bold">{clientCount ?? 0}</p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Published reports</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-3xl font-bold">{publishedCount ?? 0}</p>
-          </CardContent>
-        </Card>
-      </div>
-
-      <Card className="mb-8">
-        <CardHeader>
-          <CardTitle className="text-base">Recent signups</CardTitle>
         </CardHeader>
         <CardContent>
           <ul className="divide-y">
-            {rows.slice(0, 5).map((r) => (
-              <li key={r.id} className="flex items-center justify-between py-3 text-sm">
-                <div className="min-w-0">
-                  <p className="truncate font-medium">{r.email}</p>
-                  <p className="truncate text-xs text-muted-foreground">{r.name}</p>
-                </div>
-                <div className="flex shrink-0 items-center gap-3 text-muted-foreground">
-                  <span>{r.plan}</span>
-                  <span>{new Date(r.createdAt).toLocaleDateString()}</span>
-                </div>
+            {o.recentActivity.map((a) => (
+              <li key={a.id} className="flex items-center justify-between py-3 text-sm">
+                <p className="min-w-0 truncate">{describeAction(a)}</p>
+                <span className="ml-4 shrink-0 text-xs text-muted-foreground">
+                  {new Date(a.created_at).toLocaleString()}
+                </span>
               </li>
             ))}
-            {rows.length === 0 && (
-              <li className="py-6 text-center text-sm text-muted-foreground">No signups yet.</li>
+            {o.recentActivity.length === 0 && (
+              <li className="py-6 text-center text-sm text-muted-foreground">No activity yet.</li>
             )}
           </ul>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Users</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b text-left text-muted-foreground">
-                  <th className="pb-3 pr-4 font-medium">Email</th>
-                  <th className="pb-3 pr-4 font-medium">Agency</th>
-                  <th className="pb-3 pr-4 font-medium">Plan</th>
-                  <th className="pb-3 pr-4 font-medium">Role</th>
-                  <th className="pb-3 font-medium">Joined</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((r) => (
-                  <tr key={r.id} className="border-b last:border-0">
-                    <td className="py-3 pr-4">{r.email}</td>
-                    <td className="py-3 pr-4 text-muted-foreground">{r.name}</td>
-                    <td className="py-3 pr-4 text-muted-foreground">{r.plan}</td>
-                    <td className="py-3 pr-4">
-                      <Badge variant={r.role === "admin" ? "default" : "secondary"}>{r.role}</Badge>
-                    </td>
-                    <td className="py-3 text-muted-foreground">
-                      {new Date(r.createdAt).toLocaleDateString()}
-                    </td>
-                  </tr>
-                ))}
-                {rows.length === 0 && (
-                  <tr>
-                    <td colSpan={5} className="py-8 text-center text-muted-foreground">
-                      No users found.
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
         </CardContent>
       </Card>
     </div>
