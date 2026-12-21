@@ -3,6 +3,8 @@ import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { rateLimit, authLimiter } from "@/lib/rate-limit";
 import type { NextRequest } from "next/server";
 
+const isSecure = process.env.NODE_ENV === "production";
+
 export async function GET(request: NextRequest) {
   const limited = await rateLimit(request, authLimiter);
   if (limited) return limited;
@@ -29,7 +31,7 @@ export async function GET(request: NextRequest) {
                 ...options,
                 path: "/",
                 sameSite: "lax",
-                secure: true,
+                secure: isSecure,
               });
             });
           },

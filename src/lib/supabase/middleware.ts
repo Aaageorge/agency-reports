@@ -2,6 +2,8 @@ import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { createServiceClient } from "@/lib/supabase/service";
 
+const isSecure = process.env.NODE_ENV === "production";
+
 export async function updateSession(request: NextRequest) {
   let response = NextResponse.next({ request });
 
@@ -21,7 +23,7 @@ export async function updateSession(request: NextRequest) {
               ...options,
               path: "/",
               sameSite: "lax",
-              secure: true,
+              secure: isSecure,
             })
           );
         },
