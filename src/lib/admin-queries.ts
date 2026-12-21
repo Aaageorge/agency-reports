@@ -125,18 +125,27 @@ export interface AdminUserRow {
   plan: string;
   status: string;
   createdAt: string;
+  lastLoginAt: string | null;
+  clients: { id: string; name: string; is_published: boolean }[];
 }
 
 export async function getAdminUsers(): Promise<AdminUserRow[]> {
   const db = adminDb();
-  const [{ data: usersPage }, { data: profiles }, { data: subs }] = await Promise.all([
+  const [{ data: usersPage }, { data: profiles }, { data: subs }, { data: clients }] = await Promise.all([
     db.auth.admin.listUsers({ perPage: 500 }),
     db.from("profiles").select("id, agency_name, role, created_at"),
     db.from("subscriptions").select("agency_id, plan, status"),
+    db.from("clients").select("id, agency_id, name, is_published"),
   ]);
 
   const profileById = new Map((profiles ?? []).map((p) => [p.id as string, p]));
   const subByAgency = new Map((subs ?? []).map((s) => [s.agency_id as string, s]));
+  const clientsByAgency = new Map<string, { id: string; name: string; is_published: boolean }[]>();
+  for (const c of clients ?? []) {
+    const list = clientsByAgency.get(c.agency_id as string) ?? [];
+    list.push({ id: c.id as string, name: c.name as string, is_published: !!c.is_published });
+    clientsByAgency.set(c.agency_id as string, list);
+  }
 
   return (usersPage?.users ?? [])
     .map((u) => {
@@ -150,6 +159,8 @@ export async function getAdminUsers(): Promise<AdminUserRow[]> {
         plan: (sub?.plan as string) ?? "free",
         status: (sub?.status as string) ?? "none",
         createdAt: u.created_at,
+        lastLoginAt: u.last_sign_in_at ?? null,
+        clients: clientsByAgency.get(u.id) ?? [],
       };
     })
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
@@ -160,7 +171,7 @@ export async function getAdminSubscriptions() {
   const [{ data: subs }, { data: usersPage }] = await Promise.all([
     db
       .from("subscriptions")
-      .select("agency_id, plan, status, current_period_end, created_at, updated_at")
+      .select("agency_id, plan, status, current_period_end, stripe_subscription_id, created_at, updated_at")
       .order("created_at", { ascending: false }),
     db.auth.admin.listUsers({ perPage: 500 }),
   ]);
@@ -175,19 +186,58 @@ export async function getAdminClients() {
   const db = adminDb();
   const { data } = await db
     .from("clients")
-    .select("id, name, slug, is_published, created_at, agency_id, profiles(agency_name)")
+    .select(
+      "id, name, slug, is_published, created_at, agency_id, profiles(agency_name), integrations(id, platform, account_name, status, last_sync_at, last_sync_status)"
+    )
     .order("created_at", { ascending: false })
     .limit(200);
   return data ?? [];
+}
+
+export async function getAdminClientDetail(clientId: string) {
+  const db = adminDb();
+  const [{ data: client }, { data: integrations }] = await Promise.all([
+    db
+      .from("clients")
+      .select("id, name, slug, is_published, primary_color, created_at, agency_id, profiles(agency_name)")
+      .eq("id", clientId)
+      .maybeSingle(),
+    db
+      .from("integrations")
+      .select("id, platform, account_name, status, last_sync_at, last_sync_status, last_sync_error")
+      .eq("client_id", clientId),
+  ]);
+
+  // Latest metric snapshot per integration (metrics jsonb, last 30 days)
+  const integIds = (integrations ?? []).map((i) => i.id as string);
+  const metricsSummary: Record<string, unknown>[] = [];
+  if (integIds.length > 0) {
+    const { data: metrics } = await db
+      .from("integration_metrics_daily")
+      .select("integration_id, date, metrics")
+      .in("integration_id", integIds)
+      .order("date", { ascending: false });
+    const seen = new Set<string>();
+    for (const m of metrics ?? []) {
+      const iid = m.integration_id as string;
+      if (seen.has(iid)) continue;
+      seen.add(iid);
+      metricsSummary.push({ integration_id: iid, date: m.date, metrics: m.metrics });
+    }
+  }
+
+  return { client, integrations: integrations ?? [], metricsSummary };
 }
 
 export async function getAdminSyncRuns() {
   const db = adminDb();
   const { data } = await db
     .from("sync_runs")
-    .select("id, status, started_at, finished_at, error, rows_written, integrations(platform, account_name, agency_id)")
+    .select(
+      "id, integration_id, status, started_at, finished_at, error, rows_written, integrations(platform, account_name, agency_id, client_id, clients(name))"
+    )
     .order("started_at", { ascending: false })
-    .limit(100);
+    .limit(200);
   return data ?? [];
 }
 
