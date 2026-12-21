@@ -14,6 +14,8 @@ export async function GET(request: Request) {
     const supabase = createClient();
     const { error } = await supabase.auth.exchangeCodeForSession(code);
     if (!error) {
+      // Wait for cookies to be committed before redirect
+      await new Promise((r) => setTimeout(r, 300));
       return NextResponse.redirect(`${origin}${next}`);
     }
   }
