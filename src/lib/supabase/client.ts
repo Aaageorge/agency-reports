@@ -7,6 +7,7 @@ export function createClient() {
     {
       cookieOptions: {
         name: "sb-auth-token",
+        path: "/",
         sameSite: "lax",
         secure: true,
       },
