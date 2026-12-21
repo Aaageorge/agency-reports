@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Search, CalendarPlus, XCircle, AlertTriangle } from "lucide-react";
+import { Search, CalendarPlus, XCircle, RotateCcw, AlertTriangle } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -51,7 +51,10 @@ function StatusBadge({ status }: { status: string }) {
 export function SubscriptionsManager({ subs }: { subs: AdminSubRow[] }) {
   const router = useRouter();
   const [query, setQuery] = useState("");
-  const [pending, setPending] = useState<{ sub: AdminSubRow; action: "extend_trial" | "cancel" } | null>(null);
+  const [pending, setPending] = useState<{
+    sub: AdminSubRow;
+    action: "extend_trial" | "cancel" | "reactivate";
+  } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -140,10 +143,16 @@ export function SubscriptionsManager({ subs }: { subs: AdminSubRow[] }) {
                     </td>
                     <td className="py-3">
                       <div className="flex gap-1">
-                        <Button variant="ghost" size="sm" onClick={() => setPending({ sub: s, action: "extend_trial" })}>
-                          <CalendarPlus className="mr-1 h-4 w-4" /> +14d
-                        </Button>
-                        {s.status !== "cancelled" && (
+                        {s.status === "trialing" && (
+                          <Button variant="ghost" size="sm" onClick={() => setPending({ sub: s, action: "extend_trial" })}>
+                            <CalendarPlus className="mr-1 h-4 w-4" /> +14d
+                          </Button>
+                        )}
+                        {s.status === "cancelled" ? (
+                          <Button variant="ghost" size="sm" onClick={() => setPending({ sub: s, action: "reactivate" })}>
+                            <RotateCcw className="mr-1 h-4 w-4" /> Reactivate
+                          </Button>
+                        ) : (
                           <Button variant="ghost" size="sm" className="text-red-600" onClick={() => setPending({ sub: s, action: "cancel" })}>
                             <XCircle className="mr-1 h-4 w-4" /> Cancel
                           </Button>
@@ -165,12 +174,18 @@ export function SubscriptionsManager({ subs }: { subs: AdminSubRow[] }) {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>
-              {pending?.action === "extend_trial" ? "Extend trial +14 days?" : "Cancel subscription?"}
+              {pending?.action === "extend_trial"
+                ? "Extend trial +14 days?"
+                : pending?.action === "reactivate"
+                  ? "Reactivate subscription?"
+                  : "Cancel subscription?"}
             </DialogTitle>
             <DialogDescription>
               {pending?.action === "extend_trial"
-                ? `${pending.sub.email}'s trial/period will be extended by 14 days (Stripe updated if linked).`
-                : `${pending?.sub.email ?? ""}'s subscription will be cancelled immediately (Stripe cancelled if linked).`}
+                ? `${pending.sub.email}'s trial will be extended by 14 days. Stripe is updated first — if it fails, nothing changes.`
+                : pending?.action === "reactivate"
+                  ? `${pending.sub.email}'s subscription will be reactivated (requires a live Stripe subscription).`
+                  : `${pending?.sub.email ?? ""}'s subscription will be cancelled. Stripe is cancelled first — if it fails, nothing changes.`}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>

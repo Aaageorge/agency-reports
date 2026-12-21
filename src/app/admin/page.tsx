@@ -67,6 +67,16 @@ function describeAction(a: { action: string; actor_email: string | null; details
       return `${actor} subscription cancelled`;
     case "payment_failed":
       return `Payment failed for ${actor}`;
+    case "trial_extended":
+      return `Trial extended +14d for ${actor}`;
+    case "subscription_reactivated":
+      return `${actor} subscription reactivated`;
+    case "role_promoted":
+      return `${actor} promoted a user to admin`;
+    case "role_demoted":
+      return `${actor} demoted an admin`;
+    case "sync_rerun":
+      return `${actor} re-ran a failed sync`;
     default:
       return `${a.action} — ${actor}`;
   }
