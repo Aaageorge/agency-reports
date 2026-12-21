@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import Stripe from "stripe";
 import { createClient } from "@/lib/supabase/server";
 import { PLANS } from "@/lib/plans";
+import { rateLimit, apiLimiter } from "@/lib/rate-limit";
 
 const FREE_PLAN = "free";
 
@@ -12,6 +13,9 @@ const PRICE_ENV: Record<string, string | undefined> = {
 };
 
 export async function POST(request: Request) {
+  const limited = await rateLimit(request, apiLimiter);
+  if (limited) return limited;
+
   const supabase = createClient();
   const {
     data: { user },

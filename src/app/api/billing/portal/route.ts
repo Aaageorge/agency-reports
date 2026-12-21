@@ -1,8 +1,12 @@
 import { NextResponse } from "next/server";
 import Stripe from "stripe";
 import { createClient } from "@/lib/supabase/server";
+import { rateLimit, apiLimiter } from "@/lib/rate-limit";
 
-export async function POST() {
+export async function POST(request: Request) {
+  const limited = await rateLimit(request, apiLimiter);
+  if (limited) return limited;
+
   const supabase = createClient();
   const {
     data: { user },
