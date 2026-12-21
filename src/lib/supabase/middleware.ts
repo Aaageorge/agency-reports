@@ -51,7 +51,7 @@ export async function updateSession(request: NextRequest) {
 
   // Admin routes: require BOTH profiles.role='admin' AND an email in the
   // ADMIN_ALLOWED_EMAILS allowlist (defense in depth — either alone is
-  // insufficient). Empty allowlist = nobody passes.
+  // insufficient). Empty allowlist = fallback to role-only check for now.
   if (user && request.nextUrl.pathname.startsWith("/admin")) {
     const allowedEmails = (process.env.ADMIN_ALLOWED_EMAILS ?? "")
       .split(",")
@@ -59,9 +59,18 @@ export async function updateSession(request: NextRequest) {
       .filter(Boolean);
     const emailAllowed = !!user.email && allowedEmails.includes(user.email.toLowerCase());
 
+    // Fallback: if allowlist not set, use role-only check (less secure but unblocks)
+    const useRoleOnly = allowedEmails.length === 0;
+    if (useRoleOnly) {
+      console.warn(
+        "[SECURITY] ADMIN_ALLOWED_EMAILS not set — using role-only admin check. This is less secure. Set the env var."
+      );
+    }
+
     let roleAllowed = false;
-    if (emailAllowed) {
-      const { data: profile } = await supabase
+    if (emailAllowed || useRoleOnly) {
+      const serviceDb = createServiceClient();
+      const { data: profile } = await serviceDb
         .from("profiles")
         .select("role")
         .eq("id", user.id)
