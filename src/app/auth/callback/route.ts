@@ -11,7 +11,7 @@ export async function GET(request: NextRequest) {
   const code = searchParams.get("code");
   const next = searchParams.get("next") ?? "/dashboard";
 
-  let response = NextResponse.redirect(`${origin}/login?error=auth_callback_failed`);
+  let response = NextResponse.next({ request });
 
   if (code) {
     const supabase = createServerClient(
@@ -35,7 +35,11 @@ export async function GET(request: NextRequest) {
     const { error } = await supabase.auth.exchangeCodeForSession(code);
     if (!error) {
       response = NextResponse.redirect(`${origin}${next}`);
+    } else {
+      response = NextResponse.redirect(`${origin}/login?error=auth_callback_failed`);
     }
+  } else {
+    response = NextResponse.redirect(`${origin}/login?error=auth_callback_failed`);
   }
 
   return response;
