@@ -38,3 +38,5 @@ create policy "Public view campaign metrics of published client integrations"
       where c.id = campaign_metrics_daily.client_id and c.is_published = true
     )
   );
+
+notify pgrst, 'reload schema';

@@ -16,10 +16,20 @@ create table if not exists public.integrations (
   scopes text,
   status text not null default 'active' check (status in ('active','expired','error')),
   metadata jsonb not null default '{}'::jsonb,
+  last_sync_at timestamptz,
+  last_sync_status text,
+  last_sync_error text,
+  last_rows_written int,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   unique (agency_id, platform, external_id)
 );
+
+-- Backfill columns for DBs created before this revision.
+alter table public.integrations add column if not exists last_sync_at timestamptz;
+alter table public.integrations add column if not exists last_sync_status text;
+alter table public.integrations add column if not exists last_sync_error text;
+alter table public.integrations add column if not exists last_rows_written int;
 
 create index if not exists integrations_agency_idx on public.integrations (agency_id);
 create index if not exists integrations_client_idx on public.integrations (client_id);
@@ -83,12 +93,18 @@ create policy "Public view metrics of published client integrations"
 create table if not exists public.sync_runs (
   id uuid primary key default gen_random_uuid(),
   integration_id uuid not null references public.integrations (id) on delete cascade,
+  agency_id uuid references public.profiles (id) on delete cascade,
   started_at timestamptz not null default now(),
   finished_at timestamptz,
   status text not null default 'running' check (status in ('running','success','error')),
   error text,
-  rows_written int default 0
+  rows_written int default 0,
+  window_used int
 );
+
+-- Backfill columns for DBs created before this revision.
+alter table public.sync_runs add column if not exists agency_id uuid references public.profiles (id) on delete cascade;
+alter table public.sync_runs add column if not exists window_used int;
 
 create index if not exists sync_runs_integration_idx on public.sync_runs (integration_id, started_at desc);
 
@@ -127,3 +143,6 @@ alter table public.integration_picker_sessions enable row level security;
 revoke select on public.integrations from anon;
 grant select (id, client_id, platform, account_name, external_id, status, created_at, updated_at)
   on public.integrations to anon;
+
+-- Tell PostgREST to reload the schema cache.
+notify pgrst, 'reload schema';
