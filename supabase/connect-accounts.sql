@@ -30,6 +30,11 @@ alter table public.integrations add column if not exists last_sync_at timestampt
 alter table public.integrations add column if not exists last_sync_status text;
 alter table public.integrations add column if not exists last_sync_error text;
 alter table public.integrations add column if not exists last_rows_written int;
+alter table public.integrations add column if not exists refresh_token text;
+alter table public.integrations add column if not exists scopes text;
+alter table public.integrations add column if not exists token_expires_at timestamptz;
+alter table public.integrations add column if not exists metadata jsonb not null default '{}'::jsonb;
+alter table public.integrations add column if not exists status text not null default 'active';
 
 create index if not exists integrations_agency_idx on public.integrations (agency_id);
 create index if not exists integrations_client_idx on public.integrations (client_id);
@@ -66,6 +71,11 @@ create table if not exists public.integration_metrics_daily (
   created_at timestamptz not null default now(),
   unique (integration_id, date)
 );
+
+-- Backfill columns for DBs created by rebuild-integrations.sql (no client_id).
+alter table public.integration_metrics_daily add column if not exists client_id uuid references public.clients (id) on delete cascade;
+alter table public.integration_metrics_daily add column if not exists agency_id uuid references public.profiles (id) on delete cascade;
+alter table public.integration_metrics_daily add column if not exists metrics jsonb not null default '{}'::jsonb;
 
 create index if not exists integration_metrics_daily_client_idx
   on public.integration_metrics_daily (client_id, date);
