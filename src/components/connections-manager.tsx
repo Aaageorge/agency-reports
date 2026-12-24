@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   Plug,
@@ -51,7 +51,7 @@ interface DiscoveredAccount {
   externalId: string;
   name: string;
   detail?: string;
-  token: string;
+  token?: string; // only present for manual-token flow; OAuth keeps it server-side
 }
 
 const PLATFORM_META: Record<string, { label: string; icon: typeof Megaphone }> = {
@@ -83,6 +83,7 @@ export function ConnectionsManager({
   const days = searchParams.get("days") ?? "30";
 
   const [token, setToken] = useState("");
+  const [pickerSession, setPickerSession] = useState<string | null>(null);
   const [discovering, setDiscovering] = useState(false);
   const [discovered, setDiscovered] = useState<DiscoveredAccount[] | null>(null);
   const [tokenOwner, setTokenOwner] = useState<string | null>(null);
@@ -131,20 +132,68 @@ export function ConnectionsManager({
     }
   }
 
+  // Handle OAuth return: ?meta_picker=<sessionId> loads discovered accounts;
+  // ?meta_error=<msg> surfaces a failure.
+  useEffect(() => {
+    const picker = searchParams.get("meta_picker");
+    const oerr = searchParams.get("meta_error");
+    if (oerr) {
+      flash("error", oerr);
+      const params = new URLSearchParams(searchParams.toString());
+      params.delete("meta_error");
+      router.replace(`/dashboard/connections?${params.toString()}`);
+      return;
+    }
+    if (!picker) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch(`/api/integrations/picker?sessionId=${picker}`);
+        const data = await res.json();
+        if (cancelled) return;
+        if (!res.ok) {
+          flash("error", data.error ?? "Could not load accounts");
+          return;
+        }
+        setPickerSession(picker);
+        setTokenOwner(data.tokenOwner ?? null);
+        setDiscovered((data.accounts ?? []) as DiscoveredAccount[]);
+      } catch {
+        if (!cancelled) flash("error", "Network error loading accounts");
+      }
+    })();
+    const params = new URLSearchParams(searchParams.toString());
+    params.delete("meta_picker");
+    router.replace(`/dashboard/connections?${params.toString()}`);
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams]);
+
   async function saveAccount(acct: DiscoveredAccount) {
     setSavingKey(acct.key);
     try {
+      const body = pickerSession
+        ? {
+            sessionId: pickerSession,
+            platform: acct.platform,
+            externalId: acct.externalId,
+            accountName: acct.name,
+            clientId: clientChoice[acct.key] || null,
+          }
+        : {
+            platform: acct.platform,
+            externalId: acct.externalId,
+            accountName: acct.name,
+            clientId: clientChoice[acct.key] || null,
+            accessToken: token.trim(),
+            accountToken: acct.token,
+          };
       const res = await fetch("/api/integrations/manual-save", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          platform: acct.platform,
-          externalId: acct.externalId,
-          accountName: acct.name,
-          clientId: clientChoice[acct.key] || null,
-          accessToken: token.trim(),
-          accountToken: acct.token,
-        }),
+        body: JSON.stringify(body),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -257,6 +306,30 @@ export function ConnectionsManager({
           </p>
         </div>
       )}
+
+      {/* OAuth connect */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-base">
+            <Plug className="h-4 w-4 text-primary" />
+            Connect with Meta
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          <p className="text-sm text-muted-foreground">
+            Sign in with your Meta account — no token pasting needed. We&apos;ll
+            list your ad accounts, Pages and Instagram accounts to pick from.
+          </p>
+          <Button asChild disabled={!config.hasMetaAppId || !config.hasMetaAppSecret}>
+            <a href="/api/integrations/meta/oauth">Connect Meta account</a>
+          </Button>
+          {(!config.hasMetaAppId || !config.hasMetaAppSecret) && (
+            <p className="text-xs text-amber-600 dark:text-amber-400">
+              META_APP_ID / META_APP_SECRET are not configured on the server.
+            </p>
+          )}
+        </CardContent>
+      </Card>
 
       {/* Quick Connect */}
       <Card>

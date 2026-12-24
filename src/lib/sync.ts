@@ -3,6 +3,7 @@ import { decryptToken } from "@/lib/token-crypto";
 import {
   probeToken,
   fetchMetaAdsDaily,
+  fetchCampaignDaily,
   fetchPageDaily,
   fetchInstagramDaily,
   MetaError,
@@ -210,6 +211,44 @@ export async function syncIntegration(integrationId: string): Promise<SyncResult
       const e = new Error(upsertError.message);
       (e as Error & { apiData?: unknown }).apiData = upsertError;
       throw e;
+    }
+
+    // Campaign-level breakdown for Meta Ads (best-effort — never fail the
+    // whole sync if the campaign table is missing or the query errors).
+    if (integ.platform === "meta_ads") {
+      try {
+        const campaigns = await fetchCampaignDaily(
+          integ.external_id,
+          token,
+          result.windowUsed
+        );
+        if (campaigns.length > 0) {
+          const { error: campError } = await supabase
+            .from("campaign_metrics_daily")
+            .upsert(
+              campaigns.map((c) => ({
+                integration_id: integ.id,
+                agency_id: integ.agency_id,
+                client_id: integ.client_id,
+                campaign_id: c.campaignId,
+                campaign_name: c.campaignName,
+                date: c.date,
+                metrics: c.metrics,
+              })),
+              { onConflict: "integration_id,campaign_id,date" }
+            );
+          if (campError) {
+            console.warn(
+              `[sync] campaign upsert failed for ${integ.id}: ${campError.message}`
+            );
+          }
+        }
+      } catch (e) {
+        console.warn(
+          `[sync] campaign fetch failed for ${integ.id}:`,
+          e instanceof Error ? e.message : e
+        );
+      }
     }
 
     // Persist window + status.

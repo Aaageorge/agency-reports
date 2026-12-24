@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
-import { encryptToken } from "@/lib/token-crypto";
+import { encryptToken, decryptToken } from "@/lib/token-crypto";
 import {
   probeToken,
   exchangeLongLivedToken,
@@ -40,13 +40,85 @@ export async function POST(request: Request) {
   if (!parsed.ok) return parsed.response;
   const body = parsed.data;
 
-  const accessToken = (body.accessToken ?? "").trim();
+  // ---------- OAuth picker session resolution ----------
+  // When sessionId is provided, the access token comes from the encrypted
+  // server-side picker payload — the client never sees it.
+  let sessionToken: string | null = null;
+  let sessionAccounts:
+    | {
+        key: string;
+        platform: string;
+        externalId: string;
+        name?: string;
+        detail?: string;
+        token: string;
+      }[]
+    | null = null;
+
+  if (body.sessionId) {
+    const service0 = createServiceClient();
+    const { data: sess } = await service0
+      .from("integration_picker_sessions")
+      .select("id, agency_id, provider, payload, expires_at")
+      .eq("id", body.sessionId)
+      .maybeSingle();
+    if (
+      !sess ||
+      sess.agency_id !== user.id ||
+      sess.provider !== "meta" ||
+      new Date(sess.expires_at).getTime() < Date.now()
+    ) {
+      return NextResponse.json(
+        { error: "Picker session expired — reconnect with Meta." },
+        { status: 410 }
+      );
+    }
+    try {
+      const payload = JSON.parse(decryptToken(sess.payload)) as {
+        token: string;
+        tokenExpiresAt?: string | null;
+        accounts: {
+          key: string;
+          platform: string;
+          externalId: string;
+          name?: string;
+          detail?: string;
+          token: string;
+        }[];
+      };
+      sessionToken = payload.token;
+      sessionAccounts = payload.accounts ?? [];
+    } catch {
+      return NextResponse.json(
+        { error: "Could not read picker session" },
+        { status: 500 }
+      );
+    }
+  }
+
+  const accessToken = (body.accessToken ?? sessionToken ?? "").trim();
   if (!accessToken) {
-    return NextResponse.json({ error: "accessToken is required" }, { status: 400 });
+    return NextResponse.json(
+      { error: "accessToken or sessionId is required" },
+      { status: 400 }
+    );
   }
 
   // ---------- Discovery mode ----------
   if (!body.externalId) {
+    // OAuth picker session: return the already-discovered accounts (tokens
+    // stripped — they stay server-side in the session payload).
+    if (sessionAccounts) {
+      return NextResponse.json({
+        tokenOwner: null,
+        accounts: sessionAccounts.map((a) => ({
+          key: a.key,
+          platform: a.platform,
+          externalId: a.externalId,
+          name: a.name,
+        })),
+      });
+    }
     try {
       await probeToken(accessToken);
     } catch (e) {
@@ -90,8 +162,16 @@ export async function POST(request: Request) {
     }
   }
 
-  // Token to store: accountToken (e.g. page token) wins over the user token.
-  const tokenToStore = (body.accountToken ?? accessToken).trim();
+  // Token to store: explicit accountToken wins, then the OAuth session's
+  // per-account token, then the user/pasted token.
+  const sessionAcct = sessionAccounts?.find(
+    (a) => a.platform === platform && a.externalId === externalId
+  );
+  const tokenToStore = (
+    body.accountToken ??
+    sessionAcct?.token ??
+    accessToken
+  ).trim();
 
   let encrypted: string;
   let expiresAt: string | null = null;

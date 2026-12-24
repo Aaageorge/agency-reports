@@ -177,6 +177,16 @@ interface MetaInsightRow {
   actions?: { action_type: string; value: string }[];
 }
 
+interface MetaCampaignInsightRow extends MetaInsightRow {
+  campaign_id?: string;
+  campaign_name?: string;
+  frequency?: string;
+  cpc?: string;
+  cpm?: string;
+  ctr?: string;
+  purchase_roas?: { span?: string; value?: string }[];
+}
+
 function actionSum(actions: { action_type: string; value: string }[] | undefined): number {
   if (!actions) return 0;
   return actions
@@ -231,6 +241,63 @@ export async function fetchMetaAdsDaily(
   }
   const days = preferredDays ?? 7;
   return { daily: ensureDateCoverage([], META_ADS_KEYS, days), windowUsed: days };
+}
+
+export interface CampaignDailyRow {
+  campaignId: string;
+  campaignName: string | null;
+  date: string;
+  metrics: Record<string, number>;
+}
+
+// Campaign-level daily insights. Meta caps insights at ~100k rows; we bound
+// pages via metaGetAll's MAX_PAGES. Returns empty array when no data.
+export async function fetchCampaignDaily(
+  adAccountId: string,
+  token: string,
+  days: number
+): Promise<CampaignDailyRow[]> {
+  const account = adAccountId.startsWith("act_") ? adAccountId : `act_${adAccountId}`;
+  const { since, until } = dateRange(days);
+  const rows = (await metaGetAll(`/${account}/insights`, {
+    level: "campaign",
+    time_increment: "1",
+    time_range: JSON.stringify({ since, until }),
+    fields:
+      "campaign_id,campaign_name,spend,impressions,clicks,reach,frequency,cpc,cpm,ctr,actions,purchase_roas",
+    limit: "500",
+    access_token: token,
+  })) as MetaCampaignInsightRow[];
+
+  const out: CampaignDailyRow[] = [];
+  for (const row of rows) {
+    if (!row.campaign_id || !row.date_start) continue;
+    const impressions = Number(row.impressions) || 0;
+    const clicks = Number(row.clicks) || 0;
+    const spend = Number(row.spend) || 0;
+    const roasEntry = Array.isArray(row.purchase_roas)
+      ? row.purchase_roas.find((p) => p?.value !== undefined)
+      : undefined;
+    out.push({
+      campaignId: row.campaign_id,
+      campaignName: row.campaign_name ?? null,
+      date: row.date_start,
+      metrics: {
+        spend,
+        impressions,
+        clicks,
+        reach: Number(row.reach) || 0,
+        conversions: actionSum(row.actions),
+        frequency: Number(row.frequency) || 0,
+        // Prefer Meta's own computed values when present; fall back to derived.
+        cpc: Number(row.cpc) || (clicks > 0 ? spend / clicks : 0),
+        cpm: Number(row.cpm) || (impressions > 0 ? (spend / impressions) * 1000 : 0),
+        ctr: Number(row.ctr) || (impressions > 0 ? (clicks / impressions) * 100 : 0),
+        roas: Number(roasEntry?.value) || 0,
+      },
+    });
+  }
+  return out;
 }
 
 interface MetaMetricSeries {

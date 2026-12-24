@@ -1,7 +1,9 @@
 import { redirect } from "next/navigation";
+import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { ConnectionsManager } from "@/components/connections-manager";
 import { cleanupStuckRuns } from "@/lib/sync";
+import { Button } from "@/components/ui/button";
 
 export const dynamic = "force-dynamic";
 
@@ -35,12 +37,17 @@ export default async function ConnectionsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold">Connections</h1>
-        <p className="text-muted-foreground">
-          Connect Meta ad accounts, Facebook Pages and Instagram — then sync
-          metrics into client reports on demand.
-        </p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold">Connections</h1>
+          <p className="text-muted-foreground">
+            Connect Meta ad accounts, Facebook Pages and Instagram — then sync
+            metrics into client reports on demand.
+          </p>
+        </div>
+        <Button asChild variant="outline" size="sm">
+          <Link href="/dashboard/reports/meta">View Meta performance</Link>
+        </Button>
       </div>
       <ConnectionsManager
         integrations={integrations ?? []}

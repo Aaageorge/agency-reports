@@ -41,7 +41,8 @@ export const importBody = z.object({
 });
 
 export const manualSaveBody = z.object({
-  accessToken: z.string().min(1).max(5000),
+  accessToken: z.string().min(1).max(5000).optional(),
+  sessionId: uuid.optional(),
   accountToken: z.string().max(5000).optional(),
   platform: z.enum(["meta_ads", "facebook_page", "instagram"]).optional(),
   externalId: z.string().max(200).optional(),
