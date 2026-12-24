@@ -57,6 +57,7 @@ export async function GET(request: NextRequest) {
   try {
     const redirectUri = `${origin}/api/integrations/meta/callback`;
     const { accessToken } = await exchangeCodeForToken(code, redirectUri);
+    console.log("[meta-oauth] code exchanged for token");
 
     // Extend the ~1h user token to a ~60-day long-lived token.
     let longLived = accessToken;
@@ -72,6 +73,9 @@ export async function GET(request: NextRequest) {
     }
 
     const discovered = await discoverMetaAccounts(longLived);
+    console.log(
+      `[meta-oauth] discovered ${discovered.accounts.length} accounts`
+    );
     if (discovered.accounts.length === 0) {
       return fail(origin, "No ad accounts, Pages or Instagram accounts found.");
     }
@@ -99,7 +103,12 @@ export async function GET(request: NextRequest) {
       .single();
 
     if (error || !session?.id) {
-      return fail(origin, "Could not start account picker — please try again.");
+      console.error("[meta-oauth] picker session insert failed:", error);
+      const detail = error?.message ?? "unknown";
+      const hint = /relation .* does not exist|42P01|schema cache/i.test(detail)
+        ? " — run supabase/connect-accounts.sql in the Supabase SQL editor"
+        : "";
+      return fail(origin, `Could not start account picker${hint}`);
     }
 
     const res = NextResponse.redirect(
