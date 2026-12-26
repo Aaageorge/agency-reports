@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { hasAccess, type Plan } from "@/lib/plan-access";
@@ -11,7 +11,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Settings, ShieldCheck, Bell, KeyRound, CheckCircle2 } from "lucide-react";
+import { Settings, ShieldCheck, Bell, KeyRound, CheckCircle2, MonitorSmartphone, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const TABS = [
@@ -35,8 +35,25 @@ export function SettingsTabs({ userPlan }: { userPlan: Plan }) {
     "Marketing emails": false,
   });
   const [prefsSaved, setPrefsSaved] = useState(false);
+  const [devices, setDevices] = useState<
+    { id: string; device_info: Record<string, unknown>; ip_address: string | null; last_seen: string }[]
+  >([]);
+  const [devicesLoaded, setDevicesLoaded] = useState(false);
 
   const apiAllowed = hasAccess(userPlan, "pro");
+
+  useEffect(() => {
+    fetch("/api/auth/devices")
+      .then((r) => (r.ok ? r.json() : { devices: [] }))
+      .then((d) => setDevices(d.devices ?? []))
+      .catch(() => {})
+      .finally(() => setDevicesLoaded(true));
+  }, []);
+
+  async function removeDevice(id: string) {
+    const res = await fetch(`/api/auth/devices?id=${id}`, { method: "DELETE" });
+    if (res.ok) setDevices((prev) => prev.filter((d) => d.id !== id));
+  }
 
   function flash(type: "success" | "error", text: string) {
     setMessage({ type, text });
@@ -175,6 +192,51 @@ export function SettingsTabs({ userPlan }: { userPlan: Plan }) {
                   <div className="text-sm text-muted-foreground">Coming soon</div>
                 </div>
                 <Badge variant="secondary">Soon</Badge>
+              </div>
+              <div className="space-y-3 rounded-lg border p-4">
+                <div className="flex items-center gap-2 font-medium">
+                  <MonitorSmartphone className="h-4 w-4" />
+                  Signed-in devices
+                </div>
+                {!devicesLoaded ? (
+                  <p className="text-sm text-muted-foreground">Loading…</p>
+                ) : devices.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">
+                    No devices recorded yet. Your devices appear here after you sign in.
+                  </p>
+                ) : (
+                  <ul className="divide-y">
+                    {devices.map((d) => {
+                      const info = d.device_info ?? {};
+                      const label =
+                        (info.platform as string) ||
+                        ((info.userAgent as string) ?? "").split(" ")[0] ||
+                        "Unknown device";
+                      return (
+                        <li key={d.id} className="flex items-center justify-between gap-3 py-2.5">
+                          <div className="min-w-0 text-sm">
+                            <div className="truncate font-medium">{label}</div>
+                            <div className="truncate text-xs text-muted-foreground">
+                              {[info.screen, info.timezone, d.ip_address]
+                                .filter(Boolean)
+                                .join(" · ")}
+                              {" · last seen "}
+                              {new Date(d.last_seen).toLocaleDateString()}
+                            </div>
+                          </div>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => removeDevice(d.id)}
+                            aria-label="Remove device"
+                          >
+                            <Trash2 className="h-4 w-4 text-muted-foreground" />
+                          </Button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
               </div>
               <div className="flex items-center justify-between rounded-lg border border-destructive/40 p-4">
                 <div>

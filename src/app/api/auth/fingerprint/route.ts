@@ -83,13 +83,23 @@ export async function POST(request: Request) {
 
   let suspicious = false;
   let reason: string | null = null;
+  let blocked = false;
 
   if (sharedWith.length > 0) {
     suspicious = true;
-    reason = `Device shared with ${sharedWith.length} other account(s)`;
+    // 2+ OTHER accounts on this device = 3rd+ account → hard block.
+    // 1 other account = flag for review only.
+    blocked = sharedWith.length >= 2;
+    reason = blocked
+      ? `Device shared with ${sharedWith.length + 1} accounts — free-tier abuse suspected`
+      : `Device shared with ${sharedWith.length} other account(s)`;
     await db
       .from("profiles")
-      .update({ is_suspicious: true, suspicious_reason: reason })
+      .update({
+        is_suspicious: true,
+        suspicious_reason: reason,
+        ...(blocked ? { abuse_blocked: true } : {}),
+      })
       .eq("id", user.id);
     void logAudit({
       actorId: user.id,
@@ -114,5 +124,5 @@ export async function POST(request: Request) {
     });
   }
 
-  return NextResponse.json({ ok: true, suspicious, reason });
+  return NextResponse.json({ ok: true, suspicious, blocked, reason });
 }

@@ -27,6 +27,19 @@ export async function POST(request: Request) {
   if (!parsed.ok) return parsed.response;
   const { name, template_id, template_sections } = parsed.data;
 
+  // Abuse-blocked accounts (3+ signups on one device) can't consume slots.
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("abuse_blocked")
+    .eq("id", user.id)
+    .maybeSingle();
+  if (profile?.abuse_blocked) {
+    return NextResponse.json(
+      { error: "This account has been flagged for review. Please contact support." },
+      { status: 403 }
+    );
+  }
+
   // Enforce plan client limit via consumed_client_slots — soft-deleted
   // clients keep their slot, so the counter (not the row count) is truth.
   const { data: subscription } = await supabase

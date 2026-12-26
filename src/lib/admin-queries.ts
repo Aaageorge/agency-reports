@@ -191,7 +191,7 @@ export async function getAdminClients() {
   const { data } = await db
     .from("clients")
     .select(
-      "id, name, slug, is_published, created_at, agency_id, profiles(agency_name), integrations(id, platform, account_name, status, last_sync_at, last_sync_status)"
+      "id, name, slug, is_published, deleted_at, created_at, agency_id, profiles(agency_name), integrations(id, platform, account_name, status, last_sync_at, last_sync_status)"
     )
     .order("created_at", { ascending: false })
     .limit(200);
@@ -203,7 +203,7 @@ export async function getAdminClientDetail(clientId: string) {
   const [{ data: client }, { data: integrations }] = await Promise.all([
     db
       .from("clients")
-      .select("id, name, slug, is_published, primary_color, created_at, agency_id, profiles(agency_name)")
+      .select("id, name, slug, is_published, deleted_at, primary_color, created_at, agency_id, profiles(agency_name)")
       .eq("id", clientId)
       .maybeSingle(),
     db

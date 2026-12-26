@@ -1,7 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Search, X, Plug, FileText, AlertTriangle } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Search, X, Plug, FileText, AlertTriangle, RotateCcw } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -21,6 +22,7 @@ interface ClientRow {
   name: string;
   slug: string;
   is_published: boolean;
+  deleted_at: string | null;
   created_at: string;
   agency_id: string;
   profiles: { agency_name: string } | { agency_name: string }[] | null;
@@ -53,9 +55,11 @@ function MetricChips({ metrics }: { metrics: Record<string, unknown> }) {
 }
 
 export function ClientsManager({ clients }: { clients: ClientRow[] }) {
+  const router = useRouter();
   const [query, setQuery] = useState("");
   const [detail, setDetail] = useState<Detail | null>(null);
   const [loadingDetail, setLoadingDetail] = useState(false);
+  const [restoring, setRestoring] = useState(false);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -73,6 +77,23 @@ export function ClientsManager({ clients }: { clients: ClientRow[] }) {
       if (res.ok) setDetail(await res.json());
     } finally {
       setLoadingDetail(false);
+    }
+  }
+
+  async function restoreClient(id: string) {
+    setRestoring(true);
+    try {
+      const res = await fetch(`/api/admin/clients/${id}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "restore" }),
+      });
+      if (res.ok) {
+        setDetail(null);
+        router.refresh();
+      }
+    } finally {
+      setRestoring(false);
     }
   }
 
@@ -123,7 +144,9 @@ export function ClientsManager({ clients }: { clients: ClientRow[] }) {
                         {lastSync ? new Date(lastSync).toLocaleString() : "Never"}
                       </td>
                       <td className="py-3 pr-4">
-                        {c.is_published ? (
+                        {c.deleted_at ? (
+                          <Badge variant="destructive">Deleted</Badge>
+                        ) : c.is_published ? (
                           <Badge variant="default"><FileText className="mr-1 h-3 w-3" />Published</Badge>
                         ) : (
                           <Badge variant="outline">Draft</Badge>
@@ -165,7 +188,25 @@ export function ClientsManager({ clients }: { clients: ClientRow[] }) {
                   <div><dt className="text-muted-foreground">Slug</dt><dd className="font-medium">{detail.client.slug}</dd></div>
                   <div><dt className="text-muted-foreground">Report</dt><dd>{detail.client.is_published ? "Published" : "Draft"}</dd></div>
                   <div><dt className="text-muted-foreground">Created</dt><dd>{new Date(detail.client.created_at).toLocaleDateString()}</dd></div>
+                  {detail.client.deleted_at && (
+                    <div className="col-span-2">
+                      <dt className="text-muted-foreground">Deleted at</dt>
+                      <dd className="font-medium text-destructive">{new Date(detail.client.deleted_at).toLocaleString()}</dd>
+                    </div>
+                  )}
                 </dl>
+
+                {detail.client.deleted_at && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={restoring}
+                    onClick={() => restoreClient(detail.client!.id)}
+                  >
+                    <RotateCcw className="mr-1 h-4 w-4" />
+                    {restoring ? "Restoring…" : "Restore client"}
+                  </Button>
+                )}
 
                 <div>
                   <h3 className="mb-2 text-sm font-semibold">Integrations ({detail.integrations.length})</h3>

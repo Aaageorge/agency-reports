@@ -33,10 +33,15 @@ drop policy if exists "device_fp_update_own" on public.device_fingerprints;
 create policy "device_fp_update_own" on public.device_fingerprints
   for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
 
+drop policy if exists "device_fp_delete_own" on public.device_fingerprints;
+create policy "device_fp_delete_own" on public.device_fingerprints
+  for delete using (auth.uid() = user_id);
+
 -- Suspicion flags on profiles --------------------------------------------
 alter table public.profiles
   add column if not exists is_suspicious boolean not null default false,
-  add column if not exists suspicious_reason text;
+  add column if not exists suspicious_reason text,
+  add column if not exists abuse_blocked boolean not null default false;
 
 create index if not exists idx_profiles_suspicious
   on public.profiles (is_suspicious) where is_suspicious;
