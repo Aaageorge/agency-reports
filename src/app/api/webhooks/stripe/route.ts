@@ -7,6 +7,9 @@ const PRICE_PLAN: Record<string, string> = {
   [process.env.NEXT_PUBLIC_STRIPE_PRICE_STARTER ?? ""]: "starter",
   [process.env.NEXT_PUBLIC_STRIPE_PRICE_PRO ?? ""]: "pro",
   [process.env.NEXT_PUBLIC_STRIPE_PRICE_AGENCY ?? ""]: "agency",
+  [process.env.NEXT_PUBLIC_STRIPE_PRICE_STARTER_ANNUAL ?? ""]: "starter",
+  [process.env.NEXT_PUBLIC_STRIPE_PRICE_PRO_ANNUAL ?? ""]: "pro",
+  [process.env.NEXT_PUBLIC_STRIPE_PRICE_AGENCY_ANNUAL ?? ""]: "agency",
 };
 
 export async function POST(request: Request) {
@@ -53,11 +56,15 @@ export async function POST(request: Request) {
 
       const sub = await stripe.subscriptions.retrieve(subId);
       const priceId = sub.items.data[0]?.price?.id ?? "";
+      const price = sub.items.data[0]?.price;
       await upsertSubscription(agencyId, {
         plan: PRICE_PLAN[priceId] ?? session.metadata?.plan ?? "starter",
         status: sub.status === "trialing" ? "trialing" : "active",
         stripe_customer_id: customerId ?? null,
         stripe_subscription_id: subId,
+        stripe_price_id: priceId || null,
+        billing_interval: price?.recurring?.interval === "year" ? "year" : "month",
+        cancel_at_period_end: sub.cancel_at_period_end ?? false,
         current_period_end: new Date(
           (sub.items.data[0]?.current_period_end ?? 0) * 1000
         ).toISOString(),
@@ -84,11 +91,15 @@ export async function POST(request: Request) {
       const agencyId = sub.metadata?.agency_id;
       if (!agencyId) break;
       const priceId = sub.items.data[0]?.price?.id ?? "";
+      const price = sub.items.data[0]?.price;
       await upsertSubscription(agencyId, {
         plan: PRICE_PLAN[priceId] ?? sub.metadata?.plan ?? undefined,
         status: sub.status === "active" || sub.status === "trialing" ? sub.status : "past_due",
         stripe_customer_id: typeof sub.customer === "string" ? sub.customer : sub.customer.id,
         stripe_subscription_id: sub.id,
+        stripe_price_id: priceId || null,
+        billing_interval: price?.recurring?.interval === "year" ? "year" : "month",
+        cancel_at_period_end: sub.cancel_at_period_end ?? false,
         current_period_end: new Date(
           (sub.items.data[0]?.current_period_end ?? 0) * 1000
         ).toISOString(),
@@ -111,7 +122,10 @@ export async function POST(request: Request) {
       const sub = event.data.object as Stripe.Subscription;
       const agencyId = sub.metadata?.agency_id;
       if (!agencyId) break;
-      await upsertSubscription(agencyId, { status: "cancelled" });
+      await upsertSubscription(agencyId, {
+        status: "cancelled",
+        cancel_at_period_end: false,
+      });
       await logAudit({
         actorId: agencyId,
         action: "subscription_cancelled",
@@ -119,6 +133,24 @@ export async function POST(request: Request) {
         targetId: sub.id,
         details: { status: sub.status },
         request,
+      });
+      break;
+    }
+
+    case "invoice.payment_succeeded": {
+      const invoice = event.data.object as Stripe.Invoice;
+      const subRef = invoice.parent?.subscription_details?.subscription;
+      const subId = typeof subRef === "string" ? subRef : subRef?.id;
+      if (!subId) break;
+      const sub = await stripe.subscriptions.retrieve(subId);
+      const agencyId = sub.metadata?.agency_id;
+      if (!agencyId) break;
+      // Successful payment clears past_due and refreshes the period end.
+      await upsertSubscription(agencyId, {
+        status: sub.status === "trialing" ? "trialing" : "active",
+        current_period_end: invoice.period_end
+          ? new Date(invoice.period_end * 1000).toISOString()
+          : undefined,
       });
       break;
     }

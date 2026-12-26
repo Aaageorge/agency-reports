@@ -56,6 +56,50 @@ export async function POST(request: Request) {
   }
 
   const stripe = new Stripe(secretKey);
+
+  // Existing paid subscriber switching plan/interval → update the Stripe
+  // subscription in place with proration instead of a second checkout.
+  const { data: subRow } = await supabase
+    .from("subscriptions")
+    .select("stripe_subscription_id, stripe_price_id, status")
+    .eq("agency_id", user.id)
+    .maybeSingle();
+
+  if (
+    subRow?.stripe_subscription_id &&
+    ["active", "trialing", "past_due"].includes(subRow.status ?? "")
+  ) {
+    if (subRow.stripe_price_id === priceId) {
+      return NextResponse.json({ ok: true, unchanged: true });
+    }
+    try {
+      const stripeSub = await stripe.subscriptions.retrieve(subRow.stripe_subscription_id);
+      const itemId = stripeSub.items.data[0]?.id;
+      if (!itemId) throw new Error("Subscription has no items");
+      await stripe.subscriptions.update(subRow.stripe_subscription_id, {
+        items: [{ id: itemId, price: priceId }],
+        proration_behavior: "create_prorations",
+        metadata: { agency_id: user.id, plan, billing_interval: interval },
+      });
+      await logAudit({
+        actorId: user.id,
+        actorEmail: user.email ?? null,
+        action: "subscription_plan_switch",
+        targetType: "subscription",
+        targetId: subRow.stripe_subscription_id,
+        details: { plan, interval, proration: "create_prorations" },
+        request,
+      });
+      // customer.subscription.updated webhook syncs plan/status to DB.
+      return NextResponse.json({ switched: true });
+    } catch (e) {
+      return NextResponse.json(
+        { error: e instanceof Error ? e.message : "Plan switch failed" },
+        { status: 502 }
+      );
+    }
+  }
+
   const { data: profile } = await supabase
     .from("profiles")
     .select("agency_name")

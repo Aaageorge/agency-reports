@@ -96,6 +96,20 @@ export const PLAN_LIMITS: Record<Plan, PlanFeatureLimits> = {
   },
 };
 
+const ENTITLED_STATUSES = new Set(["active", "trialing", "past_due"]);
+
+/**
+ * Effective plan for limit enforcement: a cancelled/expired paid plan
+ * downgrades to Free even though subscriptions.plan still says "pro".
+ */
+export function effectivePlanId(
+  sub: { plan?: string | null; status?: string | null } | null | undefined
+): Plan {
+  const planId = getPlan(sub?.plan ?? undefined)?.id ?? "free";
+  if (planId === "free") return "free";
+  return ENTITLED_STATUSES.has(sub?.status ?? "") ? planId : "free";
+}
+
 export function hasAccess(userPlan: Plan | string | null | undefined, requiredPlan: Plan): boolean {
   const plan = (userPlan as Plan) ?? "free";
   return (PLAN_HIERARCHY[plan] ?? 0) >= PLAN_HIERARCHY[requiredPlan];

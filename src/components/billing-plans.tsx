@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { motion } from "framer-motion";
 import { Check, X } from "lucide-react";
 import { PAID_PLANS } from "@/lib/plans";
@@ -15,10 +15,12 @@ function fmtMoney(n: number): string {
 }
 
 export function BillingPlans({ currentPlan }: { currentPlan: string | null }) {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const [annual, setAnnual] = useState(searchParams.get("interval") === "year");
   const [loadingPlan, setLoadingPlan] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
   async function handleCheckout(planId: string) {
     setLoadingPlan(planId);
@@ -35,6 +37,15 @@ export function BillingPlans({ currentPlan }: { currentPlan: string | null }) {
       setError(data.error ?? "Checkout failed");
       return;
     }
+    if (data.switched) {
+      setNotice("Plan updated — prorated charge applied to your next invoice.");
+      router.refresh();
+      return;
+    }
+    if (data.unchanged) {
+      setNotice("You're already on this plan and billing interval.");
+      return;
+    }
     if (data.url) window.location.href = data.url;
   }
 
@@ -49,6 +60,7 @@ export function BillingPlans({ currentPlan }: { currentPlan: string | null }) {
         )}
       </div>
       {error && <p className="mb-4 text-sm text-destructive">{error}</p>}
+      {notice && <p className="mb-4 text-sm text-green-600">{notice}</p>}
       <div className="mx-auto grid max-w-5xl gap-6 md:grid-cols-3">
         {PAID_PLANS.map((plan, i) => {
           const isCurrent = currentPlan === plan.id;

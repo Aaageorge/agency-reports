@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { getClientLimit } from "@/lib/plan-access";
+import { effectivePlanId, getClientLimit } from "@/lib/plan-access";
 import { ClientsDashboard } from "@/components/clients-dashboard";
 import type { Client } from "@/lib/types";
 
@@ -19,12 +19,12 @@ export default async function ClientsPage() {
       .order("created_at", { ascending: false }),
     supabase
       .from("subscriptions")
-      .select("plan, consumed_client_slots")
+      .select("plan, status, consumed_client_slots")
       .eq("agency_id", user.id)
       .maybeSingle(),
   ]);
 
-  const limit = getClientLimit(subscription?.plan);
+  const limit = getClientLimit(effectivePlanId(subscription));
   const count = clients?.length ?? 0;
   // Soft-deleted clients keep their slot — the counter is the source of truth.
   const consumed = subscription?.consumed_client_slots ?? count;

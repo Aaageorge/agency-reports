@@ -44,13 +44,14 @@ export async function POST(request: Request) {
   // clients keep their slot, so the counter (not the row count) is truth.
   const { data: subscription } = await supabase
     .from("subscriptions")
-    .select("plan, consumed_client_slots")
+    .select("plan, status, consumed_client_slots")
     .eq("agency_id", user.id)
     .maybeSingle();
   const { getPlan } = await import("@/lib/plans");
-  const { getClientLimit } = await import("@/lib/plan-access");
-  const plan = getPlan(subscription?.plan) ?? getPlan("free")!;
-  const clientLimit = getClientLimit(subscription?.plan);
+  const { getClientLimit, effectivePlanId } = await import("@/lib/plan-access");
+  const effectivePlan = effectivePlanId(subscription);
+  const plan = getPlan(effectivePlan) ?? getPlan("free")!;
+  const clientLimit = getClientLimit(effectivePlan);
 
   let consumed = subscription?.consumed_client_slots ?? null;
   if (consumed === null) {

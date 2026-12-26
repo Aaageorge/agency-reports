@@ -108,10 +108,14 @@ export default async function BillingPage({
         </CardHeader>
         <CardContent className="space-y-4">
           {hasActiveSub && plan && (
-            <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+            <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
               <div className="rounded-lg border p-3">
-                <p className="text-2xl font-bold">${plan.price}</p>
-                <p className="text-xs text-muted-foreground">per month</p>
+                <p className="text-2xl font-bold">
+                  ${subscription.billing_interval === "year" ? plan.annualPrice : plan.price}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  {subscription.billing_interval === "year" ? "per year" : "per month"}
+                </p>
               </div>
               <div className="rounded-lg border p-3">
                 <p className="text-2xl font-bold">{plan.clientsLimit === 999 ? "∞" : plan.clientsLimit}</p>
@@ -127,9 +131,26 @@ export default async function BillingPage({
                     ? new Date(subscription.current_period_end).toLocaleDateString()
                     : "—"}
                 </p>
-                <p className="text-xs text-muted-foreground">renews on</p>
+                <p className="text-xs text-muted-foreground">
+                  {subscription.cancel_at_period_end ? "access until" : "renews on"}
+                </p>
+              </div>
+              <div className="rounded-lg border p-3">
+                <p className="text-2xl font-bold capitalize">
+                  {subscription.billing_interval === "year" ? "Yearly" : "Monthly"}
+                </p>
+                <p className="text-xs text-muted-foreground">billing</p>
               </div>
             </div>
+          )}
+          {hasActiveSub && subscription.cancel_at_period_end && (
+            <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-300">
+              Your subscription is set to cancel
+              {subscription.current_period_end
+                ? ` on ${new Date(subscription.current_period_end).toLocaleDateString()}`
+                : ""}
+              . After that you&apos;ll be moved to the Free plan.
+            </p>
           )}
           {hasActiveSub && subscription.stripe_customer_id && <ManageSubscriptionButton />}
         </CardContent>

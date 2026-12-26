@@ -12,8 +12,8 @@ import { parseBody, manualSaveBody } from "@/lib/validation";
 import {
   getPlanLimits,
   platformFamily,
+  effectivePlanId,
   PLAN_HIERARCHY,
-  type Plan,
 } from "@/lib/plan-access";
 
 // POST /api/integrations/manual-save
@@ -160,10 +160,10 @@ export async function POST(request: Request) {
   {
     const { data: sub } = await supabase
       .from("subscriptions")
-      .select("plan")
+      .select("plan, status")
       .eq("agency_id", user.id)
       .maybeSingle();
-    const planKey = ((sub?.plan as string | undefined) ?? "free") as Plan;
+    const planKey = effectivePlanId(sub);
     const limits = getPlanLimits(planKey);
     const newFamily = platformFamily(platform);
 
