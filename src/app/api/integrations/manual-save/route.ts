@@ -9,6 +9,12 @@ import {
   MetaError,
 } from "@/lib/meta";
 import { parseBody, manualSaveBody } from "@/lib/validation";
+import {
+  getPlanLimits,
+  platformFamily,
+  PLAN_HIERARCHY,
+  type Plan,
+} from "@/lib/plan-access";
 
 // POST /api/integrations/manual-save
 //
@@ -147,6 +153,49 @@ export async function POST(request: Request) {
   }
   if (!(platform in PLATFORM_DAYS)) {
     return NextResponse.json({ error: `Unsupported platform: ${platform}` }, { status: 400 });
+  }
+
+  // ---------- Plan platform-family enforcement ----------
+  // Free tier = Meta family only; paid tiers = all families.
+  {
+    const { data: sub } = await supabase
+      .from("subscriptions")
+      .select("plan")
+      .eq("agency_id", user.id)
+      .maybeSingle();
+    const planKey = ((sub?.plan as string | undefined) ?? "free") as Plan;
+    const limits = getPlanLimits(planKey);
+    const newFamily = platformFamily(platform);
+
+    // Free tier: hard-block non-Meta families.
+    if ((PLAN_HIERARCHY[planKey] ?? 0) === 0 && newFamily !== "meta") {
+      return NextResponse.json(
+        { error: "The Free plan supports Meta only. Upgrade to Pro for all platforms." },
+        { status: 403 }
+      );
+    }
+
+    // General family-count check for any plan with a finite limit.
+    if (limits.platforms < 4) {
+      const serviceCheck = createServiceClient();
+      const { data: existing } = await serviceCheck
+        .from("integrations")
+        .select("platform")
+        .eq("agency_id", user.id);
+      const families = new Set(
+        (existing ?? []).map((r: { platform: string }) => platformFamily(r.platform))
+      );
+      const isReconnect = (existing ?? []).some(
+        (r: { platform: string; external_id?: string }) =>
+          r.platform === platform
+      );
+      if (!families.has(newFamily) && !isReconnect && families.size >= limits.platforms) {
+        return NextResponse.json(
+          { error: `Your plan allows ${limits.platforms} platform${limits.platforms === 1 ? "" : "s"}. Upgrade to connect more.` },
+          { status: 403 }
+        );
+      }
+    }
   }
 
   // Validate client ownership when assigning.

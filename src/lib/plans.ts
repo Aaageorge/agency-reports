@@ -4,7 +4,8 @@ export type SubscriptionStatus = "active" | "past_due" | "cancelled" | "trialing
 export interface Plan {
   id: PlanId;
   name: string;
-  price: number;
+  price: number; // monthly USD
+  annualPrice: number; // yearly USD (20% off monthly×12)
   description: string;
   features: string[];
   disabledFeatures?: string[];
@@ -12,61 +13,70 @@ export interface Plan {
   highlighted?: boolean;
 }
 
+// Annual = monthly × 12 × 0.8 (20% discount).
+export const ANNUAL_DISCOUNT = 0.8;
+
+export function annualPrice(monthly: number): number {
+  return Math.round(monthly * 12 * ANNUAL_DISCOUNT * 100) / 100;
+}
+
 export const PLANS: Plan[] = [
   {
     id: "free",
     name: "Free",
     price: 0,
-    description: "Free forever — perfect for trying it with your first clients",
-    clientsLimit: 3,
+    annualPrice: 0,
+    description: "Free forever — perfect for trying it with your first client",
+    clientsLimit: 1,
     features: [
-      "Up to 3 clients",
-      "Manual CSV import",
+      "1 client slot",
+      "Meta Ads only",
+      "Unlimited team members",
       "Basic reports",
-      "Live dashboard sharing",
       "PDF export",
     ],
     disabledFeatures: [
       "Daily auto-sync",
       "White-label branding",
+      "API access",
       "Priority support",
     ],
   },
   {
     id: "pro",
     name: "Pro",
-    price: 29,
+    price: 39.99,
+    annualPrice: annualPrice(39.99), // 383.90
     description: "For growing agencies",
-    clientsLimit: 10,
+    clientsLimit: 5,
     features: [
-      "Up to 10 clients",
-      "Daily auto-sync (Meta, GA4, FB, IG)",
-      "PDF export",
-      "Live dashboard sharing",
-      "Basic templates",
-      "Email support (< 24h response)",
-    ],
-    disabledFeatures: [
-      "White-label branding",
-      "Team members",
+      "Up to 5 clients",
+      "All platforms (Meta, Google, GA4, TikTok)",
+      "Unlimited team members",
+      "White-label reports",
       "API access",
+      "Daily auto-sync",
+      "PDF export",
+      "Email support (< 24h response)",
     ],
   },
   {
     id: "agency",
     name: "Agency",
-    price: 49,
+    price: 59.99,
+    annualPrice: annualPrice(59.99), // 575.90
     description: "For agencies that live on client reporting",
-    clientsLimit: 999,
+    clientsLimit: 20,
     highlighted: true,
     features: [
-      "Unlimited clients",
-      "Daily auto-sync (Meta, GA4, FB, IG)",
-      "White-label PDFs (your logo, your colors)",
+      "Up to 20 clients",
+      "All platforms (Meta, Google, GA4, TikTok)",
+      "Unlimited team members",
+      "White-label reports",
+      "API access",
+      "Daily auto-sync",
       "Priority support (< 4h response)",
       "Advanced templates",
-      "Team members (up to 5)",
-      "API access",
     ],
   },
 ];

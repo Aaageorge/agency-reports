@@ -17,15 +17,16 @@ const FREE_PLAN = {
   cta: "Start free",
   href: "/signup",
   features: [
-    "Up to 3 clients",
-    "Manual CSV import",
+    "1 client slot",
+    "Meta Ads only",
+    "Unlimited team members",
     "Basic reports",
-    "Live dashboard sharing",
     "PDF export",
   ],
   disabledFeatures: [
     "Daily auto-sync",
     "White-label branding",
+    "API access",
     "Priority support",
   ],
 };
@@ -39,15 +40,16 @@ const AGENCY_PERKS = [
 ];
 
 const ROI_TEXT: Record<string, string> = {
-  pro: "Manage 10 clients, save 40 hours/month",
-  agency: "Manage unlimited clients, save 20+ hours/month",
+  pro: "Manage 5 clients, save 40 hours/month",
+  agency: "Manage 20 clients, save 20+ hours/month",
 };
+
+function fmtMoney(n: number): string {
+  return n % 1 === 0 ? String(n) : n.toFixed(2);
+}
 
 export function PricingCards() {
   const [annual, setAnnual] = useState(false);
-
-  const priceFor = (monthly: number) =>
-    annual ? Math.round(monthly * 10) : monthly;
 
   return (
     <div>
@@ -72,13 +74,13 @@ export function PricingCards() {
         </button>
         <span className={cn("text-sm", annual ? "font-semibold" : "text-muted-foreground")}>
           Annual
-          <Badge variant="secondary" className="ml-2">Save 17%</Badge>
+          <Badge variant="secondary" className="ml-2">Save 20%</Badge>
         </span>
       </div>
 
       {annual && (
         <p className="mb-6 text-center text-sm text-muted-foreground">
-          Annual billing — contact us for discount codes. Prices shown are annual totals.
+          Annual billing — 20% off. Prices shown are annual totals.
         </p>
       )}
 
@@ -120,7 +122,7 @@ export function PricingCards() {
 
         {/* Paid */}
         {PAID_PLANS.map((plan, i) => {
-          const yearly = priceFor(plan.price);
+          const yearly = plan.annualPrice;
           return (
             <motion.div
               key={plan.id}
@@ -143,14 +145,17 @@ export function PricingCards() {
                   <CardTitle>{plan.name}</CardTitle>
                   <CardDescription>{plan.description}</CardDescription>
                   <div className="pt-2">
-                    <span className="text-4xl font-bold">${annual ? yearly : plan.price}</span>
+                    <span className="text-4xl font-bold">
+                      ${annual ? fmtMoney(yearly) : fmtMoney(plan.price)}
+                    </span>
                     <span className="text-muted-foreground">
                       {annual ? "/year" : "/month"}
                     </span>
                   </div>
                   {annual && (
                     <p className="text-xs text-muted-foreground">
-                      ${plan.price * 12}/yr value — save ${plan.price * 12 - yearly}
+                      ${fmtMoney(plan.price * 12)}/yr value — save $
+                      {fmtMoney(plan.price * 12 - yearly)}
                     </p>
                   )}
                 </CardHeader>

@@ -34,15 +34,16 @@ const TESTIMONIALS = [
 ];
 
 const COMPARISON: { feature: string; free: string; pro: string; agency: string }[] = [
-  { feature: "Clients", free: "Up to 3", pro: "Up to 10", agency: "Unlimited" },
-  { feature: "Data sync", free: "Manual CSV import", pro: "Daily auto-sync (Meta, GA4, FB, IG)", agency: "Daily auto-sync (Meta, GA4, FB, IG)" },
+  { feature: "Clients", free: "1", pro: "Up to 5", agency: "Up to 20" },
+  { feature: "Platforms", free: "Meta only", pro: "All (Meta, Google, GA4, TikTok)", agency: "All (Meta, Google, GA4, TikTok)" },
+  { feature: "Data sync", free: "Manual", pro: "Daily auto-sync", agency: "Daily auto-sync" },
   { feature: "Reports", free: "Basic", pro: "Professional", agency: "Professional + AI insights" },
-  { feature: "White-label PDFs", free: "—", pro: "—", agency: "✓ (your logo, your colors)" },
+  { feature: "White-label PDFs", free: "—", pro: "✓", agency: "✓" },
   { feature: "Live dashboard sharing", free: "✓", pro: "✓", agency: "✓" },
   { feature: "PDF export", free: "✓", pro: "✓", agency: "✓" },
   { feature: "Templates", free: "Basic", pro: "Basic", agency: "Advanced" },
-  { feature: "Team members", free: "1", pro: "1", agency: "Up to 5" },
-  { feature: "API access", free: "—", pro: "—", agency: "✓" },
+  { feature: "Team members", free: "Unlimited", pro: "Unlimited", agency: "Unlimited" },
+  { feature: "API access", free: "—", pro: "✓", agency: "✓" },
   { feature: "Support", free: "Community", pro: "Email (< 24h)", agency: "Priority (< 4h response)" },
 ];
 
@@ -55,7 +56,7 @@ export default function PricingPage() {
           Simple pricing. No per-client fees. No surprises.
         </h1>
         <p className="mx-auto mt-4 max-w-xl text-lg text-muted-foreground">
-          Start free with 3 clients. Upgrade when your agency is ready to scale.
+          Start free with 1 client. Upgrade when your agency is ready to scale.
         </p>
         <div className="mt-8 flex flex-col items-center gap-2">
           <Button size="lg" asChild>

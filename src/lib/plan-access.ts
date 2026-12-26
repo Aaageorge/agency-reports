@@ -10,8 +10,31 @@ export const PLAN_HIERARCHY: Record<Plan, number> = {
   agency: 3,
 };
 
+export type PlatformFamily = "meta" | "google" | "ga4" | "tiktok" | string;
+
+// Map a concrete platform slug to its billing family. Meta's three surfaces
+// (ads, page, instagram) count as ONE platform family.
+export function platformFamily(platform: string): PlatformFamily {
+  switch (platform) {
+    case "meta_ads":
+    case "facebook_page":
+    case "instagram":
+      return "meta";
+    case "ga4":
+      return "ga4";
+    case "google_ads":
+      return "google";
+    case "tiktok_ads":
+      return "tiktok";
+    default:
+      return platform;
+  }
+}
+
 export interface PlanFeatureLimits {
   clients: number;
+  /** Max distinct platform families the agency may connect. */
+  platforms: number;
   pages: number;
   templates: number;
   aiInsights: boolean;
@@ -24,18 +47,20 @@ export interface PlanFeatureLimits {
 
 export const PLAN_LIMITS: Record<Plan, PlanFeatureLimits> = {
   free: {
-    clients: 3,
+    clients: 1,
+    platforms: 1, // Meta family only
     pages: 5,
     templates: 1,
     aiInsights: false,
     whiteLabel: false,
-    team: 1,
+    team: Infinity, // unlimited team members
     api: false,
     scheduledReports: false,
     alerts: false,
   },
   starter: {
     clients: 3,
+    platforms: 4,
     pages: 20,
     templates: 5,
     aiInsights: false,
@@ -46,23 +71,25 @@ export const PLAN_LIMITS: Record<Plan, PlanFeatureLimits> = {
     alerts: false,
   },
   pro: {
-    clients: 10,
+    clients: 5,
+    platforms: 4,
     pages: Infinity,
     templates: 20,
     aiInsights: false,
-    whiteLabel: false,
-    team: 1,
-    api: false,
+    whiteLabel: true,
+    team: Infinity,
+    api: true,
     scheduledReports: true,
     alerts: false,
   },
   agency: {
-    clients: Infinity,
+    clients: 20,
+    platforms: 4,
     pages: Infinity,
     templates: Infinity,
     aiInsights: true,
     whiteLabel: "full",
-    team: 5,
+    team: Infinity,
     api: true,
     scheduledReports: true,
     alerts: true,
@@ -83,4 +110,21 @@ export function getClientLimit(planId: string | null | undefined): number {
   const limits = getPlanLimits(planId);
   if (limits.clients !== undefined) return limits.clients;
   return getPlan(planId)?.clientsLimit ?? 1;
+}
+
+/**
+ * Returns the set of platform families the plan allows, or null when the
+ * plan allows all families (platforms >= number of known families).
+ */
+export function allowedPlatformFamilies(
+  plan: Plan | string | null | undefined
+): Set<PlatformFamily> | null {
+  const limit = getPlanLimits(plan).platforms;
+  const all: PlatformFamily[] = ["meta", "google", "ga4", "tiktok"];
+  if (limit >= all.length) return null;
+  // Free tier: Meta only.
+  if ((PLAN_HIERARCHY[(plan as Plan) ?? "free"] ?? 0) === 0) {
+    return new Set(["meta"]);
+  }
+  return new Set(all.slice(0, limit));
 }
