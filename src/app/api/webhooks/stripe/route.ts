@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import Stripe from "stripe";
 import { createClient } from "@supabase/supabase-js";
 import { logAudit } from "@/lib/audit";
+import { planForPriceId } from "@/lib/stripe-prices";
 
 const PRICE_PLAN: Record<string, string> = {
   [process.env.NEXT_PUBLIC_STRIPE_PRICE_STARTER ?? ""]: "starter",
@@ -11,6 +12,10 @@ const PRICE_PLAN: Record<string, string> = {
   [process.env.NEXT_PUBLIC_STRIPE_PRICE_PRO_ANNUAL ?? ""]: "pro",
   [process.env.NEXT_PUBLIC_STRIPE_PRICE_AGENCY_ANNUAL ?? ""]: "agency",
 };
+
+function planForPrice(priceId: string): string | null {
+  return PRICE_PLAN[priceId] ?? planForPriceId(priceId);
+}
 
 export async function POST(request: Request) {
   const secretKey = process.env.STRIPE_SECRET_KEY;
@@ -58,7 +63,7 @@ export async function POST(request: Request) {
       const priceId = sub.items.data[0]?.price?.id ?? "";
       const price = sub.items.data[0]?.price;
       await upsertSubscription(agencyId, {
-        plan: PRICE_PLAN[priceId] ?? session.metadata?.plan ?? "starter",
+        plan: planForPrice(priceId) ?? session.metadata?.plan ?? "starter",
         status: sub.status === "trialing" ? "trialing" : "active",
         stripe_customer_id: customerId ?? null,
         stripe_subscription_id: subId,
@@ -76,7 +81,7 @@ export async function POST(request: Request) {
         targetType: "subscription",
         targetId: subId,
         details: {
-          plan: session.metadata?.plan ?? PRICE_PLAN[priceId] ?? null,
+          plan: session.metadata?.plan ?? planForPrice(priceId),
           amount: session.amount_total,
           currency: session.currency,
         },
@@ -93,7 +98,7 @@ export async function POST(request: Request) {
       const priceId = sub.items.data[0]?.price?.id ?? "";
       const price = sub.items.data[0]?.price;
       await upsertSubscription(agencyId, {
-        plan: PRICE_PLAN[priceId] ?? sub.metadata?.plan ?? undefined,
+        plan: planForPrice(priceId) ?? sub.metadata?.plan,
         status: sub.status === "active" || sub.status === "trialing" ? sub.status : "past_due",
         stripe_customer_id: typeof sub.customer === "string" ? sub.customer : sub.customer.id,
         stripe_subscription_id: sub.id,
@@ -111,7 +116,7 @@ export async function POST(request: Request) {
         targetId: sub.id,
         details: {
           status: sub.status,
-          plan: PRICE_PLAN[priceId] ?? sub.metadata?.plan ?? null,
+          plan: sub.metadata?.plan ?? planForPrice(priceId),
         },
         request,
       });

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import Stripe from "stripe";
 import { createClient } from "@/lib/supabase/server";
 import { PLANS } from "@/lib/plans";
+import { priceIdFor } from "@/lib/stripe-prices";
 import { rateLimit, apiLimiter } from "@/lib/rate-limit";
 import { logAudit } from "@/lib/audit";
 import { parseBody, checkoutBody } from "@/lib/validation";
@@ -9,11 +10,7 @@ import { parseBody, checkoutBody } from "@/lib/validation";
 const FREE_PLAN = "free";
 
 const PRICE_ENV: Record<string, string | undefined> = {
-  "pro:month": process.env.NEXT_PUBLIC_STRIPE_PRICE_PRO,
-  "agency:month": process.env.NEXT_PUBLIC_STRIPE_PRICE_AGENCY,
   "starter:month": process.env.NEXT_PUBLIC_STRIPE_PRICE_STARTER,
-  "pro:year": process.env.NEXT_PUBLIC_STRIPE_PRICE_PRO_ANNUAL,
-  "agency:year": process.env.NEXT_PUBLIC_STRIPE_PRICE_AGENCY_ANNUAL,
   "starter:year": process.env.NEXT_PUBLIC_STRIPE_PRICE_STARTER_ANNUAL,
 };
 
@@ -39,7 +36,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid plan" }, { status: 400 });
   }
 
-  const priceId = PRICE_ENV[`${plan}:${interval}`];
+  const priceId = PRICE_ENV[`${plan}:${interval}`] ?? priceIdFor(plan, interval);
   const secretKey = process.env.STRIPE_SECRET_KEY;
   const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
 

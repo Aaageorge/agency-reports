@@ -10,7 +10,7 @@ export function DeleteReportButton({ clientId, clientName }: { clientId: string;
   const router = useRouter();
 
   async function handleDelete() {
-    if (!confirm(`Delete "${clientName}" and its report? This cannot be undone.`)) return;
+    if (!confirm(`Delete "${clientName}" and its report? This cannot be undone. The client slot stays consumed against your plan limit — deleting does not free it up.`)) return;
     setDeleting(true);
     const res = await fetch(`/api/clients/${clientId}`, { method: "DELETE" });
     setDeleting(false);
