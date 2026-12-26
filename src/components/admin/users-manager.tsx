@@ -206,7 +206,17 @@ export function UsersManager({ users }: { users: AdminUserRow[] }) {
                 {pageRows.map((u) => (
                   <tr key={u.id} className="border-b transition-colors last:border-0 hover:bg-muted/50 even:bg-muted/20">
                     <td className="py-3 pr-4 font-medium">{u.agencyName}</td>
-                    <td className="py-3 pr-4">{u.email}</td>
+                    <td className="py-3 pr-4">
+                      <div className="flex items-center gap-1.5">
+                        {u.email}
+                        {u.isSuspicious && (
+                          <Badge variant="destructive" title={u.suspiciousReason ?? "Suspicious account"}>
+                            <AlertTriangle className="mr-1 h-3 w-3" />
+                            suspicious
+                          </Badge>
+                        )}
+                      </div>
+                    </td>
                     <td className="py-3 pr-4">
                       <Badge variant={u.role === "admin" ? "default" : "outline"}>
                         <span className={cn("mr-1.5 h-1.5 w-1.5 rounded-full", u.role === "admin" ? "bg-white" : "bg-slate-400")} />

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
+import { getDeviceFingerprint } from "@/lib/fingerprint";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -16,6 +17,23 @@ export function AuthFormClient({ mode }: { mode: "login" | "signup" }) {
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const isLogin = mode === "login";
+
+  // Fire-and-forget device fingerprint report after a successful auth.
+  async function reportFingerprint() {
+    try {
+      const fp = await getDeviceFingerprint();
+      await fetch("/api/auth/fingerprint", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          fingerprint_hash: fp.hash,
+          device_info: fp.info,
+        }),
+      });
+    } catch {
+      // Fingerprinting must never break login/signup.
+    }
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -31,6 +49,7 @@ export function AuthFormClient({ mode }: { mode: "login" | "signup" }) {
         setLoading(false);
         return;
       }
+      void reportFingerprint();
       router.push("/dashboard");
       router.refresh();
     } else {
@@ -45,6 +64,7 @@ export function AuthFormClient({ mode }: { mode: "login" | "signup" }) {
         return;
       }
       if (data.session) {
+        void reportFingerprint();
         router.push("/dashboard");
         router.refresh();
       } else {
