@@ -21,7 +21,7 @@ export async function GET(request: Request) {
   const supabase = createServiceClient();
   const { data: integrations, error } = await supabase
     .from("integrations")
-    .select("id, agency_id, platform, status")
+    .select("id, agency_id, client_id, platform, status")
     .in("platform", META_PLATFORMS)
     .eq("status", "active");
 
@@ -41,16 +41,26 @@ export async function GET(request: Request) {
     );
     settled.forEach((r, j) => {
       const t = batch[j];
-      results.push({
-        id: t.id,
+      const ok = r.status === "fulfilled" && r.value.success;
+      const rows = r.status === "fulfilled" ? r.value.rowsWritten ?? 0 : 0;
+      const err =
+        r.status === "fulfilled"
+          ? r.value.error
+          : r.reason instanceof Error
+            ? r.reason.message
+            : "unknown";
+      results.push({ id: t.id, platform: t.platform, ok, error: err });
+
+      // Persist a sync_logs row (service role bypasses RLS).
+      void supabase.from("sync_logs").insert({
+        agency_id: t.agency_id,
+        client_id: t.client_id ?? null,
+        integration_id: t.id,
         platform: t.platform,
-        ok: r.status === "fulfilled" && r.value.success,
-        error:
-          r.status === "fulfilled"
-            ? r.value.error
-            : r.reason instanceof Error
-              ? r.reason.message
-              : "unknown",
+        status: ok ? "success" : "failed",
+        records_synced: rows,
+        error_message: ok ? null : String(err ?? "").slice(0, 500),
+        completed_at: new Date().toISOString(),
       });
     });
   }

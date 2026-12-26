@@ -45,10 +45,19 @@ export async function POST(request: Request) {
   });
 
   async function upsertSubscription(agencyId: string, fields: Record<string, unknown>) {
-    await supabase.from("subscriptions").upsert(
+    const { error } = await supabase.from("subscriptions").upsert(
       { agency_id: agencyId, updated_at: new Date().toISOString(), ...fields },
       { onConflict: "agency_id" }
     );
+    if (error) {
+      // Returning 500 makes Stripe retry — silent data loss is worse.
+      console.error("[webhook] subscription upsert failed", {
+        agencyId,
+        event: event.type,
+        error: error.message,
+      });
+      throw new Error(`Subscription upsert failed: ${error.message}`);
+    }
   }
 
   switch (event.type) {

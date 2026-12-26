@@ -45,6 +45,17 @@ export const adminLimiter = makeLimiter("rl:admin", 5, "1 m");
 
 type Limiter = NonNullable<ReturnType<typeof makeLimiter>>;
 
+/** Per-key hourly limiter for the public API (plan-based quotas). */
+export function hourlyApiLimiter(maxPerHour: number): Limiter | null {
+  if (!redis) return null;
+  return new Ratelimit({
+    redis,
+    limiter: Ratelimit.slidingWindow(maxPerHour, "1 h"),
+    prefix: `rl:apikey:${maxPerHour}`,
+    analytics: false,
+  });
+}
+
 /**
  * Returns a 429 Response when the caller exceeds the limit, or null to
  * continue. Keyed by client IP (x-forwarded-for) by default.

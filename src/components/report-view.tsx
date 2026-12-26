@@ -140,10 +140,13 @@ const fetcher = (url: string): Promise<PublicReportData> =>
 export function ReportView({
   initialData,
   exportOffice = false,
+  showPoweredBy = true,
 }: {
   initialData: PublicReportData;
   // Agency plan unlocks Word/PowerPoint export in addition to PDF.
   exportOffice?: boolean;
+  // Free-tier reports carry the "Powered by" badge; paid plans remove it.
+  showPoweredBy?: boolean;
 }) {
   const [templateIndex, setTemplateIndex] = useState(0);
   const reportUrl = `/api/reports/${initialData.client.slug}${templateIndex > 0 ? `?t=${templateIndex}` : ""}`;
@@ -632,9 +635,11 @@ export function ReportView({
           </motion.div>
         )}
 
-        <footer data-pdf-block className="pt-4 text-center text-xs text-muted-foreground">
-          Powered by Agency Reports
-        </footer>
+        {showPoweredBy && (
+          <footer data-pdf-block className="pt-4 text-center text-xs text-muted-foreground">
+            Powered by Agency Reports
+          </footer>
+        )}
       </main>
     </div>
   );

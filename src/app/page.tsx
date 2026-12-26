@@ -262,7 +262,7 @@ export default function LandingPage() {
                 name: "Pro",
                 price: "$49",
                 period: "/mo",
-                features: ["5 clients", "All platforms", "White-label PDFs"],
+                features: ["5 clients", "Meta today (more coming)", "White-label PDFs"],
                 cta: "Start free trial",
                 href: "/billing?plan=pro",
                 highlight: false,

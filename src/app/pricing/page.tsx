@@ -35,8 +35,8 @@ const TESTIMONIALS = [
 
 const COMPARISON: { feature: string; free: string; pro: string; agency: string }[] = [
   { feature: "Clients", free: "1", pro: "Up to 5", agency: "Up to 20" },
-  { feature: "Platforms", free: "Meta only", pro: "All (Meta, Google, GA4, TikTok)", agency: "All (Meta, Google, GA4, TikTok)" },
-  { feature: "Data sync", free: "Manual", pro: "Daily auto-sync", agency: "Daily auto-sync" },
+  { feature: "Platforms", free: "Meta only", pro: "Meta today — Google, GA4 & TikTok coming Q1 2027", agency: "Meta today — Google, GA4 & TikTok coming Q1 2027" },
+  { feature: "Data sync", free: "Manual", pro: "Daily auto-sync (Meta)", agency: "Daily auto-sync (Meta)" },
   { feature: "Reports", free: "Basic", pro: "Professional", agency: "Professional + AI insights" },
   { feature: "White-label PDFs", free: "—", pro: "✓", agency: "✓" },
   { feature: "Live dashboard sharing", free: "✓", pro: "✓", agency: "✓" },
@@ -44,7 +44,7 @@ const COMPARISON: { feature: string; free: string; pro: string; agency: string }
   { feature: "Word & PowerPoint export", free: "—", pro: "—", agency: "✓" },
   { feature: "Templates", free: "Basic", pro: "Basic", agency: "Advanced" },
   { feature: "Team members", free: "Unlimited", pro: "Unlimited", agency: "Unlimited" },
-  { feature: "API access", free: "—", pro: "✓", agency: "✓" },
+  { feature: "API access", free: "—", pro: "100 req/hr", agency: "1,000 req/hr" },
   { feature: "Support", free: "Community", pro: "Email (< 24h)", agency: "Priority (< 4h response)" },
 ];
 

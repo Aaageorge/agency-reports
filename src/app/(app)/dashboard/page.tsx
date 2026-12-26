@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { createServiceClient } from "@/lib/supabase/service";
+import { acceptPendingInvites, getAgencyContext } from "@/lib/team";
 import { getPlan } from "@/lib/plans";
 import { ClientsDashboard } from "@/components/clients-dashboard";
 import { AIInsightsPanel } from "@/components/ai-insights-panel";
@@ -18,13 +20,24 @@ export default async function DashboardPage() {
   } = await supabase.auth.getUser();
   if (!user) redirect("/login");
 
+  // Auto-accept any pending team invite sent to this email (idempotent).
+  await acceptPendingInvites(user.id, user.email ?? null);
+
+  // Members act inside the owner's agency.
+  const ctx = await getAgencyContext(user.id);
+  const agencyId = ctx.agencyId;
+
   const [{ data: clients }, { data: subscription }] = await Promise.all([
     supabase
       .from("clients")
       .select("*")
-      .eq("agency_id", user.id)
+      .eq("agency_id", agencyId)
       .order("created_at", { ascending: false }),
-    supabase.from("subscriptions").select("*").eq("agency_id", user.id).maybeSingle(),
+    (ctx.isOwner ? supabase : createServiceClient())
+      .from("subscriptions")
+      .select("*")
+      .eq("agency_id", agencyId)
+      .maybeSingle(),
   ]);
 
   const planId = (subscription?.plan ?? "free") as "free" | "starter" | "pro" | "agency";

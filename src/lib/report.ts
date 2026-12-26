@@ -22,7 +22,7 @@ export async function getPublicReportData(
 ): Promise<PublicReportData | null> {
   const { data: client } = await supabase
     .from("clients")
-    .select("id, name, slug, logo_url, primary_color, secondary_color, is_published, template_id, template_sections, templates_applied")
+    .select("id, agency_id, name, slug, logo_url, primary_color, secondary_color, is_published, template_id, template_sections, templates_applied")
     .eq("slug", slug)
     .is("deleted_at", null)
     .maybeSingle();
@@ -315,6 +315,7 @@ export async function getPublicReportData(
 
   return {
     client: {
+      agency_id: client.agency_id,
       name: client.name,
       slug: client.slug,
       logo_url: client.logo_url,

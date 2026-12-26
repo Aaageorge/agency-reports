@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { hasAccess, type Plan } from "@/lib/plan-access";
 import { Button } from "@/components/ui/button";
@@ -11,14 +10,19 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Settings, ShieldCheck, Bell, KeyRound, CheckCircle2, MonitorSmartphone, Trash2 } from "lucide-react";
+import { Settings, ShieldCheck, Bell, KeyRound, CheckCircle2, MonitorSmartphone, Trash2, Users, LifeBuoy } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { TeamPanel } from "@/components/team-panel";
+import { ApiKeysPanel } from "@/components/api-keys-panel";
+import { SupportPanel } from "@/components/support-panel";
 
 const TABS = [
   { id: "general", name: "General", icon: Settings },
   { id: "security", name: "Security", icon: ShieldCheck },
+  { id: "team", name: "Team", icon: Users },
   { id: "notifications", name: "Notifications", icon: Bell },
   { id: "api", name: "API Keys", icon: KeyRound },
+  { id: "support", name: "Support", icon: LifeBuoy },
 ] as const;
 
 const NOTIFICATION_PREFS = ["Email reports", "Weekly digest", "Product updates", "Marketing emails"];
@@ -273,39 +277,11 @@ export function SettingsTabs({ userPlan }: { userPlan: Plan }) {
             </div>
           )}
 
-          {activeTab === "api" && (
-            <div className="space-y-4">
-              <h2 className="font-semibold">API Keys</h2>
-              {!apiAllowed ? (
-                <Card className="border-dashed">
-                  <CardContent className="flex flex-col items-start gap-3 p-6 sm:flex-row sm:items-center sm:justify-between">
-                    <div>
-                      <div className="font-medium">API access is a Pro feature</div>
-                      <div className="text-sm text-muted-foreground">
-                        Generate API keys to integrate Agency Reports with your tools.
-                      </div>
-                    </div>
-                    <Button asChild size="sm">
-                      <Link href="/pricing">Upgrade to Pro</Link>
-                    </Button>
-                  </CardContent>
-                </Card>
-              ) : (
-                <>
-                  <div className="rounded-lg border border-yellow-200 bg-yellow-50 p-4 text-sm text-yellow-800 dark:border-yellow-900 dark:bg-yellow-950/40 dark:text-yellow-300">
-                    API keys let you programmatically read report data. Full API docs are coming soon.
-                  </div>
-                  <div className="flex items-center justify-between rounded-lg border p-4">
-                    <div>
-                      <div className="font-medium">API key</div>
-                      <div className="font-mono text-sm text-muted-foreground">ar_live_••••••••••••••••</div>
-                    </div>
-                    <Badge variant="secondary">Coming soon</Badge>
-                  </div>
-                </>
-              )}
-            </div>
-          )}
+          {activeTab === "team" && <TeamPanel />}
+
+          {activeTab === "api" && <ApiKeysPanel allowed={apiAllowed} />}
+
+          {activeTab === "support" && <SupportPanel plan={userPlan} />}
         </CardContent>
       </Card>
     </div>

@@ -1,5 +1,7 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { createServiceClient } from "@/lib/supabase/service";
+import { getAgencyContext } from "@/lib/team";
 import { effectivePlanId, getClientLimit } from "@/lib/plan-access";
 import { ClientsDashboard } from "@/components/clients-dashboard";
 import type { Client } from "@/lib/types";
@@ -11,16 +13,21 @@ export default async function ClientsPage() {
   } = await supabase.auth.getUser();
   if (!user) redirect("/login");
 
+  // Members act inside the owner's agency — resolve the effective agency id.
+  const ctx = await getAgencyContext(user.id);
+  const agencyId = ctx.agencyId;
+
   const [{ data: clients }, { data: subscription }] = await Promise.all([
     supabase
       .from("clients")
       .select("*")
-      .eq("agency_id", user.id)
+      .eq("agency_id", agencyId)
       .order("created_at", { ascending: false }),
-    supabase
+    // Members can't read the owner's subscription via RLS — use service role.
+    (ctx.isOwner ? supabase : createServiceClient())
       .from("subscriptions")
       .select("plan, status, consumed_client_slots")
-      .eq("agency_id", user.id)
+      .eq("agency_id", agencyId)
       .maybeSingle(),
   ]);
 

@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
 import { parseBody, updateClientBody } from "@/lib/validation";
 import { logAudit } from "@/lib/audit";
+import { effectivePlanId } from "@/lib/plan-access";
 
 const ALLOWED_FIELDS = [
   "name",
@@ -121,9 +122,26 @@ export async function PATCH(request: Request, { params }: { params: { id: string
     return NextResponse.json({ client });
   }
 
+  // White-label branding is a paid feature — strip branding fields for
+  // free-tier agencies instead of erroring (the setup form sends them on
+  // every save).
+  const BRANDING_FIELDS = ["logo_url", "primary_color", "secondary_color"] as const;
+  const touchesBranding = BRANDING_FIELDS.some((f) => f in body);
+  let brandingAllowed = true;
+  if (touchesBranding) {
+    const { data: sub } = await supabase
+      .from("subscriptions")
+      .select("plan, status")
+      .eq("agency_id", user.id)
+      .maybeSingle();
+    brandingAllowed = effectivePlanId(sub) !== "free";
+  }
+
   const updates: Record<string, unknown> = {};
   for (const field of ALLOWED_FIELDS) {
-    if (field in body) updates[field] = body[field];
+    if (!(field in body)) continue;
+    if (!brandingAllowed && (BRANDING_FIELDS as readonly string[]).includes(field)) continue;
+    updates[field] = body[field];
   }
   updates.updated_at = new Date().toISOString();
 

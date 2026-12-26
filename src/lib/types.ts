@@ -71,6 +71,7 @@ export interface PlatformReport {
 
 export interface PublicReportData {
   client: {
+    agency_id?: string;
     name: string;
     slug: string;
     logo_url: string | null;

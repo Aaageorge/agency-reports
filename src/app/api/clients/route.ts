@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
 import { parseBody, createClientBody } from "@/lib/validation";
 import { logAudit } from "@/lib/audit";
+import { getAgencyContext, canWrite } from "@/lib/team";
 
 function slugify(name: string) {
   const base = name
@@ -21,6 +22,19 @@ export async function POST(request: Request) {
   } = await supabase.auth.getUser();
   if (!user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  // Team members: viewers are read-only; writes are owner/admin only and
+  // currently restricted to the owner at RLS level.
+  const teamCtx = await getAgencyContext(user.id);
+  if (!canWrite(teamCtx)) {
+    return NextResponse.json({ error: "Viewers have read-only access" }, { status: 403 });
+  }
+  if (!teamCtx.isOwner) {
+    return NextResponse.json(
+      { error: "Team members can't create clients yet — ask the owner to add them." },
+      { status: 403 }
+    );
   }
 
   const parsed = await parseBody(request, createClientBody);

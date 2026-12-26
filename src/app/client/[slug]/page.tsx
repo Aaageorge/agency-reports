@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { createPublicClient } from "@/lib/supabase/public";
-import { createClient } from "@/lib/supabase/server";
+import { createServiceClient } from "@/lib/supabase/service";
 import { effectivePlanId } from "@/lib/plan-access";
 import { getPublicReportData } from "@/lib/report";
 import { ReportView } from "@/components/report-view";
@@ -51,26 +51,33 @@ export default async function ClientReportPage({
   const data = await getPublicReportData(supabase, params.slug, 0, days);
   if (!data) notFound();
 
-  // Office export formats (Word/PowerPoint) are an Agency-plan feature.
-  // Detected server-side from the viewer's subscription — anonymous
-  // viewers and lower tiers only get PDF.
+  // Plan gating is based on the REPORT OWNER's subscription, not the
+  // viewer's — white-label branding and office exports belong to the
+  // agency that published the report.
   let exportOffice = false;
+  let showPoweredBy = true;
   try {
-    const authClient = createClient();
-    const {
-      data: { user },
-    } = await authClient.auth.getUser();
-    if (user) {
-      const { data: sub } = await authClient
+    const agencyId = data.client.agency_id;
+    if (agencyId) {
+      const service = createServiceClient();
+      const { data: sub } = await service
         .from("subscriptions")
         .select("plan, status")
-        .eq("agency_id", user.id)
+        .eq("agency_id", agencyId)
         .maybeSingle();
-      exportOffice = effectivePlanId(sub) === "agency";
+      const ownerPlan = effectivePlanId(sub);
+      exportOffice = ownerPlan === "agency";
+      showPoweredBy = ownerPlan === "free";
     }
   } catch {
-    // Auth check is best-effort — never break the public report.
+    // Plan lookup is best-effort — never break the public report.
   }
 
-  return <ReportView initialData={data} exportOffice={exportOffice} />;
+  return (
+    <ReportView
+      initialData={data}
+      exportOffice={exportOffice}
+      showPoweredBy={showPoweredBy}
+    />
+  );
 }

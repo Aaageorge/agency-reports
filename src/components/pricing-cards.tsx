@@ -33,7 +33,6 @@ const FREE_PLAN = {
 };
 
 const AGENCY_PERKS = [
-  "Monthly strategy call (1h)",
   "Custom template design",
   "Agency Partners program",
   "20% off add-ons",
