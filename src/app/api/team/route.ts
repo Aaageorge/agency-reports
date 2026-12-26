@@ -5,6 +5,7 @@ import { createServiceClient } from "@/lib/supabase/service";
 import { getAgencyContext, acceptPendingInvites } from "@/lib/team";
 import { parseBody } from "@/lib/validation";
 import { rateLimit, apiLimiter } from "@/lib/rate-limit";
+import { sendEmail, emailEnabled } from "@/lib/email";
 
 const inviteBody = z.object({
   email: z.string().email(),
@@ -91,10 +92,28 @@ export async function POST(request: Request) {
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
 
-  // Send Supabase invite email (uses Supabase's built-in mailer).
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "";
+
+  if (emailEnabled()) {
+    // Resend path: invite email links to sign-in; the invite auto-accepts
+    // on first login via acceptPendingInvites.
+    const roleLabel = role === "admin" ? "an admin" : "a viewer";
+    const mail = await sendEmail({
+      to: normalized,
+      subject: "You've been invited to an Agency Reports workspace",
+      html: `<p>Hi,</p><p>You've been invited to join an Agency Reports workspace as <b>${roleLabel}</b>.</p><p><a href="${appUrl}/login">Sign in or create your account</a> with this email address — your invitation is applied automatically.</p><p>— Agency Reports</p>`,
+      text: `You've been invited to an Agency Reports workspace as ${roleLabel}. Sign in at ${appUrl}/login with this email — the invite applies automatically.`,
+    });
+    if (!mail.ok) {
+      return NextResponse.json({ error: `Invite email failed: ${mail.error}` }, { status: 502 });
+    }
+    return NextResponse.json({ ok: true, id: member.id });
+  }
+
+  // Fallback: Supabase's built-in invite mailer.
   const { error: inviteError } = await service.auth.admin.inviteUserByEmail(normalized, {
     data: { invited_to_agency: ctx.agencyId },
-    redirectTo: `${process.env.NEXT_PUBLIC_APP_URL ?? ""}/auth/callback`,
+    redirectTo: `${appUrl}/auth/callback`,
   });
   // inviteUserByEmail errors when the user already exists — that's fine,
   // they can still accept via /api/team/accept on next login.

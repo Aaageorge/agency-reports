@@ -4,6 +4,8 @@ import { createClient } from "@/lib/supabase/server";
 import { TEMPLATES } from "@/lib/templates";
 import { AI_SYSTEM_PROMPT, REPORT_LANGUAGE } from "@/lib/ai-system-prompt";
 import { parseBody, generateReportBody } from "@/lib/validation";
+import { authenticateApiKey } from "@/lib/api-key-auth";
+import { rateLimit, hourlyApiLimiter } from "@/lib/rate-limit";
 
 interface TemplateSection {
   title: string;
@@ -265,11 +267,29 @@ Insights to Cover: ${(section.insights ?? []).join(", ") || "N/A"}
 }
 
 export async function POST(request: Request, { params }: { params: { id: string } }) {
-  const supabase = createClient();
+  let supabase = createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
+
+  // API-key auth (public v1 API): no session cookie, key identifies agency.
+  let agencyId: string | null = user?.id ?? null;
   if (!user) {
+    const apiAuth = await authenticateApiKey(request);
+    if (!apiAuth) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+    const limited = await rateLimit(
+      request,
+      hourlyApiLimiter(apiAuth.plan === "agency" ? 1000 : 100),
+      `key:${apiAuth.keyId}`
+    );
+    if (limited) return limited;
+    const { createServiceClient } = await import("@/lib/supabase/service");
+    supabase = createServiceClient() as typeof supabase;
+    agencyId = apiAuth.agencyId;
+  }
+  if (!agencyId) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -277,7 +297,7 @@ export async function POST(request: Request, { params }: { params: { id: string 
     .from("clients")
     .select("id, name, agency_id, template_id, template_sections, templates_applied")
     .eq("id", params.id)
-    .eq("agency_id", user.id)
+    .eq("agency_id", agencyId)
     .maybeSingle();
 
   if (!client) {

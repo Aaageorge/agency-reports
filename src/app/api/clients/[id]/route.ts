@@ -5,6 +5,7 @@ import { createServiceClient } from "@/lib/supabase/service";
 import { parseBody, updateClientBody } from "@/lib/validation";
 import { logAudit } from "@/lib/audit";
 import { effectivePlanId } from "@/lib/plan-access";
+import { getAgencyContext, canWrite } from "@/lib/team";
 
 const ALLOWED_FIELDS = [
   "name",
@@ -31,6 +32,12 @@ export async function PATCH(request: Request, { params }: { params: { id: string
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
+  const teamCtx = await getAgencyContext(user.id);
+  if (!canWrite(teamCtx)) {
+    return NextResponse.json({ error: "Viewers have read-only access" }, { status: 403 });
+  }
+  const agencyId = teamCtx.agencyId;
+
   const parsed = await parseBody(request, updateClientBody);
   if (!parsed.ok) return parsed.response;
   const body = parsed.data;
@@ -42,7 +49,7 @@ export async function PATCH(request: Request, { params }: { params: { id: string
       .from("clients")
       .select("templates_applied, template_sections, template_id")
       .eq("id", params.id)
-      .eq("agency_id", user.id)
+      .eq("agency_id", agencyId)
       .maybeSingle();
     if (!existing) {
       return NextResponse.json({ error: "Client not found" }, { status: 404 });
@@ -66,7 +73,7 @@ export async function PATCH(request: Request, { params }: { params: { id: string
           updated_at: new Date().toISOString(),
         })
         .eq("id", params.id)
-        .eq("agency_id", user.id)
+        .eq("agency_id", agencyId)
         .select()
         .maybeSingle();
       if (error) {
@@ -88,7 +95,7 @@ export async function PATCH(request: Request, { params }: { params: { id: string
       .from("clients")
       .select("templates_applied")
       .eq("id", params.id)
-      .eq("agency_id", user.id)
+      .eq("agency_id", agencyId)
       .maybeSingle();
     if (!existing) {
       return NextResponse.json({ error: "Client not found" }, { status: 404 });
@@ -112,7 +119,7 @@ export async function PATCH(request: Request, { params }: { params: { id: string
       .from("clients")
       .update(appliedUpdates)
       .eq("id", params.id)
-      .eq("agency_id", user.id)
+      .eq("agency_id", agencyId)
       .select()
       .maybeSingle();
     if (error) {
@@ -132,7 +139,7 @@ export async function PATCH(request: Request, { params }: { params: { id: string
     const { data: sub } = await supabase
       .from("subscriptions")
       .select("plan, status")
-      .eq("agency_id", user.id)
+      .eq("agency_id", agencyId)
       .maybeSingle();
     brandingAllowed = effectivePlanId(sub) !== "free";
   }
@@ -149,7 +156,7 @@ export async function PATCH(request: Request, { params }: { params: { id: string
     .from("clients")
     .update(updates)
     .eq("id", params.id)
-    .eq("agency_id", user.id)
+    .eq("agency_id", agencyId)
     .select()
     .maybeSingle();
 
@@ -176,11 +183,17 @@ export async function DELETE(_request: Request, { params }: { params: { id: stri
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
+  const teamCtx = await getAgencyContext(user.id);
+  if (!canWrite(teamCtx)) {
+    return NextResponse.json({ error: "Viewers have read-only access" }, { status: 403 });
+  }
+  const agencyId = teamCtx.agencyId;
+
   const { data: client } = await supabase
     .from("clients")
     .select("id, name, slug, agency_id")
     .eq("id", params.id)
-    .eq("agency_id", user.id)
+    .eq("agency_id", agencyId)
     .is("deleted_at", null)
     .maybeSingle();
   if (!client) {
@@ -197,14 +210,14 @@ export async function DELETE(_request: Request, { params }: { params: { id: stri
       updated_at: now,
     })
     .eq("id", params.id)
-    .eq("agency_id", user.id);
+    .eq("agency_id", agencyId);
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 
   const db = createServiceClient();
   await db.from("client_audit_log").insert({
-    agency_id: user.id,
+    agency_id: agencyId,
     client_id: client.id,
     action: "client_deleted",
     actor_id: user.id,

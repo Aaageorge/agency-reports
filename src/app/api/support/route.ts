@@ -6,6 +6,7 @@ import { getAgencyContext } from "@/lib/team";
 import { effectivePlanId } from "@/lib/plan-access";
 import { parseBody } from "@/lib/validation";
 import { rateLimit, apiLimiter } from "@/lib/rate-limit";
+import { sendEmail, emailEnabled } from "@/lib/email";
 
 const supportBody = z.object({
   subject: z.string().min(3).max(200),
@@ -53,6 +54,18 @@ export async function POST(request: Request) {
     priority: plan === "agency" ? "priority" : "normal",
   });
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+
+  // Auto-responder with the ticket reference (Resend; skipped if not configured).
+  if (emailEnabled() && user.email) {
+    const slaText =
+      plan === "agency" ? "within 4 hours" : plan === "pro" ? "within 24 hours" : "as soon as possible";
+    void sendEmail({
+      to: user.email,
+      subject: `We received your request — ${ticketRef}`,
+      html: `<p>Hi,</p><p>Thanks for contacting Agency Reports support. Your ticket <b>${ticketRef}</b> has been created (${plan} plan — priority: ${plan === "agency" ? "priority" : "normal"}).</p><p>Expected response time: ${slaText}. Reply to this email to add more details.</p><p>— Agency Reports Support</p>`,
+      text: `Ticket ${ticketRef} created. Expected response: ${slaText}.`,
+    });
+  }
 
   return NextResponse.json({
     ok: true,

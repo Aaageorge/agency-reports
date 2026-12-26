@@ -17,6 +17,22 @@ function planForPrice(priceId: string): string | null {
   return PRICE_PLAN[priceId] ?? planForPriceId(priceId);
 }
 
+// Diagnostic: surface webhook-secret configuration problems in Vercel logs.
+// Logs only the prefix + length — never the full secret.
+function logWebhookSecretConfig() {
+  const s = process.env.STRIPE_WEBHOOK_SECRET;
+  if (!s) {
+    console.error("[webhook] STRIPE_WEBHOOK_SECRET is NOT SET");
+  } else if (!s.startsWith("whsec_")) {
+    console.error(
+      `[webhook] STRIPE_WEBHOOK_SECRET does not start with 'whsec_' (len=${s.length}) — check Vercel env vars`
+    );
+  } else {
+    console.log(`[webhook] STRIPE_WEBHOOK_SECRET configured (${s.slice(0, 10)}…, len=${s.length})`);
+  }
+}
+logWebhookSecretConfig();
+
 export async function POST(request: Request) {
   const secretKey = process.env.STRIPE_SECRET_KEY;
   const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
@@ -36,7 +52,11 @@ export async function POST(request: Request) {
   let event: Stripe.Event;
   try {
     event = stripe.webhooks.constructEvent(rawBody, signature, webhookSecret);
-  } catch {
+  } catch (e) {
+    console.error(
+      "[webhook] signature verification failed — STRIPE_WEBHOOK_SECRET in Vercel likely doesn't match the Stripe endpoint's signing secret",
+      { error: e instanceof Error ? e.message : String(e) }
+    );
     return NextResponse.json({ error: "Invalid signature" }, { status: 400 });
   }
 

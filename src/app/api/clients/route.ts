@@ -24,18 +24,13 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  // Team members: viewers are read-only; writes are owner/admin only and
-  // currently restricted to the owner at RLS level.
+  // Team members: viewers are read-only. Admins may create clients inside
+  // the owner's agency (RLS policy clients_admin_insert).
   const teamCtx = await getAgencyContext(user.id);
   if (!canWrite(teamCtx)) {
     return NextResponse.json({ error: "Viewers have read-only access" }, { status: 403 });
   }
-  if (!teamCtx.isOwner) {
-    return NextResponse.json(
-      { error: "Team members can't create clients yet — ask the owner to add them." },
-      { status: 403 }
-    );
-  }
+  const agencyId = teamCtx.agencyId;
 
   const parsed = await parseBody(request, createClientBody);
   if (!parsed.ok) return parsed.response;
@@ -56,10 +51,12 @@ export async function POST(request: Request) {
 
   // Enforce plan client limit via consumed_client_slots — soft-deleted
   // clients keep their slot, so the counter (not the row count) is truth.
-  const { data: subscription } = await supabase
+  // Members read the OWNER's subscription via service role.
+  const subClient = teamCtx.isOwner ? supabase : createServiceClient();
+  const { data: subscription } = await subClient
     .from("subscriptions")
     .select("plan, status, consumed_client_slots")
-    .eq("agency_id", user.id)
+    .eq("agency_id", agencyId)
     .maybeSingle();
   const { getPlan } = await import("@/lib/plans");
   const { getClientLimit, effectivePlanId } = await import("@/lib/plan-access");
@@ -70,10 +67,10 @@ export async function POST(request: Request) {
   let consumed = subscription?.consumed_client_slots ?? null;
   if (consumed === null) {
     // Legacy row without the counter — fall back to live client count.
-    const { count } = await supabase
+    const { count } = await subClient
       .from("clients")
       .select("id", { count: "exact", head: true })
-      .eq("agency_id", user.id);
+      .eq("agency_id", agencyId);
     consumed = count ?? 0;
   }
 
@@ -92,7 +89,7 @@ export async function POST(request: Request) {
   const { data: client, error } = await supabase
     .from("clients")
     .insert({
-      agency_id: user.id,
+      agency_id: agencyId,
       name: name.trim(),
       slug: slugify(name),
       primary_color: "#1e40af",
@@ -114,14 +111,14 @@ export async function POST(request: Request) {
     const { error: slotError } = await db
       .from("subscriptions")
       .update({ consumed_client_slots: consumed + 1 })
-      .eq("agency_id", user.id);
+      .eq("agency_id", agencyId);
     if (slotError) {
       console.error("[clients] slot increment failed:", slotError.message);
     }
   } else {
     // No subscription row yet (legacy account) — create a free one.
     const { error: subError } = await db.from("subscriptions").insert({
-      agency_id: user.id,
+      agency_id: agencyId,
       plan: "free",
       status: "active",
       consumed_client_slots: consumed + 1,
@@ -132,7 +129,7 @@ export async function POST(request: Request) {
   }
 
   await db.from("client_audit_log").insert({
-    agency_id: user.id,
+    agency_id: agencyId,
     client_id: client.id,
     action: "client_created",
     actor_id: user.id,

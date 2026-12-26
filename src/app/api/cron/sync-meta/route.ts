@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createServiceClient } from "@/lib/supabase/service";
 import { syncIntegration } from "@/lib/sync";
+import { sendEmail, emailEnabled } from "@/lib/email";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
@@ -66,6 +67,38 @@ export async function GET(request: Request) {
   }
 
   const failed = results.filter((r) => !r.ok);
+
+  // Email owners about failed syncs (Resend; skipped when not configured).
+  if (failed.length > 0 && emailEnabled()) {
+    const byAgency = new Map<string, typeof targets>();
+    for (const t of targets) {
+      const r = results.find((x) => x.id === t.id);
+      if (r && !r.ok) {
+        const list = byAgency.get(t.agency_id) ?? [];
+        list.push(t);
+        byAgency.set(t.agency_id, list);
+      }
+    }
+    byAgency.forEach(async (agIntegrations, agencyId) => {
+      try {
+        const { data: userData } = await supabase.auth.admin.getUserById(agencyId);
+        const email = userData?.user?.email;
+        if (!email) return;
+        const lines = agIntegrations
+          .map((t) => `• ${t.platform}: ${results.find((r) => r.id === t.id)?.error ?? "failed"}`)
+          .join("<br>");
+        void sendEmail({
+          to: email,
+          subject: `${failed.length} ad-account sync${failed.length > 1 ? "s" : ""} failed`,
+          html: `<p>Hi,</p><p>Some of your ad account syncs failed during the daily run:</p><p>${lines}</p><p>Open <a href="${process.env.NEXT_PUBLIC_APP_URL ?? ""}/dashboard/connections">Connections</a> to check the accounts, or reconnect them if the error persists.</p><p>— Agency Reports</p>`,
+          text: `Sync failures: ${agIntegrations.map((t) => `${t.platform}: ${results.find((r) => r.id === t.id)?.error}`).join("; ")}`,
+        });
+      } catch {
+        // Notification failures must never fail the cron run.
+      }
+    });
+  }
+
   return NextResponse.json({
     total: results.length,
     succeeded: results.length - failed.length,

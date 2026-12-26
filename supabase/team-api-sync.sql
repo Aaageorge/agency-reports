@@ -141,4 +141,87 @@ create policy "support_tickets_owner" on public.support_tickets
   for all using (agency_id = auth.uid() or user_id = auth.uid())
   with check (agency_id = auth.uid() or user_id = auth.uid());
 
+-- 4b. Admin write access ---------------------------------------------------
+-- Active 'admin' members may create/edit clients and integrations inside
+-- the owner's agency. Viewers stay read-only. Billing/team stay owner-only
+-- (no policies grant members access to subscriptions/team management).
+
+-- clients: admin members can insert/update/delete rows for their agency
+drop policy if exists "clients_admin_insert" on public.clients;
+create policy "clients_admin_insert" on public.clients
+  for insert with check (
+    exists (
+      select 1 from public.team_members m
+      where m.agency_id = clients.agency_id
+        and m.user_id = auth.uid()
+        and m.status = 'active'
+        and m.role = 'admin'
+    )
+  );
+
+drop policy if exists "clients_admin_update" on public.clients;
+create policy "clients_admin_update" on public.clients
+  for update using (
+    exists (
+      select 1 from public.team_members m
+      where m.agency_id = clients.agency_id
+        and m.user_id = auth.uid()
+        and m.status = 'active'
+        and m.role = 'admin'
+    )
+  ) with check (
+    exists (
+      select 1 from public.team_members m
+      where m.agency_id = clients.agency_id
+        and m.user_id = auth.uid()
+        and m.status = 'active'
+        and m.role = 'admin'
+    )
+  );
+
+drop policy if exists "clients_admin_delete" on public.clients;
+create policy "clients_admin_delete" on public.clients
+  for delete using (
+    exists (
+      select 1 from public.team_members m
+      where m.agency_id = clients.agency_id
+        and m.user_id = auth.uid()
+        and m.status = 'active'
+        and m.role = 'admin'
+    )
+  );
+
+-- integrations (platform connections): same admin-member access
+drop policy if exists "integrations_admin_all" on public.integrations;
+create policy "integrations_admin_all" on public.integrations
+  for all using (
+    exists (
+      select 1 from public.team_members m
+      where m.agency_id = integrations.agency_id
+        and m.user_id = auth.uid()
+        and m.status = 'active'
+        and m.role = 'admin'
+    )
+  ) with check (
+    exists (
+      select 1 from public.team_members m
+      where m.agency_id = integrations.agency_id
+        and m.user_id = auth.uid()
+        and m.status = 'active'
+        and m.role = 'admin'
+    )
+  );
+
+-- members (admin + viewer) can read integrations of their agency
+drop policy if exists "integrations_member_select" on public.integrations;
+create policy "integrations_member_select" on public.integrations
+  for select using (
+    exists (
+      select 1 from public.team_members m
+      where m.agency_id = integrations.agency_id
+        and m.user_id = auth.uid()
+        and m.status = 'active'
+    )
+  );
+
 notify pgrst, 'reload schema';
