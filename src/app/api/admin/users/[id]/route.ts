@@ -3,7 +3,10 @@ import { requireAdminOrThrow, adminDb } from "@/lib/admin";
 import { logAudit } from "@/lib/audit";
 import { z } from "zod";
 
-const bodySchema = z.object({ role: z.enum(["user", "admin"]) });
+const bodySchema = z.union([
+  z.object({ role: z.enum(["user", "admin"]) }),
+  z.object({ action: z.literal("unblock") }),
+]);
 
 // PATCH /api/admin/users/[id] { role: "user" | "admin" }
 export async function PATCH(request: Request, { params }: { params: { id: string } }) {
@@ -13,13 +16,32 @@ export async function PATCH(request: Request, { params }: { params: { id: string
     if (!parsed.success) {
       return NextResponse.json({ error: "Invalid role" }, { status: 400 });
     }
-    const { role } = parsed.data;
+    const { data: body } = parsed;
+    const db = adminDb();
+
+    // Unblock a device-fingerprinting abuse block.
+    if ("action" in body) {
+      const { error } = await db
+        .from("profiles")
+        .update({ abuse_blocked: false, is_suspicious: false, suspicious_reason: null })
+        .eq("id", params.id);
+      if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+      void logAudit({
+        actorId: admin.id,
+        actorEmail: admin.email ?? null,
+        action: "user_unblocked",
+        targetType: "profile",
+        targetId: params.id,
+      });
+      return NextResponse.json({ ok: true });
+    }
+
+    const { role } = body;
 
     if (params.id === admin.id && role !== "admin") {
       return NextResponse.json({ error: "You cannot demote yourself" }, { status: 400 });
     }
 
-    const db = adminDb();
     const { error } = await db.from("profiles").update({ role }).eq("id", params.id);
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
 

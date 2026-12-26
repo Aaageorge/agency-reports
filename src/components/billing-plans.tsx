@@ -1,14 +1,22 @@
 "use client";
 
 import { useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { motion } from "framer-motion";
 import { Check, X } from "lucide-react";
 import { PAID_PLANS } from "@/lib/plans";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { BillingToggle } from "@/components/billing-toggle";
 import { cn } from "@/lib/utils";
 
+function fmtMoney(n: number): string {
+  return n % 1 === 0 ? String(n) : n.toFixed(2);
+}
+
 export function BillingPlans({ currentPlan }: { currentPlan: string | null }) {
+  const searchParams = useSearchParams();
+  const [annual, setAnnual] = useState(searchParams.get("interval") === "year");
   const [loadingPlan, setLoadingPlan] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -18,7 +26,7 @@ export function BillingPlans({ currentPlan }: { currentPlan: string | null }) {
     const res = await fetch("/api/billing/checkout", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ plan: planId }),
+      body: JSON.stringify({ plan: planId, interval: annual ? "year" : "month" }),
     });
     const data = await res.json();
     setLoadingPlan(null);
@@ -32,6 +40,14 @@ export function BillingPlans({ currentPlan }: { currentPlan: string | null }) {
 
   return (
     <div>
+      <div className="mb-8">
+        <BillingToggle annual={annual} onChange={setAnnual} />
+        {annual && (
+          <p className="mt-3 text-center text-sm text-muted-foreground">
+            Annual billing — 20% off. Prices shown are annual totals.
+          </p>
+        )}
+      </div>
       {error && <p className="mb-4 text-sm text-destructive">{error}</p>}
       <div className="mx-auto grid max-w-5xl gap-6 md:grid-cols-3">
         {PAID_PLANS.map((plan, i) => {
@@ -53,9 +69,19 @@ export function BillingPlans({ currentPlan }: { currentPlan: string | null }) {
                   <CardTitle>{plan.name}</CardTitle>
                   <CardDescription>{plan.description}</CardDescription>
                   <div className="pt-2">
-                    <span className="text-4xl font-bold">${plan.price}</span>
-                    <span className="text-muted-foreground">/month</span>
+                    <span className="text-4xl font-bold">
+                      ${annual ? fmtMoney(plan.annualPrice) : fmtMoney(plan.price)}
+                    </span>
+                    <span className="text-muted-foreground">
+                      {annual ? "/year" : "/month"}
+                    </span>
                   </div>
+                  {annual && (
+                    <p className="text-xs text-muted-foreground">
+                      ${fmtMoney(plan.price * 12)}/yr value — save $
+                      {fmtMoney(plan.price * 12 - plan.annualPrice)}
+                    </p>
+                  )}
                 </CardHeader>
                 <CardContent className="flex-1">
                   <ul className="space-y-2">
@@ -86,7 +112,9 @@ export function BillingPlans({ currentPlan }: { currentPlan: string | null }) {
                         ? "Redirecting…"
                         : currentPlan
                           ? "Switch plan"
-                          : "Get started"}
+                          : annual
+                            ? "Start annual plan"
+                            : "Get started"}
                   </Button>
                 </CardFooter>
               </Card>

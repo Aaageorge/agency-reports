@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 
 const FAQS = [
   { q: "Can I cancel anytime?", a: "Yes. No contracts, no cancellation fees." },
-  { q: "Do you charge per client?", a: "No. Unlimited clients on the Agency plan. We grow with you." },
+  { q: "Do you charge per client?", a: "No. Plans include a set number of client slots — Free: 1, Pro: 5, Agency: 20." },
   { q: "Is my data secure?", a: "AES-256 encryption at rest. SOC 2 roadmap. US-based infrastructure." },
   { q: "Do you support Arabic?", a: "Yes. Full bilingual interface (EN/AR) and RTL reports." },
 ];

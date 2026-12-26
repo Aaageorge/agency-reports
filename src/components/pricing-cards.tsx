@@ -9,6 +9,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { PAID_PLANS } from "@/lib/plans";
+import { BillingToggle } from "@/components/billing-toggle";
 
 const FREE_PLAN = {
   name: "Free",
@@ -54,28 +55,8 @@ export function PricingCards() {
   return (
     <div>
       {/* Toggle */}
-      <div className="mb-10 flex items-center justify-center gap-4">
-        <span className={cn("text-sm", !annual ? "font-semibold" : "text-muted-foreground")}>Monthly</span>
-        <button
-          type="button"
-          onClick={() => setAnnual(!annual)}
-          className={cn(
-            "relative h-7 w-12 rounded-full transition-colors",
-            annual ? "bg-primary" : "bg-muted"
-          )}
-          aria-label="Toggle annual billing"
-        >
-          <span
-            className={cn(
-              "absolute top-1 h-5 w-5 rounded-full bg-white shadow transition-transform",
-              annual ? "translate-x-6" : "translate-x-1"
-            )}
-          />
-        </button>
-        <span className={cn("text-sm", annual ? "font-semibold" : "text-muted-foreground")}>
-          Annual
-          <Badge variant="secondary" className="ml-2">Save 20%</Badge>
-        </span>
+      <div className="mb-4">
+        <BillingToggle annual={annual} onChange={setAnnual} />
       </div>
 
       {annual && (
@@ -200,7 +181,7 @@ export function PricingCards() {
                     asChild
                   >
                     {annual ? (
-                      <a href="mailto:hello@agencyreports.com?subject=Annual plan interest">Contact sales</a>
+                      <Link href={`/billing?plan=${plan.id}&interval=year`}>Start annual plan</Link>
                     ) : (
                       <Link href={`/billing?plan=${plan.id}`}>Start 14-day free trial</Link>
                     )}

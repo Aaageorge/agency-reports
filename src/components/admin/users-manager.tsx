@@ -14,6 +14,7 @@ import {
   X,
   Users as UsersIcon,
   AlertTriangle,
+  Unlock,
 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -103,6 +104,24 @@ export function UsersManager({ users }: { users: AdminUserRow[] }) {
       });
       if (!res.ok) throw new Error((await res.json()).error ?? "Failed");
       setPendingRole(null);
+      router.refresh();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Failed");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function unblockUser(u: AdminUserRow) {
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/admin/users/${u.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "unblock" }),
+      });
+      if (!res.ok) throw new Error((await res.json()).error ?? "Failed");
       router.refresh();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Failed");
@@ -236,6 +255,18 @@ export function UsersManager({ users }: { users: AdminUserRow[] }) {
                         <Button variant="ghost" size="sm" onClick={() => setDetail(u)} aria-label="View details">
                           <Eye className="h-4 w-4" />
                         </Button>
+                        {u.abuseBlocked && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            disabled={busy}
+                            onClick={() => unblockUser(u)}
+                            aria-label="Unblock account"
+                            title="Unblock account"
+                          >
+                            <Unlock className="h-4 w-4 text-emerald-600" />
+                          </Button>
+                        )}
                         {u.role === "admin" ? (
                           <Button
                             variant="ghost"

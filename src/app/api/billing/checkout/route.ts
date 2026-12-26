@@ -9,9 +9,12 @@ import { parseBody, checkoutBody } from "@/lib/validation";
 const FREE_PLAN = "free";
 
 const PRICE_ENV: Record<string, string | undefined> = {
-  starter: process.env.NEXT_PUBLIC_STRIPE_PRICE_STARTER,
-  pro: process.env.NEXT_PUBLIC_STRIPE_PRICE_PRO,
-  agency: process.env.NEXT_PUBLIC_STRIPE_PRICE_AGENCY,
+  "pro:month": process.env.NEXT_PUBLIC_STRIPE_PRICE_PRO,
+  "agency:month": process.env.NEXT_PUBLIC_STRIPE_PRICE_AGENCY,
+  "starter:month": process.env.NEXT_PUBLIC_STRIPE_PRICE_STARTER,
+  "pro:year": process.env.NEXT_PUBLIC_STRIPE_PRICE_PRO_ANNUAL,
+  "agency:year": process.env.NEXT_PUBLIC_STRIPE_PRICE_AGENCY_ANNUAL,
+  "starter:year": process.env.NEXT_PUBLIC_STRIPE_PRICE_STARTER_ANNUAL,
 };
 
 export async function POST(request: Request) {
@@ -28,7 +31,7 @@ export async function POST(request: Request) {
 
   const parsed = await parseBody(request, checkoutBody);
   if (!parsed.ok) return parsed.response;
-  const { plan } = parsed.data;
+  const { plan, interval = "month" } = parsed.data;
   if (plan === FREE_PLAN) {
     return NextResponse.json({ error: "The Free plan does not require checkout" }, { status: 400 });
   }
@@ -36,13 +39,18 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid plan" }, { status: 400 });
   }
 
-  const priceId = PRICE_ENV[plan];
+  const priceId = PRICE_ENV[`${plan}:${interval}`];
   const secretKey = process.env.STRIPE_SECRET_KEY;
   const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
 
   if (!priceId || !secretKey) {
     return NextResponse.json(
-      { error: "Billing is not configured. Set Stripe environment variables." },
+      {
+        error:
+          interval === "year"
+            ? "Annual billing is not configured yet. Set the *_ANNUAL Stripe price env vars, or choose monthly."
+            : "Billing is not configured. Set Stripe environment variables.",
+      },
       { status: 503 }
     );
   }
@@ -60,9 +68,9 @@ export async function POST(request: Request) {
       line_items: [{ price: priceId, quantity: 1 }],
       client_reference_id: user.id,
       customer_email: user.email ?? undefined,
-      metadata: { agency_id: user.id, agency_name: profile?.agency_name ?? "", plan },
+      metadata: { agency_id: user.id, agency_name: profile?.agency_name ?? "", plan, billing_interval: interval },
       subscription_data: {
-        metadata: { agency_id: user.id, plan },
+        metadata: { agency_id: user.id, plan, billing_interval: interval },
       },
       success_url: `${appUrl}/billing?checkout=success`,
       cancel_url: `${appUrl}/billing?checkout=cancelled`,

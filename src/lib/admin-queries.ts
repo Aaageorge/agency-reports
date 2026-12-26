@@ -128,6 +128,7 @@ export interface AdminUserRow {
   lastLoginAt: string | null;
   isSuspicious: boolean;
   suspiciousReason: string | null;
+  abuseBlocked: boolean;
   clients: { id: string; name: string; is_published: boolean }[];
 }
 
@@ -135,7 +136,7 @@ export async function getAdminUsers(): Promise<AdminUserRow[]> {
   const db = adminDb();
   const [{ data: usersPage }, { data: profiles }, { data: subs }, { data: clients }] = await Promise.all([
     db.auth.admin.listUsers({ perPage: 500 }),
-    db.from("profiles").select("id, agency_name, role, created_at, is_suspicious, suspicious_reason"),
+    db.from("profiles").select("id, agency_name, role, created_at, is_suspicious, suspicious_reason, abuse_blocked"),
     db.from("subscriptions").select("agency_id, plan, status"),
     db.from("clients").select("id, agency_id, name, is_published"),
   ]);
@@ -164,6 +165,7 @@ export async function getAdminUsers(): Promise<AdminUserRow[]> {
         lastLoginAt: u.last_sign_in_at ?? null,
         isSuspicious: !!p?.is_suspicious,
         suspiciousReason: (p?.suspicious_reason as string) ?? null,
+        abuseBlocked: !!p?.abuse_blocked,
         clients: clientsByAgency.get(u.id) ?? [],
       };
     })

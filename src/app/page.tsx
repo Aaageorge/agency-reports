@@ -245,7 +245,7 @@ export default function LandingPage() {
         <section id="pricing" className="mx-auto max-w-6xl scroll-mt-20 px-4 py-24">
           <div className="mb-10 text-center">
             <h2 className="text-3xl font-bold tracking-tight">Simple pricing. No surprises.</h2>
-            <p className="mt-2 text-muted-foreground">Free forever for up to 3 clients.</p>
+            <p className="mt-2 text-muted-foreground">Free forever — 1 client, Meta Ads only.</p>
           </div>
           <div className="mx-auto grid max-w-4xl gap-6 md:grid-cols-3">
             {[
@@ -253,25 +253,25 @@ export default function LandingPage() {
                 name: "Free",
                 price: "$0",
                 period: "/mo",
-                features: ["3 clients", "Manual CSV import", "Basic reports"],
+                features: ["1 client (Meta only)", "Basic reports", "Unlimited team"],
                 cta: "Start free",
                 href: "/signup",
                 highlight: false,
               },
               {
                 name: "Pro",
-                price: "$29",
+                price: "$39.99",
                 period: "/mo",
-                features: ["10 clients", "Daily auto-sync", "PDF export"],
+                features: ["5 clients", "All platforms", "White-label PDFs"],
                 cta: "Start free trial",
                 href: "/billing?plan=pro",
                 highlight: false,
               },
               {
                 name: "Agency",
-                price: "$49",
+                price: "$59.99",
                 period: "/mo",
-                features: ["Unlimited clients", "Daily auto-sync", "White-label PDFs"],
+                features: ["20 clients", "Priority support", "White-label PDFs"],
                 cta: "Start free trial",
                 href: "/billing?plan=agency",
                 highlight: true,
@@ -358,7 +358,7 @@ export default function LandingPage() {
               },
               {
                 q: "Can I manage multiple clients?",
-                a: "Yes. Free: up to 3 clients. Pro: up to 10 clients. Agency: unlimited clients.",
+                a: "Yes. Free: 1 client (Meta only). Pro: up to 5 clients. Agency: up to 20 clients.",
               },
             ].map((item) => (
               <div key={item.q} className="border-b border-gray-200 pb-6 dark:border-gray-800">

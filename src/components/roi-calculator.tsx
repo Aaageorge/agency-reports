@@ -15,10 +15,11 @@ export function RoiCalculator() {
   const monthlyCost = clients * hours * hourlyRate;
   const annualCost = monthlyCost * 12;
 
-  // Pro plan recommendation logic
-  const recommendedPlan = clients <= 1 ? "Free" : clients <= 3 ? "Starter ($29/mo)" : clients <= 10 ? "Pro ($79/mo)" : "Agency ($199/mo)";
-  const planPrice = clients <= 1 ? 0 : clients <= 3 ? 29 : clients <= 10 ? 79 : 199;
-  const roi = monthlyCost > 0 ? Math.round(((monthlyCost - planPrice) / planPrice) * 100) : 0;
+  // Plan recommendation logic — matches src/lib/plans.ts
+  const recommendedPlan =
+    clients <= 1 ? "Free" : clients <= 5 ? "Pro ($39.99/mo)" : clients <= 20 ? "Agency ($59.99/mo)" : "Agency ($59.99/mo) + contact us";
+  const planPrice = clients <= 1 ? 0 : clients <= 5 ? 39.99 : 59.99;
+  const roi = monthlyCost > 0 && planPrice > 0 ? Math.round(((monthlyCost - planPrice) / planPrice) * 100) : 0;
   const paybackDays = planPrice > 0 ? Math.ceil((planPrice / (monthlyCost / 30)) ) : 0;
 
   return (

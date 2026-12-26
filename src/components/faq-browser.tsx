@@ -55,13 +55,13 @@ const FAQS: FaqItem[] = [
     category: "Features",
     question: "Can I white-label the reports?",
     answer:
-      "Yes — every plan supports your logo and brand colors. Pro adds partial white-label and Agency adds full white-label with custom domains.",
+      "Yes — Pro and Agency plans include white-label reports with your logo, colors, and branding.",
   },
   {
     category: "Features",
     question: "How many clients can I manage?",
     answer:
-      "Free: 1 client, Starter: 3 clients, Pro: 10 clients, Agency: Unlimited clients.",
+      "Free: 1 client (Meta only), Pro: 5 clients, Agency: 20 clients.",
   },
   {
     category: "Features",
