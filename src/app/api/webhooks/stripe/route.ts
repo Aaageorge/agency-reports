@@ -59,7 +59,12 @@ export async function POST(request: Request) {
       const customerId = typeof session.customer === "string" ? session.customer : session.customer?.id;
       if (!agencyId || !subId) break;
 
-      const sub = await stripe.subscriptions.retrieve(subId);
+      let sub: Stripe.Subscription;
+      try {
+        sub = await stripe.subscriptions.retrieve(subId);
+      } catch {
+        break;
+      }
       const priceId = sub.items.data[0]?.price?.id ?? "";
       const price = sub.items.data[0]?.price;
       await upsertSubscription(agencyId, {
@@ -147,7 +152,13 @@ export async function POST(request: Request) {
       const subRef = invoice.parent?.subscription_details?.subscription;
       const subId = typeof subRef === "string" ? subRef : subRef?.id;
       if (!subId) break;
-      const sub = await stripe.subscriptions.retrieve(subId);
+      let sub: Stripe.Subscription;
+      try {
+        sub = await stripe.subscriptions.retrieve(subId);
+      } catch {
+        // Subscription gone from Stripe (or test id) — nothing to sync.
+        break;
+      }
       const agencyId = sub.metadata?.agency_id;
       if (!agencyId) break;
       // Successful payment clears past_due and refreshes the period end.
@@ -165,7 +176,12 @@ export async function POST(request: Request) {
       const subRef = invoice.parent?.subscription_details?.subscription;
       const subId = typeof subRef === "string" ? subRef : subRef?.id;
       if (!subId) break;
-      const sub = await stripe.subscriptions.retrieve(subId);
+      let sub: Stripe.Subscription;
+      try {
+        sub = await stripe.subscriptions.retrieve(subId);
+      } catch {
+        break;
+      }
       const agencyId = sub.metadata?.agency_id;
       if (!agencyId) break;
       await upsertSubscription(agencyId, { status: "past_due" });
