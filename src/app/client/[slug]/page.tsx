@@ -29,6 +29,7 @@ export default async function ClientReportPage({
     .from("clients")
     .select("is_published")
     .eq("slug", params.slug)
+    .is("deleted_at", null)
     .maybeSingle();
 
   if (clientRow && !clientRow.is_published) {

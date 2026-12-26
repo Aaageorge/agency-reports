@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Search, CalendarPlus, XCircle, RotateCcw, AlertTriangle } from "lucide-react";
+import { Search, CalendarPlus, XCircle, RotateCcw, AlertTriangle, RefreshCcw } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -22,6 +22,7 @@ export interface AdminSubRow {
   status: string;
   current_period_end: string | null;
   stripe_subscription_id: string | null;
+  consumed_client_slots?: number | null;
   created_at: string;
   updated_at: string;
 }
@@ -53,7 +54,7 @@ export function SubscriptionsManager({ subs }: { subs: AdminSubRow[] }) {
   const [query, setQuery] = useState("");
   const [pending, setPending] = useState<{
     sub: AdminSubRow;
-    action: "extend_trial" | "cancel" | "reactivate";
+    action: "extend_trial" | "cancel" | "reactivate" | "reset_slots";
   } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -157,6 +158,9 @@ export function SubscriptionsManager({ subs }: { subs: AdminSubRow[] }) {
                             <XCircle className="mr-1 h-4 w-4" /> Cancel
                           </Button>
                         )}
+                        <Button variant="ghost" size="sm" onClick={() => setPending({ sub: s, action: "reset_slots" })}>
+                          <RefreshCcw className="mr-1 h-4 w-4" /> Reset slots
+                        </Button>
                       </div>
                     </td>
                   </tr>
@@ -178,14 +182,18 @@ export function SubscriptionsManager({ subs }: { subs: AdminSubRow[] }) {
                 ? "Extend trial +14 days?"
                 : pending?.action === "reactivate"
                   ? "Reactivate subscription?"
-                  : "Cancel subscription?"}
+                  : pending?.action === "reset_slots"
+                    ? "Reset client slots?"
+                    : "Cancel subscription?"}
             </DialogTitle>
             <DialogDescription>
               {pending?.action === "extend_trial"
                 ? `${pending.sub.email}'s trial will be extended by 14 days. Stripe is updated first — if it fails, nothing changes.`
                 : pending?.action === "reactivate"
                   ? `${pending.sub.email}'s subscription will be reactivated (requires a live Stripe subscription).`
-                  : `${pending?.sub.email ?? ""}'s subscription will be cancelled. Stripe is cancelled first — if it fails, nothing changes.`}
+                  : pending?.action === "reset_slots"
+                    ? `${pending.sub.email}'s consumed client slots will be reset to their active (non-deleted) client count. Logged in the audit log.`
+                    : `${pending?.sub.email ?? ""}'s subscription will be cancelled. Stripe is cancelled first — if it fails, nothing changes.`}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>

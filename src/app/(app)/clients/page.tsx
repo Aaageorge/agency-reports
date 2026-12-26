@@ -17,19 +17,26 @@ export default async function ClientsPage() {
       .select("*")
       .eq("agency_id", user.id)
       .order("created_at", { ascending: false }),
-    supabase.from("subscriptions").select("plan").eq("agency_id", user.id).maybeSingle(),
+    supabase
+      .from("subscriptions")
+      .select("plan, consumed_client_slots")
+      .eq("agency_id", user.id)
+      .maybeSingle(),
   ]);
 
   const limit = getClientLimit(subscription?.plan);
   const count = clients?.length ?? 0;
-  const atLimit = count >= limit;
+  // Soft-deleted clients keep their slot — the counter is the source of truth.
+  const consumed = subscription?.consumed_client_slots ?? count;
+  const atLimit = consumed >= limit;
 
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold">Clients</h1>
         <p className="text-muted-foreground">
-          {count} of {limit === Infinity ? "∞" : limit} client reports used
+          {consumed} of {limit === Infinity ? "∞" : limit} client slots used
+          {count !== consumed && ` (${count} active)`}
           {atLimit && " — upgrade your plan to add more"}
         </p>
       </div>

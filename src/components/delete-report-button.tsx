@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Trash2 } from "lucide-react";
 
@@ -13,10 +12,9 @@ export function DeleteReportButton({ clientId, clientName }: { clientId: string;
   async function handleDelete() {
     if (!confirm(`Delete "${clientName}" and its report? This cannot be undone.`)) return;
     setDeleting(true);
-    const supabase = createClient();
-    const { error } = await supabase.from("clients").delete().eq("id", clientId);
+    const res = await fetch(`/api/clients/${clientId}`, { method: "DELETE" });
     setDeleting(false);
-    if (error) {
+    if (!res.ok) {
       alert("Failed to delete report");
       return;
     }

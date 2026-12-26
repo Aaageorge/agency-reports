@@ -6,7 +6,7 @@ import { z } from "zod";
 
 const bodySchema = z.object({
   agencyId: z.string().uuid(),
-  action: z.enum(["extend_trial", "cancel", "reactivate"]),
+  action: z.enum(["extend_trial", "cancel", "reactivate", "reset_slots"]),
 });
 
 // POST /api/admin/subscriptions { agencyId, action: "extend_trial" | "cancel" }
@@ -26,6 +26,35 @@ export async function POST(request: Request) {
       .eq("agency_id", agencyId)
       .maybeSingle();
     if (!sub) return NextResponse.json({ error: "Subscription not found" }, { status: 404 });
+
+    // reset_slots is a pure DB operation — handle before any Stripe call so
+    // a Stripe outage can't block support overrides.
+    if (action === "reset_slots") {
+      const { count, error: countError } = await db
+        .from("clients")
+        .select("id", { count: "exact", head: true })
+        .eq("agency_id", agencyId)
+        .is("deleted_at", null);
+      if (countError) {
+        return NextResponse.json({ error: countError.message }, { status: 500 });
+      }
+      const { error: updateError } = await db
+        .from("subscriptions")
+        .update({ consumed_client_slots: count ?? 0, updated_at: new Date().toISOString() })
+        .eq("agency_id", agencyId);
+      if (updateError) {
+        return NextResponse.json({ error: updateError.message }, { status: 500 });
+      }
+      void logAudit({
+        actorId: admin.id,
+        actorEmail: admin.email ?? null,
+        action: "client_slots_reset",
+        targetType: "subscription",
+        targetId: agencyId,
+        details: { plan: sub.plan, consumed_client_slots: count ?? 0 },
+      });
+      return NextResponse.json({ ok: true, consumed_client_slots: count ?? 0 });
+    }
 
     const secretKey = process.env.STRIPE_SECRET_KEY;
     const stripeSubId = sub.stripe_subscription_id as string | null;

@@ -18,6 +18,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { UpgradeDialog } from "@/components/upgrade-dialog";
 import {
   Table,
   TableBody,
@@ -33,6 +34,7 @@ export function ClientsDashboard({ clients, canAdd }: { clients: Client[]; canAd
   const [name, setName] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [upgradeOpen, setUpgradeOpen] = useState(false);
 
   async function handleCreate(e: React.FormEvent) {
     e.preventDefault();
@@ -46,6 +48,11 @@ export function ClientsDashboard({ clients, canAdd }: { clients: Client[]; canAd
     const data = await res.json();
     setLoading(false);
     if (!res.ok) {
+      if (res.status === 403) {
+        setOpen(false);
+        setUpgradeOpen(true);
+        return;
+      }
       setError(data.error ?? "Failed to create client");
       return;
     }
@@ -60,9 +67,10 @@ export function ClientsDashboard({ clients, canAdd }: { clients: Client[]; canAd
   return (
     <div className="space-y-4">
       <div className="flex justify-end">
+        {canAdd ? (
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogTrigger asChild>
-            <Button disabled={!canAdd}>
+            <Button>
               <Plus className="h-4 w-4" />
               Add client
             </Button>
@@ -94,6 +102,17 @@ export function ClientsDashboard({ clients, canAdd }: { clients: Client[]; canAd
             </form>
           </DialogContent>
         </Dialog>
+        ) : (
+          <Button onClick={() => setUpgradeOpen(true)}>
+            <Plus className="h-4 w-4" />
+            Add client
+          </Button>
+        )}
+        <UpgradeDialog
+          open={upgradeOpen}
+          onOpenChange={setUpgradeOpen}
+          reason="You've reached your plan's client limit. Upgrade to add more clients."
+        />
       </div>
 
       {clients.length === 0 ? (

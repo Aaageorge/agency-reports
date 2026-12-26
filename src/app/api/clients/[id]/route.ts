@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { createServiceClient } from "@/lib/supabase/service";
 import { parseBody, updateClientBody } from "@/lib/validation";
+import { logAudit } from "@/lib/audit";
 
 const ALLOWED_FIELDS = [
   "name",
@@ -142,4 +144,64 @@ export async function PATCH(request: Request, { params }: { params: { id: string
 
   if (client.slug) revalidatePath(`/client/${client.slug}`);
   return NextResponse.json({ client });
+}
+
+// DELETE — soft delete. The client row is hidden by RLS (deleted_at set)
+// but consumed_client_slots is NOT decremented: the slot stays consumed
+// until an admin resets it.
+export async function DELETE(_request: Request, { params }: { params: { id: string } }) {
+  const supabase = createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  const { data: client } = await supabase
+    .from("clients")
+    .select("id, name, slug, agency_id")
+    .eq("id", params.id)
+    .eq("agency_id", user.id)
+    .is("deleted_at", null)
+    .maybeSingle();
+  if (!client) {
+    return NextResponse.json({ error: "Client not found" }, { status: 404 });
+  }
+
+  const now = new Date().toISOString();
+  const { error } = await supabase
+    .from("clients")
+    .update({
+      deleted_at: now,
+      deleted_by: user.id,
+      is_published: false,
+      updated_at: now,
+    })
+    .eq("id", params.id)
+    .eq("agency_id", user.id);
+  if (error) {
+    return NextResponse.json({ error: error.message }, { status: 500 });
+  }
+
+  const db = createServiceClient();
+  await db.from("client_audit_log").insert({
+    agency_id: user.id,
+    client_id: client.id,
+    action: "client_deleted",
+    actor_id: user.id,
+    details: { name: client.name, slot_retained: true },
+  });
+  void logAudit({
+    actorId: user.id,
+    actorEmail: user.email ?? null,
+    action: "client_deleted",
+    targetType: "client",
+    targetId: client.id,
+    details: { name: client.name, soft_delete: true },
+    request: _request,
+  });
+
+  if (client.slug) revalidatePath(`/client/${client.slug}`);
+  return NextResponse.json({ ok: true });
 }

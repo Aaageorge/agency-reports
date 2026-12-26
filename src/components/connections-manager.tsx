@@ -24,6 +24,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
+import { UpgradeDialog } from "@/components/upgrade-dialog";
 
 interface Integration {
   id: string;
@@ -92,10 +93,22 @@ export function ConnectionsManager({
   const [busyId, setBusyId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [toast, setToast] = useState<{ type: "success" | "error"; text: string } | null>(null);
+  const [upgradeOpen, setUpgradeOpen] = useState(false);
+  const [upgradeReason, setUpgradeReason] = useState<string | undefined>(undefined);
 
   function flash(type: "success" | "error", text: string) {
     setToast({ type, text });
     setTimeout(() => setToast(null), 5000);
+  }
+
+  // Plan-limit responses (403) open the upgrade modal instead of a toast.
+  function isLimitError(res: Response, data: { error?: string }) {
+    if (res.status === 403 || /upgrade/i.test(data.error ?? "")) {
+      setUpgradeReason(data.error);
+      setUpgradeOpen(true);
+      return true;
+    }
+    return false;
   }
 
   const missingConfig = [
@@ -117,6 +130,7 @@ export function ConnectionsManager({
       });
       const data = await res.json();
       if (!res.ok) {
+        if (isLimitError(res, data)) return;
         flash("error", data.error ?? "Could not validate token");
         return;
       }
@@ -197,6 +211,7 @@ export function ConnectionsManager({
       });
       const data = await res.json();
       if (!res.ok) {
+        if (isLimitError(res, data)) return;
         flash("error", data.error ?? "Failed to save connection");
         return;
       }
@@ -552,6 +567,11 @@ export function ConnectionsManager({
           )}
         </CardContent>
       </Card>
+      <UpgradeDialog
+        open={upgradeOpen}
+        onOpenChange={setUpgradeOpen}
+        reason={upgradeReason}
+      />
     </div>
   );
 }

@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { createServiceClient } from "@/lib/supabase/service";
 import { parseBody, createClientBody } from "@/lib/validation";
+import { logAudit } from "@/lib/audit";
 
 function slugify(name: string) {
   const base = name
@@ -25,10 +27,11 @@ export async function POST(request: Request) {
   if (!parsed.ok) return parsed.response;
   const { name, template_id, template_sections } = parsed.data;
 
-  // Enforce plan client limit
+  // Enforce plan client limit via consumed_client_slots — soft-deleted
+  // clients keep their slot, so the counter (not the row count) is truth.
   const { data: subscription } = await supabase
     .from("subscriptions")
-    .select("plan")
+    .select("plan, consumed_client_slots")
     .eq("agency_id", user.id)
     .maybeSingle();
   const { getPlan } = await import("@/lib/plans");
@@ -36,14 +39,24 @@ export async function POST(request: Request) {
   const plan = getPlan(subscription?.plan) ?? getPlan("free")!;
   const clientLimit = getClientLimit(subscription?.plan);
 
-  const { count } = await supabase
-    .from("clients")
-    .select("id", { count: "exact", head: true })
-    .eq("agency_id", user.id);
+  let consumed = subscription?.consumed_client_slots ?? null;
+  if (consumed === null) {
+    // Legacy row without the counter — fall back to live client count.
+    const { count } = await supabase
+      .from("clients")
+      .select("id", { count: "exact", head: true })
+      .eq("agency_id", user.id);
+    consumed = count ?? 0;
+  }
 
-  if ((count ?? 0) >= clientLimit) {
+  if (consumed >= clientLimit) {
+    const upgradeTo = plan.id === "free" ? "Pro" : plan.id === "pro" ? "Agency" : null;
     return NextResponse.json(
-      { error: `Your ${plan.name} plan allows up to ${clientLimit === Infinity ? "unlimited" : clientLimit} clients. Upgrade to add more.` },
+      {
+        error: upgradeTo
+          ? `Your ${plan.name} plan allows ${clientLimit} client${clientLimit === 1 ? "" : "s"}. Upgrade to ${upgradeTo} to add more clients.`
+          : `Your ${plan.name} plan has reached its client limit.`,
+      },
       { status: 403 }
     );
   }
@@ -66,6 +79,46 @@ export async function POST(request: Request) {
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
+
+  // Consume a client slot — never decremented on soft delete.
+  const db = createServiceClient();
+  if (subscription) {
+    const { error: slotError } = await db
+      .from("subscriptions")
+      .update({ consumed_client_slots: consumed + 1 })
+      .eq("agency_id", user.id);
+    if (slotError) {
+      console.error("[clients] slot increment failed:", slotError.message);
+    }
+  } else {
+    // No subscription row yet (legacy account) — create a free one.
+    const { error: subError } = await db.from("subscriptions").insert({
+      agency_id: user.id,
+      plan: "free",
+      status: "active",
+      consumed_client_slots: consumed + 1,
+    });
+    if (subError) {
+      console.error("[clients] subscription bootstrap failed:", subError.message);
+    }
+  }
+
+  await db.from("client_audit_log").insert({
+    agency_id: user.id,
+    client_id: client.id,
+    action: "client_created",
+    actor_id: user.id,
+    details: { name: client.name, plan: plan.id },
+  });
+  void logAudit({
+    actorId: user.id,
+    actorEmail: user.email ?? null,
+    action: "client_created",
+    targetType: "client",
+    targetId: client.id,
+    details: { name: client.name },
+    request,
+  });
 
   return NextResponse.json({ client }, { status: 201 });
 }

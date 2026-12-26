@@ -24,6 +24,7 @@ export async function getPublicReportData(
     .from("clients")
     .select("id, name, slug, logo_url, primary_color, secondary_color, is_published, template_id, template_sections, templates_applied")
     .eq("slug", slug)
+    .is("deleted_at", null)
     .maybeSingle();
 
   if (!client || !client.is_published) return null;
