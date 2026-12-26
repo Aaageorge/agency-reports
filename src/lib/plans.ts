@@ -45,8 +45,8 @@ export const PLANS: Plan[] = [
   {
     id: "pro",
     name: "Pro",
-    price: 39.99,
-    annualPrice: annualPrice(39.99), // 383.90
+    price: 49,
+    annualPrice: annualPrice(49), // 470.40
     description: "For growing agencies",
     clientsLimit: 5,
     features: [
@@ -63,8 +63,8 @@ export const PLANS: Plan[] = [
   {
     id: "agency",
     name: "Agency",
-    price: 59.99,
-    annualPrice: annualPrice(59.99), // 575.90
+    price: 79,
+    annualPrice: annualPrice(79), // 758.40
     description: "For agencies that live on client reporting",
     clientsLimit: 20,
     highlighted: true,

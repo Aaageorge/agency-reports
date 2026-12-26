@@ -26,8 +26,8 @@ insert into public.plan_limits
 values
   ('free',    1,  1, 999999, false, false, 0,     0),
   ('starter', 3,  4, 1,      false, false, 0,     0),
-  ('pro',     5,  4, 999999, true,  true,  39.99, 383.90),
-  ('agency',  20, 4, 999999, true,  true,  59.99, 575.90)
+  ('pro',     5,  4, 999999, true,  true,  49,    470.40),
+  ('agency',  20, 4, 999999, true,  true,  79,    758.40)
 on conflict (plan) do update set
   max_clients = excluded.max_clients,
   max_platforms = excluded.max_platforms,

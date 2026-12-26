@@ -260,7 +260,7 @@ export default function LandingPage() {
               },
               {
                 name: "Pro",
-                price: "$39.99",
+                price: "$49",
                 period: "/mo",
                 features: ["5 clients", "All platforms", "White-label PDFs"],
                 cta: "Start free trial",
@@ -269,7 +269,7 @@ export default function LandingPage() {
               },
               {
                 name: "Agency",
-                price: "$59.99",
+                price: "$79",
                 period: "/mo",
                 features: ["20 clients", "Priority support", "White-label PDFs"],
                 cta: "Start free trial",
