@@ -181,7 +181,13 @@ export default function PricingPage() {
       </section>
 
       <footer className="border-t py-6 text-center text-xs text-muted-foreground">
-        © {new Date().getFullYear()} Agency Reports
+        <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1">
+          <span>© {new Date().getFullYear()} Agency Reports</span>
+          <Link href="/terms" className="hover:text-foreground">Terms</Link>
+          <Link href="/privacy" className="hover:text-foreground">Privacy</Link>
+          <Link href="/refund" className="hover:text-foreground">Refunds</Link>
+          <a href="mailto:support@agency-reports.com" className="hover:text-foreground">support@agency-reports.com</a>
+        </div>
       </footer>
     </div>
   );

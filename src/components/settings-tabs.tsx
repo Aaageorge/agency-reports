@@ -15,6 +15,7 @@ import { cn } from "@/lib/utils";
 import { TeamPanel } from "@/components/team-panel";
 import { ApiKeysPanel } from "@/components/api-keys-panel";
 import { SupportPanel } from "@/components/support-panel";
+import { DeleteAccountSection } from "@/components/delete-account";
 
 const TABS = [
   { id: "general", name: "General", icon: Settings },
@@ -29,6 +30,14 @@ const NOTIFICATION_PREFS = ["Email reports", "Weekly digest", "Product updates",
 
 export function SettingsTabs({ userPlan }: { userPlan: Plan }) {
   const [activeTab, setActiveTab] = useState<(typeof TABS)[number]["id"]>("general");
+
+  // Deep-link support: /settings?tab=support (used by the support widget).
+  useEffect(() => {
+    const tab = new URLSearchParams(window.location.search).get("tab");
+    if (tab && TABS.some((t) => t.id === tab)) {
+      setActiveTab(tab as (typeof TABS)[number]["id"]);
+    }
+  }, []);
   const [message, setMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -242,17 +251,24 @@ export function SettingsTabs({ userPlan }: { userPlan: Plan }) {
                   </ul>
                 )}
               </div>
-              <div className="flex items-center justify-between rounded-lg border border-destructive/40 p-4">
+              <div className="flex items-center justify-between rounded-lg border p-4">
                 <div>
-                  <div className="font-medium text-destructive">Delete account</div>
+                  <div className="font-medium">Export my data</div>
                   <div className="text-sm text-muted-foreground">
-                    Contact support to permanently delete your account and data.
+                    Download a ZIP of everything we store about your account (GDPR portability).
                   </div>
                 </div>
-                <Button asChild variant="destructive" size="sm">
-                  <a href="mailto:support@agencyreports.app">Contact support</a>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    window.location.href = "/api/account/export";
+                  }}
+                >
+                  Export data
                 </Button>
               </div>
+              <DeleteAccountSection onDeleted={() => window.location.assign("/login")} />
             </div>
           )}
 

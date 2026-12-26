@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
 import { AppShell } from "@/components/app-shell";
+import { SupportWidget } from "@/components/support-widget";
 import type { Plan } from "@/lib/plan-access";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
@@ -37,6 +38,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       isAdmin={isAdmin}
     >
       {children}
+      <SupportWidget />
     </AppShell>
   );
 }

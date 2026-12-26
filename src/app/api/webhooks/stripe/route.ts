@@ -214,6 +214,37 @@ export async function POST(request: Request) {
       const agencyId = sub.metadata?.agency_id;
       if (!agencyId) break;
       await upsertSubscription(agencyId, { status: "past_due" });
+
+      // Dunning email — tell the user their card failed and how to fix it.
+      // Stripe auto-retries the invoice (Smart Retries, ~3 attempts over
+      // ~1-2 weeks); after final failure Stripe cancels the subscription
+      // and customer.subscription.deleted downgrades them to Free.
+      try {
+        const { data: authUser } = await supabase.auth.admin.getUserById(agencyId);
+        const email = authUser?.user?.email;
+        if (email) {
+          const { sendEmail } = await import("@/lib/email");
+          const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "https://agency-reports.vercel.app";
+          await sendEmail({
+            to: email,
+            subject: "Payment failed — please update your card",
+            html: `
+              <h2>We couldn't process your payment</h2>
+              <p>Your latest invoice of <strong>${(invoice.amount_due / 100).toFixed(2)} ${invoice.currency.toUpperCase()}</strong> could not be charged.</p>
+              <p>Stripe will automatically retry the payment over the next few days. To avoid interruption, please update your payment method:</p>
+              <p><a href="${appUrl}/billing" style="display:inline-block;padding:10px 20px;background:#2563eb;color:#fff;border-radius:6px;text-decoration:none">Update payment method</a></p>
+              <p>If all retries fail, your subscription will be cancelled and your account moved to the Free plan.</p>
+            `,
+            text: `We couldn't process your payment of ${(invoice.amount_due / 100).toFixed(2)} ${invoice.currency.toUpperCase()}. Update your card at ${appUrl}/billing — Stripe retries automatically; if all retries fail your plan moves to Free.`,
+          });
+        }
+      } catch (e) {
+        console.error("[webhook] dunning email failed", {
+          agencyId,
+          error: e instanceof Error ? e.message : String(e),
+        });
+      }
+
       await logAudit({
         actorId: agencyId,
         action: "payment_failed",

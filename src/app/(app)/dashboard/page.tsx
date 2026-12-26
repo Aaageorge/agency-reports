@@ -5,6 +5,8 @@ import { createServiceClient } from "@/lib/supabase/service";
 import { acceptPendingInvites, getAgencyContext } from "@/lib/team";
 import { getPlan } from "@/lib/plans";
 import { ClientsDashboard } from "@/components/clients-dashboard";
+import { OnboardingChecklist } from "@/components/onboarding-checklist";
+import { InfoTooltip } from "@/components/info-tooltip";
 import { AIInsightsPanel } from "@/components/ai-insights-panel";
 import { AlertsPanel } from "@/components/alerts-panel";
 import { TemplateLibrary } from "@/components/template-library";
@@ -27,7 +29,7 @@ export default async function DashboardPage() {
   const ctx = await getAgencyContext(user.id);
   const agencyId = ctx.agencyId;
 
-  const [{ data: clients }, { data: subscription }] = await Promise.all([
+  const [{ data: clients }, { data: subscription }, { data: integrations }] = await Promise.all([
     supabase
       .from("clients")
       .select("*")
@@ -38,6 +40,11 @@ export default async function DashboardPage() {
       .select("*")
       .eq("agency_id", agencyId)
       .maybeSingle(),
+    supabase
+      .from("integrations")
+      .select("id")
+      .eq("agency_id", agencyId)
+      .limit(1),
   ]);
 
   const planId = (subscription?.plan ?? "free") as "free" | "starter" | "pro" | "agency";
@@ -58,9 +65,30 @@ export default async function DashboardPage() {
           <p className="text-muted-foreground">
             {clientCount} of {limit === 999 ? "∞" : limit} client reports used
             {atLimit && " — upgrade your plan to add more"}
+            {" "}
+            <InfoTooltip text="Each client slot = one brand/business you manage. Deleting a client doesn't free the slot." />
           </p>
         </div>
       </div>
+
+      {subscription?.status === "past_due" && (
+        <Card className="border-red-600/30 bg-red-600/10">
+          <CardContent className="flex flex-wrap items-center justify-between gap-4 p-5">
+            <div>
+              <h3 className="font-semibold text-red-700 dark:text-red-400">
+                Payment failed — update your card
+              </h3>
+              <p className="text-sm text-muted-foreground">
+                Your last payment didn&apos;t go through. Stripe retries automatically, but update
+                your payment method to keep your plan active.
+              </p>
+            </div>
+            <Button asChild variant="destructive" size="sm">
+              <Link href="/billing">Update payment</Link>
+            </Button>
+          </CardContent>
+        </Card>
+      )}
 
       {!isPaid && (
         <Card className="border-primary/30 bg-gradient-to-r from-primary/10 to-primary/5">
@@ -113,6 +141,12 @@ export default async function DashboardPage() {
           </CardContent>
         </Card>
       </div>
+
+      <OnboardingChecklist
+        hasClient={clientCount > 0}
+        hasIntegration={(integrations?.length ?? 0) > 0}
+        hasReport={publishedCount > 0}
+      />
 
       <ClientsDashboard clients={(clients ?? []) as Client[]} canAdd={!atLimit} />
       <AIInsightsPanel userPlan={subscription?.plan ?? "free"} />

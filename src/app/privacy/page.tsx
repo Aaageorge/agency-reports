@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { LegalFooter } from "@/components/legal-footer";
 
 export const metadata: Metadata = {
   title: "Privacy Policy",
@@ -102,8 +102,9 @@ export default function PrivacyPage() {
           <ul className="list-disc space-y-3 pl-5">
             <li>
               <strong className="text-foreground">Service providers (subprocessors):</strong>{" "}
-              Supabase (authentication and database), Vercel (hosting), and, when you connect
-              them, Google and Meta (advertising data sources).
+              Supabase (authentication and database), Vercel (hosting), Stripe (payments — we
+              never see or store full card numbers), Resend (transactional email), and, when you
+              connect them, Meta (advertising data source).
             </li>
             <li>
               <strong className="text-foreground">Recipients you choose:</strong> anyone with whom
@@ -121,36 +122,45 @@ export default function PrivacyPage() {
         <section>
           <h2 className="mb-3 text-lg font-semibold text-foreground">5. Data retention and deletion</h2>
           <p>
-            We retain your data while your account is active. You may request deletion of your
-            account and associated data at any time by emailing{" "}
-            <a href="mailto:aaageorgetoffi@gmail.com" className="text-primary underline">
-              aaageorgetoffi@gmail.com
-            </a>
-            . We will delete or anonymize your data within 30 days, except where retention is
-            required by law. You can also revoke Agency Reports&apos; access to your Google account
-            at any time from your{" "}
-            <a
-              href="https://myaccount.google.com/permissions"
-              className="text-primary underline"
-              target="_blank"
-              rel="noreferrer"
-            >
-              Google account permissions page
-            </a>
-            .
+            We retain your data while your account is active. You can export all of your data at
+            any time (Settings → Security → Export data) and permanently delete your account and
+            associated data yourself (Settings → Security → Delete account). Deletion cancels any
+            active subscription, removes clients, integrations (including stored access tokens),
+            reports, team memberships, and API keys, and deletes your sign-in credentials.
+            Security audit logs are retained as required for legal and fraud-prevention purposes.
+            Residual backups are purged on Supabase&apos;s normal backup rotation (up to 30 days).
+            You can also revoke Agency Reports&apos; access to connected ad accounts at any time
+            from the respective platform&apos;s settings.
           </p>
         </section>
 
         <section>
-          <h2 className="mb-3 text-lg font-semibold text-foreground">6. Cookies</h2>
+          <h2 className="mb-3 text-lg font-semibold text-foreground">6. Your rights (GDPR &amp; CCPA)</h2>
+          <p className="mb-3">Depending on your jurisdiction, you have the right to:</p>
+          <ul className="list-disc space-y-3 pl-5">
+            <li><strong className="text-foreground">Access</strong> — request a copy of the personal data we hold about you.</li>
+            <li><strong className="text-foreground">Portability</strong> — download your data in a structured format (Settings → Security → Export data).</li>
+            <li><strong className="text-foreground">Erasure</strong> — delete your account and data (Settings → Security → Delete account).</li>
+            <li><strong className="text-foreground">Correction</strong> — update inaccurate profile or workspace data in Settings.</li>
+            <li><strong className="text-foreground">Objection / restriction</strong> — object to processing or request restriction by contacting us.</li>
+          </ul>
+          <p className="mt-3">
+            EU/UK residents may lodge a complaint with their local supervisory authority.
+            California residents may request disclosure of categories of personal information
+            collected and shared; we do not sell personal information.
+          </p>
+        </section>
+
+        <section>
+          <h2 className="mb-3 text-lg font-semibold text-foreground">8. Cookies</h2>
           <p>
             We use strictly necessary cookies/local storage to keep you signed in and to secure the
-            Service. We do not use third-party advertising cookies.
+            Service. We do not use third-party advertising cookies or analytics trackers.
           </p>
         </section>
 
         <section>
-          <h2 className="mb-3 text-lg font-semibold text-foreground">7. Children</h2>
+          <h2 className="mb-3 text-lg font-semibold text-foreground">9. Children</h2>
           <p>
             The Service is intended for businesses and is not directed to children under 16. We do
             not knowingly collect data from children.
@@ -158,7 +168,7 @@ export default function PrivacyPage() {
         </section>
 
         <section>
-          <h2 className="mb-3 text-lg font-semibold text-foreground">8. Changes to this policy</h2>
+          <h2 className="mb-3 text-lg font-semibold text-foreground">10. Changes to this policy</h2>
           <p>
             We may update this policy from time to time. Material changes will be announced on this
             page with an updated &ldquo;Last updated&rdquo; date.
@@ -166,22 +176,22 @@ export default function PrivacyPage() {
         </section>
 
         <section>
-          <h2 className="mb-3 text-lg font-semibold text-foreground">9. Contact</h2>
+          <h2 className="mb-3 text-lg font-semibold text-foreground">11. Contact</h2>
           <p>
-            Questions or requests regarding privacy:{" "}
-            <a href="mailto:aaageorgetoffi@gmail.com" className="text-primary underline">
-              aaageorgetoffi@gmail.com
+            Privacy questions and requests:{" "}
+            <a href="mailto:privacy@agency-reports.com" className="text-primary underline">
+              privacy@agency-reports.com
+            </a>
+            {" · "}
+            <a href="mailto:support@agency-reports.com" className="text-primary underline">
+              support@agency-reports.com
             </a>
             .
           </p>
         </section>
       </div>
 
-      <p className="mt-12 text-sm">
-        <Link href="/" className="text-primary underline">
-          ← Back to homepage
-        </Link>
-      </p>
+      <LegalFooter />
     </div>
   );
 }

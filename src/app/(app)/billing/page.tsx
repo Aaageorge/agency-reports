@@ -81,6 +81,24 @@ export default async function BillingPage({
           Checkout completed — your subscription will activate momentarily.
         </div>
       )}
+      {subscription?.status === "past_due" && (
+        <div className="rounded-xl border border-red-600/30 bg-red-600/10 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 className="font-semibold text-red-700 dark:text-red-400">
+                Payment failed — please update your card
+              </h3>
+              <p className="text-sm text-muted-foreground">
+                We couldn&apos;t charge your card. Stripe will retry automatically, but update
+                your payment method now to avoid losing access. If all retries fail, your account
+                moves to the Free plan.
+              </p>
+            </div>
+            {subscription.stripe_customer_id && <ManageSubscriptionButton label="Update card" />}
+          </div>
+        </div>
+      )}
+
       {searchParams.checkout === "cancelled" && (
         <div className="rounded-xl border bg-muted p-4 text-sm text-muted-foreground">
           Checkout was cancelled — no charges were made.

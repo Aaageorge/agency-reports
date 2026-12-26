@@ -453,6 +453,9 @@ export default function LandingPage() {
                   <Link href="/terms" className="hover:text-white">Terms of Service</Link>
                 </li>
                 <li>
+                  <Link href="/refund" className="hover:text-white">Refund Policy</Link>
+                </li>
+                <li>
                   <Link href="/security" className="hover:text-white">Security</Link>
                 </li>
                 <li>

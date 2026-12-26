@@ -1,10 +1,12 @@
 import webpackLib from "next/dist/compiled/webpack/webpack-lib.js";
 const { NormalModuleReplacementPlugin } = webpackLib;
+import { withSentryConfig } from "@sentry/nextjs/config";
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   experimental: {
     optimizePackageImports: ["recharts", "lucide-react", "framer-motion"],
+    instrumentationHook: true,
   },
   webpack: (config) => {
     // pptxgenjs dynamic-imports node: builtins (fs/https) on its Node.js
@@ -34,7 +36,7 @@ const nextConfig = {
       "style-src-elem 'self' 'unsafe-inline' https://fonts.googleapis.com https://embed.tawk.to https://*.tawk.to",
       "img-src 'self' data: https: blob: https://*.tawk.to",
       "font-src 'self' https://fonts.gstatic.com https://*.tawk.to",
-      "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.stripe.com https://embed.tawk.to https://*.tawk.to wss://*.tawk.to wss://tawk.to",
+      "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.stripe.com https://embed.tawk.to https://*.tawk.to wss://*.tawk.to wss://tawk.to https://*.ingest.sentry.io https://*.ingest.us.sentry.io https://*.ingest.de.sentry.io",
       "frame-src https://js.stripe.com https://embed.tawk.to https://tawk.link https://*.tawk.to",
       "worker-src 'self' blob:",
       "object-src 'none'",
@@ -84,4 +86,8 @@ const nextConfig = {
   },
 };
 
-export default nextConfig;
+export default withSentryConfig(nextConfig, {
+  // Source-map upload only runs when SENTRY_AUTH_TOKEN is set (CI/Vercel).
+  silent: !process.env.CI,
+  telemetry: false,
+});

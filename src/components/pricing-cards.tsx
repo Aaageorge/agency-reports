@@ -4,6 +4,18 @@ import { useState } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { Check, X } from "lucide-react";
+import { InfoTooltip } from "@/components/info-tooltip";
+
+// Feature-name → tooltip text for the plan comparison lists.
+const FEATURE_TOOLTIPS: Record<string, string> = {
+  "1 client slot": "Each client = one brand/business you manage reports for.",
+  "Up to 5 clients": "Each client = one brand/business you manage reports for.",
+  "Up to 20 clients": "Each client = one brand/business you manage reports for.",
+  "White-label reports": "Replace Agency Reports branding with your own logo and colors.",
+  "API access (100 req/hr)": "Programmatically access your clients, metrics, and reports via REST API.",
+  "API access (1,000 req/hr)": "Programmatically access your clients, metrics, and reports via REST API.",
+  "Daily auto-sync (Meta)": "We pull fresh Meta Ads data automatically every day at 2 AM UTC.",
+};
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -144,7 +156,10 @@ export function PricingCards() {
                     {plan.features.map((f) => (
                       <li key={f} className="flex items-start gap-2 text-sm">
                         <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-                        {f}
+                        <span>{f}</span>
+                        {FEATURE_TOOLTIPS[f] && (
+                          <InfoTooltip text={FEATURE_TOOLTIPS[f]} className="mt-0.5" />
+                        )}
                       </li>
                     ))}
                     {(plan.disabledFeatures ?? []).map((f) => (

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { LegalFooter } from "@/components/legal-footer";
 
 export const metadata: Metadata = {
   title: "About",
@@ -71,12 +72,7 @@ export default function AboutPage() {
           </p>
         </section>
       </div>
-
-      <p className="mt-12 text-sm">
-        <Link href="/" className="text-primary underline">
-          ← Back to homepage
-        </Link>
-      </p>
+      <LegalFooter />
     </div>
   );
 }

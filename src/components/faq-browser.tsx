@@ -49,7 +49,37 @@ const FAQS: FaqItem[] = [
     category: "Billing",
     question: "Do you offer refunds?",
     answer:
-      "Yes — we offer a 14-day money-back guarantee. If you're not satisfied, contact us within 14 days for a full refund.",
+      "Yes — your first payment on any paid plan is covered by a 7-day money-back guarantee. Annual plans get pro-rated refunds for unused months within 30 days. See the Refund Policy for details.",
+  },
+  {
+    category: "Getting started",
+    question: "How do I add a client?",
+    answer:
+      "Go to the Dashboard and click \"Add client\", or visit the Clients page. Each client gets its own workspace, branding, integrations, and report link. Your plan limits how many client slots you can use.",
+  },
+  {
+    category: "Getting started",
+    question: "How do I connect Meta Ads?",
+    answer:
+      "Open Dashboard → Connections, choose Meta Ads, and either use Quick Connect with your ad account tokens or the OAuth flow. Once connected, data syncs automatically every day.",
+  },
+  {
+    category: "Getting started",
+    question: "When will Google Ads, GA4, and TikTok be available?",
+    answer:
+      "Google Ads, GA4, and TikTok integrations are planned for Q1 2027. Today the platform supports Meta Ads (Ads Manager, Facebook Pages, Instagram).",
+  },
+  {
+    category: "Features",
+    question: "What's the difference between Pro and Agency?",
+    answer:
+      "Pro ($49/mo): 5 clients, white-label reports, API access (100 req/hr), daily auto-sync, PDF export, email support under 24h. Agency ($79/mo): 20 clients, everything in Pro plus priority support under 4h, advanced templates, and DOCX/PPTX exports.",
+  },
+  {
+    category: "Features",
+    question: "How do I invite team members?",
+    answer:
+      "Go to Settings → Team and enter their email. They'll get an invite and can join as Admin (can manage clients and reports) or Viewer (read-only). Team members are unlimited on every plan, including Free.",
   },
   {
     category: "Features",
@@ -85,7 +115,7 @@ const FAQS: FaqItem[] = [
     category: "Support",
     question: "How do I contact support?",
     answer:
-      "Email support@agencyreports.app or use the contact form on the Help Center. Pro and Agency users get priority support.",
+      "Email support@agency-reports.com or open Settings → Support to create a ticket in-app. Pro users get a response within 24h; Agency users within 4h.",
   },
 ];
 
