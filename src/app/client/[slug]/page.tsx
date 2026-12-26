@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { createPublicClient } from "@/lib/supabase/public";
+import { createClient } from "@/lib/supabase/server";
+import { effectivePlanId } from "@/lib/plan-access";
 import { getPublicReportData } from "@/lib/report";
 import { ReportView } from "@/components/report-view";
 
@@ -49,5 +51,26 @@ export default async function ClientReportPage({
   const data = await getPublicReportData(supabase, params.slug, 0, days);
   if (!data) notFound();
 
-  return <ReportView initialData={data} />;
+  // Office export formats (Word/PowerPoint) are an Agency-plan feature.
+  // Detected server-side from the viewer's subscription — anonymous
+  // viewers and lower tiers only get PDF.
+  let exportOffice = false;
+  try {
+    const authClient = createClient();
+    const {
+      data: { user },
+    } = await authClient.auth.getUser();
+    if (user) {
+      const { data: sub } = await authClient
+        .from("subscriptions")
+        .select("plan, status")
+        .eq("agency_id", user.id)
+        .maybeSingle();
+      exportOffice = effectivePlanId(sub) === "agency";
+    }
+  } catch {
+    // Auth check is best-effort — never break the public report.
+  }
+
+  return <ReportView initialData={data} exportOffice={exportOffice} />;
 }

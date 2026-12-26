@@ -77,6 +77,7 @@ export const PLANS: Plan[] = [
       "Daily auto-sync",
       "Priority support (< 4h response)",
       "Advanced templates",
+      "Multi-format export (PDF, Word, PowerPoint)",
     ],
   },
 ];

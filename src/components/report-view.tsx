@@ -137,7 +137,14 @@ function MetricCard({
 const fetcher = (url: string): Promise<PublicReportData> =>
   fetch(url, { cache: "no-store" }).then((r) => r.json());
 
-export function ReportView({ initialData }: { initialData: PublicReportData }) {
+export function ReportView({
+  initialData,
+  exportOffice = false,
+}: {
+  initialData: PublicReportData;
+  // Agency plan unlocks Word/PowerPoint export in addition to PDF.
+  exportOffice?: boolean;
+}) {
   const [templateIndex, setTemplateIndex] = useState(0);
   const reportUrl = `/api/reports/${initialData.client.slug}${templateIndex > 0 ? `?t=${templateIndex}` : ""}`;
   const { data } = useSWR<PublicReportData>(reportUrl, fetcher, {
@@ -148,6 +155,7 @@ export function ReportView({ initialData }: { initialData: PublicReportData }) {
   const report = data ?? (templateIndex === 0 ? initialData : null);
   const [lastRefresh, setLastRefresh] = useState<Date | null>(null);
   const [downloading, setDownloading] = useState(false);
+  const [exportMenuOpen, setExportMenuOpen] = useState(false);
   const [fullRange, setFullRange] = useState(false);
   const primary = report?.client.primary_color || "#1e40af";
 
@@ -256,28 +264,86 @@ export function ReportView({ initialData }: { initialData: PublicReportData }) {
             >
               {fullRange ? "Zoom to data" : "Show full range"}
             </button>
-            <button
-              onClick={async () => {
-                setDownloading(true);
-                try {
-                  const { generateReportPDF } = await import("@/lib/generate-pdf");
-                  await generateReportPDF(report);
-                } catch {
-                  // keep silent — user can retry
-                } finally {
-                  setDownloading(false);
-                }
-              }}
-              disabled={downloading}
-              className="no-print flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium transition hover:bg-accent disabled:opacity-50"
-            >
-              {downloading ? (
-                <RefreshCw className="h-3.5 w-3.5 animate-spin" />
-              ) : (
-                <Download className="h-3.5 w-3.5" />
+            <div className="no-print relative">
+              <button
+                onClick={() => setExportMenuOpen((v) => !v)}
+                disabled={downloading}
+                className="flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium transition hover:bg-accent disabled:opacity-50"
+              >
+                {downloading ? (
+                  <RefreshCw className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Download className="h-3.5 w-3.5" />
+                )}
+                {downloading ? "Generating..." : "Export"}
+              </button>
+              {exportMenuOpen && (
+                <>
+                  <div className="fixed inset-0 z-10" onClick={() => setExportMenuOpen(false)} />
+                  <div className="absolute right-0 z-20 mt-1 w-44 overflow-hidden rounded-md border bg-card shadow-lg">
+                    <button
+                      className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs hover:bg-accent"
+                      onClick={async () => {
+                        setExportMenuOpen(false);
+                        setDownloading(true);
+                        try {
+                          const { generateReportPDF } = await import("@/lib/generate-pdf");
+                          await generateReportPDF(report);
+                        } catch {
+                          // keep silent — user can retry
+                        } finally {
+                          setDownloading(false);
+                        }
+                      }}
+                    >
+                      PDF report
+                    </button>
+                    {exportOffice ? (
+                      <>
+                        <button
+                          className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs hover:bg-accent"
+                          onClick={async () => {
+                            setExportMenuOpen(false);
+                            setDownloading(true);
+                            try {
+                              const { generateReportDOCX } = await import("@/lib/export-docx");
+                              await generateReportDOCX(report);
+                            } finally {
+                              setDownloading(false);
+                            }
+                          }}
+                        >
+                          Word (.docx)
+                        </button>
+                        <button
+                          className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs hover:bg-accent"
+                          onClick={async () => {
+                            setExportMenuOpen(false);
+                            setDownloading(true);
+                            try {
+                              const { generateReportPPTX } = await import("@/lib/export-pptx");
+                              await generateReportPPTX(report);
+                            } finally {
+                              setDownloading(false);
+                            }
+                          }}
+                        >
+                          PowerPoint (.pptx)
+                        </button>
+                      </>
+                    ) : (
+                      <Link
+                        href="/pricing"
+                        onClick={() => setExportMenuOpen(false)}
+                        className="block border-t px-3 py-2 text-xs text-muted-foreground hover:bg-accent"
+                      >
+                        Word & PowerPoint — Agency plan
+                      </Link>
+                    )}
+                  </div>
+                </>
               )}
-              {downloading ? "Generating..." : "PDF"}
-            </button>
+            </div>
           </div>
         </div>
       </header>

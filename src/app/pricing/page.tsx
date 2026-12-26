@@ -41,6 +41,7 @@ const COMPARISON: { feature: string; free: string; pro: string; agency: string }
   { feature: "White-label PDFs", free: "—", pro: "✓", agency: "✓" },
   { feature: "Live dashboard sharing", free: "✓", pro: "✓", agency: "✓" },
   { feature: "PDF export", free: "✓", pro: "✓", agency: "✓" },
+  { feature: "Word & PowerPoint export", free: "—", pro: "—", agency: "✓" },
   { feature: "Templates", free: "Basic", pro: "Basic", agency: "Advanced" },
   { feature: "Team members", free: "Unlimited", pro: "Unlimited", agency: "Unlimited" },
   { feature: "API access", free: "—", pro: "✓", agency: "✓" },

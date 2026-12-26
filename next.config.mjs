@@ -1,7 +1,29 @@
+import webpackLib from "next/dist/compiled/webpack/webpack-lib.js";
+const { NormalModuleReplacementPlugin } = webpackLib;
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   experimental: {
     optimizePackageImports: ["recharts", "lucide-react", "framer-motion"],
+  },
+  webpack: (config) => {
+    // pptxgenjs dynamic-imports node: builtins (fs/https) on its Node.js
+    // file-writing path, which is dead code in the browser. Webpack can't
+    // resolve the node: scheme for client bundles, so strip the scheme —
+    // the bare specifiers then resolve to false via fallback / browser field.
+    config.plugins.push(
+      new NormalModuleReplacementPlugin(/^node:/, (resource) => {
+        resource.request = resource.request.replace(/^node:/, "");
+      })
+    );
+    config.resolve.fallback = {
+      ...config.resolve.fallback,
+      fs: false,
+      https: false,
+      http: false,
+      os: false,
+    };
+    return config;
   },
   async headers() {
     const csp = [
