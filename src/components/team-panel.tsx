@@ -112,6 +112,21 @@ export function TeamPanel() {
 
   if (loading) return <p className="text-sm text-muted-foreground">Loading team…</p>;
 
+  // The API always returns a context for signed-in users. If it's missing
+  // the response was malformed — show a retry instead of a blank panel.
+  if (!ctx) {
+    return (
+      <div className="space-y-3 rounded-lg border p-4 text-sm">
+        <p className="text-muted-foreground">
+          {error ?? "Team data didn't load correctly."}
+        </p>
+        <Button variant="outline" size="sm" onClick={() => { setLoading(true); setError(null); void load(); }}>
+          Retry
+        </Button>
+      </div>
+    );
+  }
+
   const active = members.filter((m) => m.status !== "removed");
 
   return (

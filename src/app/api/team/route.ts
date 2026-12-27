@@ -104,15 +104,23 @@ export async function POST(request: Request) {
       html: `<p>Hi,</p><p>You've been invited to join an Agency Reports workspace as <b>${roleLabel}</b>.</p><p><a href="${appUrl}/login">Sign in or create your account</a> with this email address — your invitation is applied automatically.</p><p>— Agency Reports</p>`,
       text: `You've been invited to an Agency Reports workspace as ${roleLabel}. Sign in at ${appUrl}/login with this email — the invite applies automatically.`,
     });
-    if (!mail.ok) {
-      return NextResponse.json({ error: `Invite email failed: ${mail.error}` }, { status: 502 });
+    if (mail.ok) {
+      return NextResponse.json({ ok: true, id: member.id });
     }
-    return NextResponse.json({ ok: true, id: member.id });
+    // Resend can fail for deliverability reasons (unverified domain,
+    // onboarding@resend.dev only delivers to the Resend account owner).
+    // The invite row is already saved — fall back to Supabase's mailer
+    // instead of failing the whole invite.
+    console.warn("[team] Resend invite failed, trying Supabase mailer", {
+      email: normalized,
+      error: mail.error,
+    });
   }
 
-  // Fallback: Supabase's built-in invite mailer.
+  // Fallback: Supabase's built-in invite mailer (also used when Resend is
+  // not configured or fails).
   try {
-    const { error: inviteError } = await service.auth.admin.inviteUserByEmail(normalized, {
+    const { error: inviteError } = await createServiceClient().auth.admin.inviteUserByEmail(normalized, {
       data: { invited_to_agency: ctx.agencyId },
       redirectTo: `${appUrl}/auth/callback`,
     });
