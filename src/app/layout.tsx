@@ -25,6 +25,7 @@ export const metadata: Metadata = {
   description:
     "Auto-sync Meta Ads, GA4, Facebook & Instagram into professional white-label client reports. Built by marketers, for agencies. US-based, trusted globally.",
   appleWebApp: { capable: true, title: "Agency Reports", statusBarStyle: "default" },
+  other: { "mobile-web-app-capable": "yes" },
   icons: {
     icon: [
       { url: "/favicon/favicon.ico" },
