@@ -106,17 +106,24 @@ export default function ReportEditorPage() {
         : { template_index: t, template_sections: next };
     if (publish !== undefined) body.is_published = publish;
 
-    const res = await fetch(`/api/clients/${params.id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    });
-    setSaving(false);
-    if (!res.ok) {
-      flash("error", "Failed to save");
+    try {
+      const res = await fetch(`/api/clients/${params.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      if (!res.ok) {
+        const d = await res.json().catch(() => ({}));
+        flash("error", d.error ?? `Failed to save (HTTP ${res.status})`);
+        return false;
+      }
+      return true;
+    } catch {
+      flash("error", "Network error — changes were not saved.");
       return false;
+    } finally {
+      setSaving(false);
     }
-    return true;
   }
 
   async function handleSave() {

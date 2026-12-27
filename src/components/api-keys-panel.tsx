@@ -26,9 +26,14 @@ export function ApiKeysPanel({ allowed }: { allowed: boolean }) {
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    const res = await fetch("/api/api-keys");
-    if (res.ok) setKeys((await res.json()).keys ?? []);
-    setLoading(false);
+    try {
+      const res = await fetch("/api/api-keys");
+      if (res.ok) setKeys((await res.json().catch(() => ({}))).keys ?? []);
+    } catch {
+      setError("Could not load API keys — check your connection.");
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
   useEffect(() => {
@@ -41,25 +46,39 @@ export function ApiKeysPanel({ allowed }: { allowed: boolean }) {
     setBusy(true);
     setError(null);
     setNewKey(null);
-    const res = await fetch("/api/api-keys", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name }),
-    });
-    const d = await res.json();
-    setBusy(false);
-    if (!res.ok) {
-      setError(d.error ?? "Failed to create key");
-      return;
+    try {
+      const res = await fetch("/api/api-keys", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name }),
+      });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(d.error ?? `Failed to create key (HTTP ${res.status})`);
+        return;
+      }
+      setNewKey(d.key);
+      setName("");
+      void load();
+    } catch {
+      setError("Network error — the key was not created. Please try again.");
+    } finally {
+      setBusy(false);
     }
-    setNewKey(d.key);
-    setName("");
-    void load();
   }
 
   async function revoke(id: string) {
-    await fetch(`/api/api-keys?id=${id}`, { method: "DELETE" });
-    void load();
+    try {
+      const res = await fetch(`/api/api-keys?id=${id}`, { method: "DELETE" });
+      if (!res.ok) {
+        const d = await res.json().catch(() => ({}));
+        setError(d.error ?? `Revoke failed (HTTP ${res.status})`);
+        return;
+      }
+      void load();
+    } catch {
+      setError("Network error — the key was not revoked. Please try again.");
+    }
   }
 
   if (!allowed) {

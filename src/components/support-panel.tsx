@@ -20,21 +20,26 @@ export function SupportPanel({ plan }: { plan: string }) {
     setLoading(true);
     setError(null);
     setTicket(null);
-    const res = await fetch("/api/support", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ subject, message }),
-    });
-    const d = await res.json();
-    setLoading(false);
-    if (!res.ok) {
-      setError(d.error ?? "Failed to submit");
-      return;
+    try {
+      const res = await fetch("/api/support", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ subject, message }),
+      });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(d.error ?? `Failed to submit (HTTP ${res.status})`);
+        return;
+      }
+      setTicket(d.ticket_ref);
+      setSla(d.sla);
+      setSubject("");
+      setMessage("");
+    } catch {
+      setError("Network error — the ticket was not sent. Please try again.");
+    } finally {
+      setLoading(false);
     }
-    setTicket(d.ticket_ref);
-    setSla(d.sla);
-    setSubject("");
-    setMessage("");
   }
 
   return (

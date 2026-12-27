@@ -29,10 +29,16 @@ export function ResetPasswordClient() {
     }
     setLoading(true);
     const supabase = createClient();
-    const { error } = await supabase.auth.updateUser({ password });
-    setLoading(false);
-    if (error) {
-      setError(error.message);
+    try {
+      const { error } = await supabase.auth.updateUser({ password });
+      setLoading(false);
+      if (error) {
+        setError(error.message);
+        return;
+      }
+    } catch {
+      setLoading(false);
+      setError("Network error — password was not updated.");
       return;
     }
     setDone(true);

@@ -95,12 +95,14 @@ export function SyncMonitor({ runs }: { runs: SyncRun[] }) {
     setRerunMsg((m) => ({ ...m, [run.id]: "Running..." }));
     try {
       const res = await fetch(`/api/admin/sync/${run.id}`, { method: "POST" });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       setRerunMsg((m) => ({
         ...m,
         [run.id]: res.ok ? `Done — ${data.rowsWritten ?? 0} rows` : `Failed: ${data.error ?? res.status}`,
       }));
       router.refresh();
+    } catch {
+      setRerunMsg((m) => ({ ...m, [run.id]: "Failed: network error" }));
     } finally {
       setRerunning((s) => {
         const n = new Set(s);

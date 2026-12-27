@@ -12,13 +12,19 @@ export function DeleteReportButton({ clientId, clientName }: { clientId: string;
   async function handleDelete() {
     if (!confirm(`Delete "${clientName}" and its report? This cannot be undone. The client slot stays consumed against your plan limit — deleting does not free it up.`)) return;
     setDeleting(true);
-    const res = await fetch(`/api/clients/${clientId}`, { method: "DELETE" });
-    setDeleting(false);
-    if (!res.ok) {
-      alert("Failed to delete report");
-      return;
+    try {
+      const res = await fetch(`/api/clients/${clientId}`, { method: "DELETE" });
+      if (!res.ok) {
+        const d = await res.json().catch(() => ({}));
+        alert(d.error ?? `Failed to delete report (HTTP ${res.status})`);
+        return;
+      }
+      router.refresh();
+    } catch {
+      alert("Network error — the report was not deleted. Please try again.");
+    } finally {
+      setDeleting(false);
     }
-    router.refresh();
   }
 
   return (

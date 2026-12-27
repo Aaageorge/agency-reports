@@ -11,14 +11,19 @@ export function ManageSubscriptionButton({ label }: { label?: string }) {
   async function openPortal() {
     setLoading(true);
     setError(null);
-    const res = await fetch("/api/billing/portal", { method: "POST" });
-    const data = await res.json();
-    setLoading(false);
-    if (!res.ok) {
-      setError(data.error ?? "Could not open billing portal");
-      return;
+    try {
+      const res = await fetch("/api/billing/portal", { method: "POST" });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(data.error ?? `Could not open billing portal (HTTP ${res.status})`);
+        return;
+      }
+      window.location.href = data.url;
+    } catch {
+      setError("Network error — please try again.");
+    } finally {
+      setLoading(false);
     }
-    window.location.href = data.url;
   }
 
   return (

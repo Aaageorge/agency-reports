@@ -82,26 +82,31 @@ export function ClientSetupForm({
     setError(null);
     setSaved(false);
 
-    const res = await fetch(`/api/clients/${client.id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        logo_url: logoUrl,
-        primary_color: primaryColor,
-        secondary_color: secondaryColor,
-        is_published: published,
-      }),
-    });
-    const data = await res.json();
-    setSaving(false);
-
-    if (!res.ok) {
-      setError(data.error ?? "Failed to save");
+    try {
+      const res = await fetch(`/api/clients/${client.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          logo_url: logoUrl,
+          primary_color: primaryColor,
+          secondary_color: secondaryColor,
+          is_published: published,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(data.error ?? `Failed to save (HTTP ${res.status})`);
+        return false;
+      }
+      setSaved(true);
+      router.refresh();
+      return true;
+    } catch {
+      setError("Network error — changes were not saved. Please try again.");
       return false;
+    } finally {
+      setSaving(false);
     }
-    setSaved(true);
-    router.refresh();
-    return true;
   }
 
   async function handleSave(e: React.FormEvent) {
@@ -112,37 +117,46 @@ export function ClientSetupForm({
   async function handleImport(data: ParsedRow[]) {
     setImporting(true);
     setError(null);
-    const res = await fetch(`/api/clients/${client.id}/import`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ rows: data }),
-    });
-    const json = await res.json();
-    setImporting(false);
-    if (!res.ok) {
-      setError(json.error ?? "Import failed");
-      return;
+    try {
+      const res = await fetch(`/api/clients/${client.id}/import`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ rows: data }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(json.error ?? `Import failed (HTTP ${res.status})`);
+        return;
+      }
+      if (!json.imported) {
+        setError("Import returned no data — check the file format and try again.");
+        return;
+      }
+      const imp = json.imported as {
+        days: number;
+        breakdownRows: number;
+        skipped: number;
+        from?: string;
+        to?: string;
+        columns?: string[];
+      };
+      const range =
+        imp.from && imp.to
+          ? ` (${new Date(imp.from).toLocaleDateString(undefined, { month: "short", day: "numeric" })} – ${new Date(imp.to).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })})`
+          : "";
+      setLastImport(
+        `Imported ${imp.days} days of data${range}` +
+          (imp.breakdownRows ? ` + ${imp.breakdownRows} breakdown rows` : "") +
+          (imp.skipped ? ` (${imp.skipped} rows skipped)` : "")
+      );
+      setImported(null);
+      setImportFileName("");
+      router.refresh();
+    } catch {
+      setError("Network error — import failed. Please try again.");
+    } finally {
+      setImporting(false);
     }
-    const imp = json.imported as {
-      days: number;
-      breakdownRows: number;
-      skipped: number;
-      from?: string;
-      to?: string;
-      columns?: string[];
-    };
-    const range =
-      imp.from && imp.to
-        ? ` (${new Date(imp.from).toLocaleDateString(undefined, { month: "short", day: "numeric" })} – ${new Date(imp.to).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })})`
-        : "";
-    setLastImport(
-      `Imported ${imp.days} days of data${range}` +
-        (imp.breakdownRows ? ` + ${imp.breakdownRows} breakdown rows` : "") +
-        (imp.skipped ? ` (${imp.skipped} rows skipped)` : "")
-    );
-    setImported(null);
-    setImportFileName("");
-    router.refresh();
   }
 
   return (

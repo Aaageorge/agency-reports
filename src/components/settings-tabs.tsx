@@ -48,6 +48,8 @@ export function SettingsTabs({ userPlan }: { userPlan: Plan }) {
     "Marketing emails": false,
   });
   const [prefsSaved, setPrefsSaved] = useState(false);
+  const [generalPrefs, setGeneralPrefs] = useState({ language: "en", timezone: "UTC", dateFormat: "YYYY-MM-DD" });
+  const [generalSaved, setGeneralSaved] = useState(false);
   const [devices, setDevices] = useState<
     { id: string; device_info: Record<string, unknown>; ip_address: string | null; last_seen: string }[]
   >([]);
@@ -61,11 +63,34 @@ export function SettingsTabs({ userPlan }: { userPlan: Plan }) {
       .then((d) => setDevices(d.devices ?? []))
       .catch(() => {})
       .finally(() => setDevicesLoaded(true));
+    try {
+      const saved = localStorage.getItem("general-prefs");
+      if (saved) setGeneralPrefs({ ...generalPrefs, ...JSON.parse(saved) });
+    } catch {}
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  function saveGeneralPrefs() {
+    try {
+      localStorage.setItem("general-prefs", JSON.stringify(generalPrefs));
+      setGeneralSaved(true);
+      setTimeout(() => setGeneralSaved(false), 2000);
+    } catch {
+      flash("error", "Could not save preferences");
+    }
+  }
+
   async function removeDevice(id: string) {
-    const res = await fetch(`/api/auth/devices?id=${id}`, { method: "DELETE" });
-    if (res.ok) setDevices((prev) => prev.filter((d) => d.id !== id));
+    try {
+      const res = await fetch(`/api/auth/devices?id=${id}`, { method: "DELETE" });
+      if (res.ok) {
+        setDevices((prev) => prev.filter((d) => d.id !== id));
+      } else {
+        flash("error", "Could not remove device — please try again.");
+      }
+    } catch {
+      flash("error", "Network error — device was not removed.");
+    }
   }
 
   function flash(type: "success" | "error", text: string) {
@@ -77,11 +102,15 @@ export function SettingsTabs({ userPlan }: { userPlan: Plan }) {
     e.preventDefault();
     if (newPassword.length < 8) return flash("error", "Password must be at least 8 characters");
     if (newPassword !== confirmPassword) return flash("error", "Passwords don't match");
-    const { error } = await createClient().auth.updateUser({ password: newPassword });
-    if (error) return flash("error", error.message);
-    setNewPassword("");
-    setConfirmPassword("");
-    flash("success", "Password updated successfully");
+    try {
+      const { error } = await createClient().auth.updateUser({ password: newPassword });
+      if (error) return flash("error", error.message);
+      setNewPassword("");
+      setConfirmPassword("");
+      flash("success", "Password updated successfully");
+    } catch {
+      flash("error", "Network error — password was not updated.");
+    }
   }
 
   function savePrefs() {
@@ -132,11 +161,17 @@ export function SettingsTabs({ userPlan }: { userPlan: Plan }) {
         <CardContent className="p-6">
           {activeTab === "general" && (
             <div className="space-y-4">
-              <h2 className="font-semibold">General settings</h2>
+              <div className="flex items-center justify-between">
+                <h2 className="font-semibold">General settings</h2>
+                {generalSaved && <span className="text-sm text-green-600">Saved</span>}
+              </div>
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-2">
                   <Label>Language</Label>
-                  <Select defaultValue="en">
+                  <Select
+                    value={generalPrefs.language}
+                    onValueChange={(v) => setGeneralPrefs((p) => ({ ...p, language: v }))}
+                  >
                     <SelectTrigger><SelectValue /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="en">English</SelectItem>
@@ -148,7 +183,10 @@ export function SettingsTabs({ userPlan }: { userPlan: Plan }) {
                 </div>
                 <div className="space-y-2">
                   <Label>Timezone</Label>
-                  <Select defaultValue="UTC">
+                  <Select
+                    value={generalPrefs.timezone}
+                    onValueChange={(v) => setGeneralPrefs((p) => ({ ...p, timezone: v }))}
+                  >
                     <SelectTrigger><SelectValue /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="UTC">UTC</SelectItem>
@@ -160,7 +198,10 @@ export function SettingsTabs({ userPlan }: { userPlan: Plan }) {
                 </div>
                 <div className="space-y-2 sm:col-span-2">
                   <Label>Date format</Label>
-                  <Select defaultValue="YYYY-MM-DD">
+                  <Select
+                    value={generalPrefs.dateFormat}
+                    onValueChange={(v) => setGeneralPrefs((p) => ({ ...p, dateFormat: v }))}
+                  >
                     <SelectTrigger className="sm:max-w-xs"><SelectValue /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="MM/DD/YYYY">MM/DD/YYYY</SelectItem>
@@ -169,6 +210,9 @@ export function SettingsTabs({ userPlan }: { userPlan: Plan }) {
                     </SelectContent>
                   </Select>
                 </div>
+              </div>
+              <div className="flex justify-end">
+                <Button size="sm" onClick={saveGeneralPrefs}>Save preferences</Button>
               </div>
             </div>
           )}

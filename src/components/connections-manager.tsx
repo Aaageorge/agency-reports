@@ -261,17 +261,21 @@ export function ConnectionsManager({
   }
 
   async function reassign(id: string, clientId: string) {
-    const res = await fetch(`/api/integrations/${id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ client_id: clientId || null }),
-    });
-    if (!res.ok) {
-      const data = await res.json().catch(() => ({}));
-      flash("error", data.error ?? "Failed to update client");
-      return;
+    try {
+      const res = await fetch(`/api/integrations/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ client_id: clientId || null }),
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        flash("error", data.error ?? `Failed to update client (HTTP ${res.status})`);
+        return;
+      }
+      router.refresh();
+    } catch {
+      flash("error", "Network error — client assignment was not saved.");
     }
-    router.refresh();
   }
 
   async function remove(id: string) {
@@ -281,11 +285,13 @@ export function ConnectionsManager({
       const res = await fetch(`/api/integrations/${id}`, { method: "DELETE" });
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
-        flash("error", data.error ?? "Failed to disconnect");
+        flash("error", data.error ?? `Failed to disconnect (HTTP ${res.status})`);
         return;
       }
       flash("success", "Account disconnected.");
       router.refresh();
+    } catch {
+      flash("error", "Network error — the account was not disconnected.");
     } finally {
       setDeletingId(null);
     }

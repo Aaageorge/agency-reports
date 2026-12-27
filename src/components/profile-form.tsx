@@ -66,7 +66,8 @@ export function ProfileForm({ email, agencyName, avatarUrl: initialAvatar }: Pro
     setErrorMsg("");
     const supabase = createClient();
 
-    const { error } = await supabase.auth.updateUser({
+    try {
+      const { error } = await supabase.auth.updateUser({
       data: {
         full_name: formData.fullName,
         company_name: formData.companyName,
@@ -104,9 +105,13 @@ export function ProfileForm({ email, agencyName, avatarUrl: initialAvatar }: Pro
       }
     }
 
-    setStatus("saved");
-    router.refresh(); // re-render layout so the agency-name banner clears
-    setTimeout(() => setStatus("idle"), 2500);
+      setStatus("saved");
+      router.refresh(); // re-render layout so the agency-name banner clears
+      setTimeout(() => setStatus("idle"), 2500);
+    } catch {
+      setStatus("error");
+      setErrorMsg("Network error — profile was not saved. Please try again.");
+    }
   }
 
   async function handleAvatarUpload(e: React.ChangeEvent<HTMLInputElement>) {

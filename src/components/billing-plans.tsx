@@ -25,28 +25,32 @@ export function BillingPlans({ currentPlan }: { currentPlan: string | null }) {
   async function handleCheckout(planId: string) {
     setLoadingPlan(planId);
     setError(null);
-    const res = await fetch("/api/billing/checkout", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ plan: planId, interval: annual ? "year" : "month" }),
-    });
-    const data = await res.json();
-    setLoadingPlan(null);
-
-    if (!res.ok) {
-      setError(data.error ?? "Checkout failed");
-      return;
+    try {
+      const res = await fetch("/api/billing/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ plan: planId, interval: annual ? "year" : "month" }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(data.error ?? `Checkout failed (HTTP ${res.status})`);
+        return;
+      }
+      if (data.switched) {
+        setNotice("Plan updated — prorated charge applied to your next invoice.");
+        router.refresh();
+        return;
+      }
+      if (data.unchanged) {
+        setNotice("You're already on this plan and billing interval.");
+        return;
+      }
+      if (data.url) window.location.href = data.url;
+    } catch {
+      setError("Network error — checkout was not started. Please try again.");
+    } finally {
+      setLoadingPlan(null);
     }
-    if (data.switched) {
-      setNotice("Plan updated — prorated charge applied to your next invoice.");
-      router.refresh();
-      return;
-    }
-    if (data.unchanged) {
-      setNotice("You're already on this plan and billing interval.");
-      return;
-    }
-    if (data.url) window.location.href = data.url;
   }
 
   return (

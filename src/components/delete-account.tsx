@@ -23,25 +23,30 @@ export function DeleteAccountSection({ onDeleted }: { onDeleted: () => void }) {
   async function handleDelete() {
     setLoading(true);
     setError(null);
-    const res = await fetch("/api/account/delete", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ confirm: confirmText }),
-    });
-    const data = await res.json().catch(() => ({}));
-    setLoading(false);
-    if (!res.ok) {
-      setError(data.error ?? "Deletion failed");
-      return;
+    try {
+      const res = await fetch("/api/account/delete", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ confirm: confirmText }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(data.error ?? `Deletion failed (HTTP ${res.status})`);
+        return;
+      }
+      if (data.deleted) {
+        setDone("Your account has been permanently deleted.");
+        setTimeout(onDeleted, 1500);
+        return;
+      }
+      // Email confirmation path — account deletes when the link is clicked.
+      setDone(`Confirmation email sent to ${data.email}. Click the link within 24 hours to finish deletion.`);
+      setConfirmText("");
+    } catch {
+      setError("Network error — deletion was not started. Please try again.");
+    } finally {
+      setLoading(false);
     }
-    if (data.deleted) {
-      setDone("Your account has been permanently deleted.");
-      setTimeout(onDeleted, 1500);
-      return;
-    }
-    // Email confirmation path — account deletes when the link is clicked.
-    setDone(`Confirmation email sent to ${data.email}. Click the link within 24 hours to finish deletion.`);
-    setConfirmText("");
   }
 
   return (

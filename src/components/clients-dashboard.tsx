@@ -40,26 +40,31 @@ export function ClientsDashboard({ clients, canAdd }: { clients: Client[]; canAd
     e.preventDefault();
     setLoading(true);
     setError(null);
-    const res = await fetch("/api/clients", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name }),
-    });
-    const data = await res.json();
-    setLoading(false);
-    if (!res.ok) {
-      if (res.status === 403) {
-        setOpen(false);
-        setUpgradeOpen(true);
+    try {
+      const res = await fetch("/api/clients", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        if (res.status === 403) {
+          setOpen(false);
+          setUpgradeOpen(true);
+          return;
+        }
+        setError(data.error ?? `Failed to create client (HTTP ${res.status})`);
         return;
       }
-      setError(data.error ?? "Failed to create client");
-      return;
+      setOpen(false);
+      setName("");
+      router.push(`/clients/${data.client.id}`);
+      router.refresh();
+    } catch {
+      setError("Network error — the client was not created. Please try again.");
+    } finally {
+      setLoading(false);
     }
-    setOpen(false);
-    setName("");
-    router.push(`/clients/${data.client.id}`);
-    router.refresh();
   }
 
   const baseUrl = typeof window !== "undefined" ? window.location.origin : "";
