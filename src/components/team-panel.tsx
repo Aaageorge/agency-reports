@@ -39,11 +39,18 @@ export function TeamPanel() {
   const [notice, setNotice] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    const res = await fetch("/api/team");
-    if (res.ok) {
-      const d = await res.json();
-      setMembers(d.members ?? []);
-      setCtx(d.context ?? null);
+    try {
+      const res = await fetch("/api/team");
+      if (res.ok) {
+        const d = await res.json();
+        setMembers(d.members ?? []);
+        setCtx(d.context ?? null);
+      } else {
+        const d = await res.json().catch(() => ({}));
+        setError(d.error ?? `Failed to load team (HTTP ${res.status})`);
+      }
+    } catch {
+      setError("Could not reach the server — check your connection and retry.");
     }
     setLoading(false);
   }, []);
@@ -54,35 +61,48 @@ export function TeamPanel() {
 
   async function invite(e: React.FormEvent) {
     e.preventDefault();
+    if (!email.trim()) {
+      setError("Enter a teammate's email address");
+      return;
+    }
     setBusy(true);
     setError(null);
     setNotice(null);
-    const res = await fetch("/api/team", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email, role }),
-    });
-    const d = await res.json();
-    setBusy(false);
-    if (!res.ok) {
-      setError(d.error ?? "Invite failed");
-      return;
+    try {
+      const res = await fetch("/api/team", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: email.trim(), role }),
+      });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(d.error ?? `Invite failed (HTTP ${res.status})`);
+        return;
+      }
+      setNotice(`Invite sent to ${email.trim()}. They'll join automatically when they sign in with that email.`);
+      setEmail("");
+      void load();
+    } catch {
+      setError("Network error — the invite was not sent. Please try again.");
+    } finally {
+      setBusy(false);
     }
-    setNotice(`Invite sent to ${email}. They'll join automatically when they sign in with that email.`);
-    setEmail("");
-    void load();
   }
 
   async function patch(id: string, action: string, newRole?: string) {
-    const res = await fetch("/api/team", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id, action, role: newRole }),
-    });
-    if (res.ok) void load();
-    else {
-      const d = await res.json();
-      setError(d.error ?? "Action failed");
+    try {
+      const res = await fetch("/api/team", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, action, role: newRole }),
+      });
+      if (res.ok) void load();
+      else {
+        const d = await res.json().catch(() => ({}));
+        setError(d.error ?? `Action failed (HTTP ${res.status})`);
+      }
+    } catch {
+      setError("Network error — please try again.");
     }
   }
 
