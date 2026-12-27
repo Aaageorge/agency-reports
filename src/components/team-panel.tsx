@@ -59,8 +59,7 @@ export function TeamPanel() {
     void load();
   }, [load]);
 
-  async function invite(e: React.FormEvent) {
-    e.preventDefault();
+  async function submitInvite() {
     if (!email.trim()) {
       setError("Enter a teammate's email address");
       return;
@@ -87,6 +86,11 @@ export function TeamPanel() {
     } finally {
       setBusy(false);
     }
+  }
+
+  function invite(e: React.FormEvent) {
+    e.preventDefault();
+    void submitInvite();
   }
 
   async function patch(id: string, action: string, newRole?: string) {
@@ -147,7 +151,7 @@ export function TeamPanel() {
               <SelectItem value="admin">Admin</SelectItem>
             </SelectContent>
           </Select>
-          <Button type="submit" disabled={busy}>
+          <Button type="button" onClick={() => void submitInvite()} disabled={busy}>
             <UserPlus className="mr-1 h-4 w-4" />
             {busy ? "Inviting…" : "Invite"}
           </Button>

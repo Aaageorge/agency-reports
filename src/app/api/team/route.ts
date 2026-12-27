@@ -111,14 +111,22 @@ export async function POST(request: Request) {
   }
 
   // Fallback: Supabase's built-in invite mailer.
-  const { error: inviteError } = await service.auth.admin.inviteUserByEmail(normalized, {
-    data: { invited_to_agency: ctx.agencyId },
-    redirectTo: `${appUrl}/auth/callback`,
-  });
-  // inviteUserByEmail errors when the user already exists — that's fine,
-  // they can still accept via /api/team/accept on next login.
-  if (inviteError && !/already|exists|registered/i.test(inviteError.message)) {
-    return NextResponse.json({ error: inviteError.message }, { status: 502 });
+  try {
+    const { error: inviteError } = await service.auth.admin.inviteUserByEmail(normalized, {
+      data: { invited_to_agency: ctx.agencyId },
+      redirectTo: `${appUrl}/auth/callback`,
+    });
+    // inviteUserByEmail errors when the user already exists — that's fine,
+    // they can still accept via /api/team/accept on next login.
+    if (inviteError && !/already|exists|registered/i.test(inviteError.message)) {
+      return NextResponse.json({ error: inviteError.message }, { status: 502 });
+    }
+  } catch (e) {
+    // Invite row is already saved — a mailer failure shouldn't fail the invite.
+    console.error("[team] inviteUserByEmail threw", {
+      email: normalized,
+      error: e instanceof Error ? e.message : String(e),
+    });
   }
 
   return NextResponse.json({ ok: true, id: member.id });
@@ -170,11 +178,17 @@ export async function PATCH(request: Request) {
     .maybeSingle();
   if (!member?.email) return NextResponse.json({ error: "Member not found" }, { status: 404 });
   const service = createServiceClient();
-  const { error: inviteError } = await service.auth.admin.inviteUserByEmail(member.email, {
-    redirectTo: `${process.env.NEXT_PUBLIC_APP_URL ?? ""}/auth/callback`,
-  });
-  if (inviteError && !/already|exists|registered/i.test(inviteError.message)) {
-    return NextResponse.json({ error: inviteError.message }, { status: 502 });
+  try {
+    const { error: inviteError } = await service.auth.admin.inviteUserByEmail(member.email, {
+      redirectTo: `${process.env.NEXT_PUBLIC_APP_URL ?? ""}/auth/callback`,
+    });
+    if (inviteError && !/already|exists|registered/i.test(inviteError.message)) {
+      return NextResponse.json({ error: inviteError.message }, { status: 502 });
+    }
+  } catch (e) {
+    console.error("[team] resend inviteUserByEmail threw", {
+      error: e instanceof Error ? e.message : String(e),
+    });
   }
   return NextResponse.json({ ok: true });
 }
