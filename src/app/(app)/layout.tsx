@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
 import { AppShell } from "@/components/app-shell";
 import { SupportWidget } from "@/components/support-widget";
+import { getAgencyContext } from "@/lib/team";
 import type { Plan } from "@/lib/plan-access";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
@@ -17,14 +18,18 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   // to avoid potential policy issues that would return null, causing the
   // agency-name banner to show incorrectly or admin status to be hidden.
   const serviceDb = createServiceClient();
-  const [{ data: profile }, { data: subscription }] = await Promise.all([
+  const ctx = await getAgencyContext(user.id);
+  const [{ data: profile }, { data: agencyProfile }, { data: subscription }] = await Promise.all([
     serviceDb.from("profiles").select("*").eq("id", user.id).maybeSingle(),
-    supabase.from("subscriptions").select("plan").eq("agency_id", user.id).maybeSingle(),
+    // The workspace name lives on the OWNER's profile — for team members
+    // agency_id points at the owner, so check that row, not their own.
+    serviceDb.from("profiles").select("agency_name").eq("id", ctx.agencyId).maybeSingle(),
+    supabase.from("subscriptions").select("plan").eq("agency_id", ctx.agencyId).maybeSingle(),
   ]);
 
   // Missing/blank agency name → nudge via a dismissible banner instead of
   // forcing a separate onboarding page.
-  const needsAgencyName = !profile?.agency_name?.trim();
+  const needsAgencyName = !agencyProfile?.agency_name?.trim();
 
   const userPlan = (subscription?.plan ?? "free") as Plan;
   const isAdmin = (profile?.role as string) === "admin";

@@ -40,10 +40,13 @@ export function ProfileForm({ email, agencyName, avatarUrl: initialAvatar }: Pro
         data: { user },
       } = await supabase.auth.getUser();
       const meta = user?.user_metadata ?? {};
+      // Empty string in metadata must NOT shadow the saved agency_name —
+      // otherwise the field renders blank and the next save wipes it.
+      const metaCompany = typeof meta.company_name === "string" ? meta.company_name.trim() : "";
       setFormData((prev) => ({
         ...prev,
         fullName: meta.full_name ?? "",
-        companyName: meta.company_name ?? agencyName,
+        companyName: metaCompany || agencyName,
         phone: meta.phone ?? "",
         website: meta.website ?? "",
         bio: meta.bio ?? "",
@@ -85,10 +88,20 @@ export function ProfileForm({ email, agencyName, avatarUrl: initialAvatar }: Pro
     if (user) {
       // upsert — a missing profiles row (e.g. OAuth signup without trigger)
       // would make a plain update silently affect 0 rows.
-      await supabase.from("profiles").upsert(
-        { id: user.id, agency_name: formData.companyName },
+      // Never write an empty agency_name over an existing one: a blank
+      // field means "unchanged", not "delete the agency name".
+      const agencyNameValue = formData.companyName.trim();
+      const { error: profileError } = await supabase.from("profiles").upsert(
+        agencyNameValue
+          ? { id: user.id, agency_name: agencyNameValue }
+          : { id: user.id },
         { onConflict: "id" }
       );
+      if (profileError) {
+        setStatus("error");
+        setErrorMsg(profileError.message);
+        return;
+      }
     }
 
     setStatus("saved");
