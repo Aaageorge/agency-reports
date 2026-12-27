@@ -130,11 +130,12 @@ export function TeamPanel() {
       {ctx?.isOwner && (
         <form onSubmit={invite} className="flex flex-col gap-2 sm:flex-row">
           <Input
-            type="email"
+            type="text"
+            inputMode="email"
+            autoComplete="email"
             placeholder="teammate@agency.com"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            required
             className="sm:max-w-xs"
           />
           <Select value={role} onValueChange={(v) => setRole(v as "admin" | "viewer")}>

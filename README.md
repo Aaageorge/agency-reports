@@ -65,3 +65,36 @@ scripts/seed-demo.mjs  demo analytics generator
 - Report data refreshes every 5 minutes via `/api/reports/[slug]`.
 - Subscription state is managed by the Lemon Squeezy webhook (`/api/webhooks/lemon-squeezy`).
 - GA4 / Meta Ads credential fields are stored on each client; wire up a scheduled sync job (e.g. Vercel Cron → Supabase Edge Function) to populate `metrics_daily` / `metrics_breakdown`.
+
+## Email setup (Resend)
+
+Transactional email (support auto-replies, team invites, sync-failure alerts,
+payment-failed dunning, account-deletion confirmation) uses Resend.
+
+1. Create a free account at https://resend.com (3,000 emails/month free).
+2. **Verify your domain**: Domains → Add Domain → add the DNS records Resend
+   shows you (SPF/DKIM). Until verified, Resend only delivers to your own
+   account email via `onboarding@resend.dev`.
+3. Set env vars:
+   - `RESEND_API_KEY` — API key from Resend → API Keys
+   - `EMAIL_FROM` — e.g. `Agency Reports <support@agency-reports.com>`
+     (must be on a verified domain)
+4. Redeploy. All email features degrade gracefully without these vars —
+   nothing breaks, emails are just skipped.
+
+## Rate limiting
+
+- With `UPSTASH_REDIS_REST_URL` + `UPSTASH_REDIS_REST_TOKEN`: shared
+  sliding-window limits across all serverless instances (recommended).
+- Without them: an in-memory per-instance limiter is used — limits still
+  enforced, but counters reset per instance.
+
+## Error monitoring (Sentry)
+
+- Set `SENTRY_DSN` (from sentry.io) to enable. Without it, Sentry init is a
+  no-op and the app runs normally.
+- Verify with `GET /api/sentry-test?throw=1` after deploy.
+
+## Health check
+
+- `GET /api/health` returns `{ status, checks }` — use for uptime monitors.

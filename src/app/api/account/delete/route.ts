@@ -52,16 +52,19 @@ export async function POST(request: Request) {
       `,
       text: `Confirm deletion within 24h: ${link}`,
     });
-    if (!result.ok) {
-      return NextResponse.json(
-        { error: `Could not send confirmation email: ${result.error}` },
-        { status: 502 }
-      );
+    if (result.ok) {
+      return NextResponse.json({ sent: true, email: user.email });
     }
-    return NextResponse.json({ sent: true, email: user.email });
+    // Email delivery must NEVER block deletion — log and fall through to
+    // immediate deletion (the user already typed DELETE explicitly).
+    console.warn("[account-delete] confirmation email failed, deleting immediately", {
+      userId: user.id,
+      error: result.error,
+    });
   }
 
-  // No email provider — delete immediately (explicit confirm already given).
+  // Immediate deletion — reached when Resend is not configured OR the
+  // confirmation email could not be delivered.
   const service = createServiceClient();
   try {
     await deleteAccount(service, user.id);
