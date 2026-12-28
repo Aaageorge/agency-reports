@@ -190,14 +190,36 @@ export async function getAdminSubscriptions() {
 
 export async function getAdminClients() {
   const db = adminDb();
-  const { data } = await db
+  const { data: clients } = await db
     .from("clients")
     .select(
-      "id, name, slug, is_published, deleted_at, created_at, agency_id, profiles(agency_name), integrations(id, platform, account_name, status, last_sync_at, last_sync_status)"
+      "id, name, slug, is_published, deleted_at, created_at, agency_id, profiles!clients_agency_id_fkey(agency_name)"
     )
     .order("created_at", { ascending: false })
     .limit(200);
-  return data ?? [];
+
+  // integrations.client_id FK is absent on some DBs, so PostgREST can't
+  // embed it — fetch and join in code instead.
+  const ids = (clients ?? []).map((c) => c.id as string);
+  const { data: integrations } = ids.length
+    ? await db
+        .from("integrations")
+        .select("id, client_id, platform, account_name, status, last_sync_at, last_sync_status")
+        .in("client_id", ids)
+    : { data: [] };
+
+  const byClient = new Map<string, unknown[]>();
+  for (const i of integrations ?? []) {
+    const cid = i.client_id as string;
+    const list = byClient.get(cid) ?? [];
+    list.push(i);
+    byClient.set(cid, list);
+  }
+
+  return (clients ?? []).map((c) => ({
+    ...c,
+    integrations: byClient.get(c.id as string) ?? [],
+  }));
 }
 
 export async function getAdminClientDetail(clientId: string) {
@@ -205,7 +227,7 @@ export async function getAdminClientDetail(clientId: string) {
   const [{ data: client }, { data: integrations }] = await Promise.all([
     db
       .from("clients")
-      .select("id, name, slug, is_published, deleted_at, primary_color, created_at, agency_id, profiles(agency_name)")
+      .select("id, name, slug, is_published, deleted_at, primary_color, created_at, agency_id, profiles!clients_agency_id_fkey(agency_name)")
       .eq("id", clientId)
       .maybeSingle(),
     db
