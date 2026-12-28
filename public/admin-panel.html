@@ -195,11 +195,27 @@ function b64url(str) {
   return btoa(unescape(encodeURIComponent(str))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 
-// Bridge: write the Supabase session into the `sb` cookie in the exact
-// format the Next.js server client expects, so /api/admin-panel/* accepts it.
+// Bridge: write the Supabase session into cookies in the exact chunked
+// format @supabase/ssr expects (storage key "sb", MAX_CHUNK_SIZE 3180).
+// Sessions with user metadata often exceed the 4KB single-cookie limit,
+// so large values MUST be split into sb.0, sb.1, ... chunks.
+const SB_MAX_CHUNK = 3180;
+function clearSbCookies() {
+  document.cookie = "sb=; path=/; max-age=0";
+  for (let i = 0; i < 12; i++) document.cookie = `sb.${i}=; path=/; max-age=0`;
+}
 function syncCookie(session) {
   const secure = location.protocol === "https:" ? "; Secure" : "";
-  document.cookie = `sb=base64-${b64url(JSON.stringify(session))}; path=/; max-age=${60 * 60 * 24 * 7}; SameSite=Lax${secure}`;
+  const attrs = `; path=/; max-age=${60 * 60 * 24 * 7}; SameSite=Lax${secure}`;
+  const value = "base64-" + b64url(JSON.stringify(session));
+  clearSbCookies();
+  if (value.length <= SB_MAX_CHUNK) {
+    document.cookie = `sb=${value}${attrs}`;
+  } else {
+    for (let i = 0; i * SB_MAX_CHUNK < value.length; i++) {
+      document.cookie = `sb.${i}=${value.slice(i * SB_MAX_CHUNK, (i + 1) * SB_MAX_CHUNK)}${attrs}`;
+    }
+  }
 }
 
 async function api(path, opts = {}) {
@@ -212,7 +228,7 @@ async function api(path, opts = {}) {
   const data = await res.json().catch(() => ({}));
   if (res.status === 403) {
     showApp(false);
-    $("loginError").textContent = "This account is not an admin.";
+    $("loginError").textContent = "Session expired or this account is not an admin — sign in again.";
     throw new Error("Forbidden");
   }
   if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
@@ -265,7 +281,7 @@ $("loginForm").addEventListener("submit", async (e) => {
 
 $("logoutBtn").addEventListener("click", async () => {
   await sb.auth.signOut();
-  document.cookie = "sb=; path=/; max-age=0";
+  clearSbCookies();
   location.reload();
 });
 
