@@ -77,7 +77,7 @@ payment-failed dunning, account-deletion confirmation) uses Resend.
    account email via `onboarding@resend.dev`.
 3. Set env vars:
    - `RESEND_API_KEY` — API key from Resend → API Keys
-   - `EMAIL_FROM` — e.g. `Agency Reports <support@agency-reports.com>`
+   - `EMAIL_FROM` — e.g. `Agency Reports <support@agency-reports.app>`
      (must be on a verified domain)
 4. Redeploy. All email features degrade gracefully without these vars —
    nothing breaks, emails are just skipped.

@@ -7,8 +7,8 @@ export function LegalFooter() {
       <Link href="/privacy" className="text-primary underline">Privacy Policy</Link>
       <Link href="/refund" className="text-primary underline">Refund Policy</Link>
       <Link href="/contact" className="text-primary underline">Contact</Link>
-      <a href="mailto:support@agency-reports.com" className="text-primary underline">
-        support@agency-reports.com
+      <a href="mailto:support@agency-reports.app" className="text-primary underline">
+        support@agency-reports.app
       </a>
     </div>
   );

@@ -172,7 +172,7 @@ export default function PricingPage() {
             <Link href="/signup">Start Free Trial</Link>
           </Button>
           <Button size="lg" variant="outline" className="border-primary-foreground/30 bg-transparent text-primary-foreground hover:bg-primary-foreground/10" asChild>
-            <a href="mailto:hello@agencyreports.com?subject=Demo request">Book a Demo</a>
+            <a href="mailto:hello@agency-reports.app?subject=Demo request">Book a Demo</a>
           </Button>
         </div>
         <p className="mt-6 text-sm text-primary-foreground/70">
@@ -186,7 +186,7 @@ export default function PricingPage() {
           <Link href="/terms" className="hover:text-foreground">Terms</Link>
           <Link href="/privacy" className="hover:text-foreground">Privacy</Link>
           <Link href="/refund" className="hover:text-foreground">Refunds</Link>
-          <a href="mailto:support@agency-reports.com" className="hover:text-foreground">support@agency-reports.com</a>
+          <a href="mailto:support@agency-reports.app" className="hover:text-foreground">support@agency-reports.app</a>
         </div>
       </footer>
     </div>

@@ -115,7 +115,7 @@ const FAQS: FaqItem[] = [
     category: "Support",
     question: "How do I contact support?",
     answer:
-      "Email support@agency-reports.com or open Settings → Support to create a ticket in-app. Pro users get a response within 24h; Agency users within 4h.",
+      "Email support@agency-reports.app or open Settings → Support to create a ticket in-app. Pro users get a response within 24h; Agency users within 4h.",
   },
 ];
 
@@ -205,7 +205,7 @@ export function FaqBrowser() {
             We&apos;re here to help. Reach out to our support team.
           </p>
           <Button asChild>
-            <a href="mailto:support@agencyreports.app">
+            <a href="mailto:support@agency-reports.app">
               <Mail className="mr-1 h-4 w-4" />
               Contact Support
             </a>

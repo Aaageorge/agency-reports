@@ -47,8 +47,8 @@ export default function SecurityPage() {
           <h2 className="mb-3 text-lg font-semibold text-foreground">Reporting a vulnerability</h2>
           <p>
             Found a security issue? Email{" "}
-            <a href="mailto:hello@agencyreports.com" className="text-primary hover:underline">
-              hello@agencyreports.com
+            <a href="mailto:hello@agency-reports.app" className="text-primary hover:underline">
+              hello@agency-reports.app
             </a>{" "}
             and we&rsquo;ll investigate promptly.
           </p>

@@ -15,7 +15,7 @@ export default function PrivacyPage() {
         <section>
           <p>
             Agency Reports (&ldquo;we&rdquo;, &ldquo;us&rdquo;, or &ldquo;our&rdquo;) operates the
-            website https://agency-reports.vercel.app and the Agency Reports application (the
+            website https://agency-reports.app and the Agency Reports application (the
             &ldquo;Service&rdquo;), a white-label client reporting platform for marketing
             agencies. This Privacy Policy explains what information we collect, how we use it,
             and the choices you have. By using the Service, you agree to this policy.
@@ -179,12 +179,12 @@ export default function PrivacyPage() {
           <h2 className="mb-3 text-lg font-semibold text-foreground">11. Contact</h2>
           <p>
             Privacy questions and requests:{" "}
-            <a href="mailto:privacy@agency-reports.com" className="text-primary underline">
-              privacy@agency-reports.com
+            <a href="mailto:privacy@agency-reports.app" className="text-primary underline">
+              privacy@agency-reports.app
             </a>
             {" · "}
-            <a href="mailto:support@agency-reports.com" className="text-primary underline">
-              support@agency-reports.com
+            <a href="mailto:support@agency-reports.app" className="text-primary underline">
+              support@agency-reports.app
             </a>
             .
           </p>

@@ -48,8 +48,8 @@ export default function GdprPage() {
           </ul>
           <p className="mt-3">
             To exercise any of these rights, email{" "}
-            <a href="mailto:hello@agencyreports.com" className="text-primary underline">
-              hello@agencyreports.com
+            <a href="mailto:hello@agency-reports.app" className="text-primary underline">
+              hello@agency-reports.app
             </a>
             . We respond to verified requests within 30 days.
           </p>
@@ -86,8 +86,8 @@ export default function GdprPage() {
           <h2 className="mb-3 text-lg font-semibold text-foreground">Contact</h2>
           <p>
             Data-protection questions:{" "}
-            <a href="mailto:hello@agencyreports.com" className="text-primary underline">
-              hello@agencyreports.com
+            <a href="mailto:hello@agency-reports.app" className="text-primary underline">
+              hello@agency-reports.app
             </a>
             . See also our{" "}
             <Link href="/privacy" className="text-primary underline">

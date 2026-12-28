@@ -157,7 +157,7 @@ export function HelpCenter() {
             </div>
           </div>
           <Button asChild>
-            <a href="mailto:support@agencyreports.app">Contact support</a>
+            <a href="mailto:support@agency-reports.app">Contact support</a>
           </Button>
         </CardContent>
       </Card>

@@ -16,7 +16,7 @@ export default function TermsPage() {
         <section>
           <p>
             These Terms of Service (&ldquo;Terms&rdquo;) govern your access to and use of
-            Agency Reports (the &ldquo;Service&rdquo;) at agency-reports.vercel.app, operated by
+            Agency Reports (the &ldquo;Service&rdquo;) at agency-reports.app, operated by
             Agency Reports Inc. (&ldquo;we&rdquo;, &ldquo;us&rdquo;). By creating an account or
             using the Service, you agree to these Terms.
           </p>
@@ -117,8 +117,8 @@ export default function TermsPage() {
           <p>
             You may stop using the Service and delete your account at any time in Settings →
             Security, or by contacting{" "}
-            <a href="mailto:support@agency-reports.com" className="text-primary underline">
-              support@agency-reports.com
+            <a href="mailto:support@agency-reports.app" className="text-primary underline">
+              support@agency-reports.app
             </a>
             . We may suspend or terminate accounts that violate these Terms. Upon termination,
             Your Content is deleted in accordance with our{" "}
@@ -161,8 +161,8 @@ export default function TermsPage() {
           <h2 className="mb-3 text-lg font-semibold text-foreground">11. Contact</h2>
           <p>
             Questions about these Terms:{" "}
-            <a href="mailto:support@agency-reports.com" className="text-primary underline">
-              support@agency-reports.com
+            <a href="mailto:support@agency-reports.app" className="text-primary underline">
+              support@agency-reports.app
             </a>
             .
           </p>

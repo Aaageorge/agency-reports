@@ -44,8 +44,8 @@ export default function RefundPage() {
           <h2 className="mb-3 text-lg font-semibold text-foreground">How to request a refund</h2>
           <p>
             Email{" "}
-            <a href="mailto:support@agency-reports.com" className="text-primary underline">
-              support@agency-reports.com
+            <a href="mailto:support@agency-reports.app" className="text-primary underline">
+              support@agency-reports.app
             </a>{" "}
             from the email address on your account with your agency name and approximate
             payment date. Approved refunds are processed to the original payment method within

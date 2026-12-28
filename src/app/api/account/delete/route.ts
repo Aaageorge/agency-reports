@@ -34,7 +34,7 @@ export async function POST(request: Request) {
 
   if (emailEnabled() && user.email) {
     const { token } = createDeletionToken(user.id);
-    const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "https://agency-reports.vercel.app";
+    const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "https://agency-reports.app";
     const link = `${appUrl}/api/account/delete?uid=${user.id}&token=${token}`;
     const result = await sendEmail({
       to: user.email,

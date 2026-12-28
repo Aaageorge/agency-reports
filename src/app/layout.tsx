@@ -17,7 +17,7 @@ const geistMono = localFont({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://agency-reports.vercel.app"),
+  metadataBase: new URL("https://agency-reports.app"),
   title: {
     default: "Agency Reports — Automated Client Reporting for Agencies",
     template: "%s | Agency Reports",
@@ -39,7 +39,7 @@ export const metadata: Metadata = {
     title: "Agency Reports — Automated Client Reporting",
     description:
       "Stop losing Fridays to Excel. Auto-sync Meta Ads + GA4 into white-label reports in minutes.",
-    url: "https://agency-reports.vercel.app",
+    url: "https://agency-reports.app",
     siteName: "Agency Reports",
     images: [
       {

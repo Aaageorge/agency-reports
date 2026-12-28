@@ -19,8 +19,8 @@ export default function ContactPage() {
           <h2 className="mb-3 text-lg font-semibold text-foreground">General inquiries</h2>
           <p>
             For questions about the product, pricing, or partnerships, email{" "}
-            <a href="mailto:hello@agencyreports.com" className="text-primary underline">
-              hello@agencyreports.com
+            <a href="mailto:hello@agency-reports.app" className="text-primary underline">
+              hello@agency-reports.app
             </a>
             .
           </p>
@@ -31,8 +31,8 @@ export default function ContactPage() {
           <p>
             Existing customers can reach support from inside the app via the Help
             section, or by emailing{" "}
-            <a href="mailto:hello@agencyreports.com" className="text-primary underline">
-              hello@agencyreports.com
+            <a href="mailto:hello@agency-reports.app" className="text-primary underline">
+              hello@agency-reports.app
             </a>
             . Pro plans receive email support with a response within 24 hours;
             Agency plans receive priority support.

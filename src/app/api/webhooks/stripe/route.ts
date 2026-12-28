@@ -224,7 +224,7 @@ export async function POST(request: Request) {
         const email = authUser?.user?.email;
         if (email) {
           const { sendEmail } = await import("@/lib/email");
-          const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "https://agency-reports.vercel.app";
+          const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "https://agency-reports.app";
           await sendEmail({
             to: email,
             subject: "Payment failed — please update your card",
