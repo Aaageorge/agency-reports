@@ -36,9 +36,11 @@ export default async function ReportsPage() {
             All client report links and publishing status.
           </p>
         </div>
-        <Button asChild>
-          <Link href="/templates">+ New Report</Link>
-        </Button>
+        {ctx.role !== "viewer" && (
+          <Button asChild>
+            <Link href="/templates">+ New Report</Link>
+          </Button>
+        )}
       </div>
 
       {list.length === 0 ? (
@@ -73,12 +75,16 @@ export default async function ReportsPage() {
                   /client/{client.slug}
                 </p>
                 <div className="flex flex-wrap gap-2">
-                  <Button asChild size="sm">
-                    <Link href={`/clients/${client.id}/report`}>Edit report</Link>
-                  </Button>
-                  <Button asChild size="sm" variant="outline">
-                    <Link href={`/clients/${client.id}`}>Setup</Link>
-                  </Button>
+                  {ctx.role !== "viewer" && (
+                    <>
+                      <Button asChild size="sm">
+                        <Link href={`/clients/${client.id}/report`}>Edit report</Link>
+                      </Button>
+                      <Button asChild size="sm" variant="outline">
+                        <Link href={`/clients/${client.id}`}>Setup</Link>
+                      </Button>
+                    </>
+                  )}
                   {client.is_published && (
                     <Button asChild size="sm" variant="outline">
                       <a href={`/client/${client.slug}`} target="_blank" rel="noreferrer">
@@ -86,7 +92,9 @@ export default async function ReportsPage() {
                       </a>
                     </Button>
                   )}
-                  <DeleteReportButton clientId={client.id} clientName={client.name} />
+                  {ctx.role !== "viewer" && (
+                    <DeleteReportButton clientId={client.id} clientName={client.name} />
+                  )}
                 </div>
               </CardContent>
             </Card>

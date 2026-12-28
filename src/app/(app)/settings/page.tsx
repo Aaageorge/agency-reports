@@ -12,6 +12,7 @@ export default async function SettingsPage() {
   if (!user) redirect("/login");
 
   const ctx = await getAgencyContext(user.id);
+  if (ctx.role === "viewer") redirect("/dashboard");
 
   const { data: subscription } = await supabase
     .from("subscriptions")

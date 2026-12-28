@@ -136,12 +136,16 @@ export function AppShell({
   userEmail = "",
   avatarUrl = null,
   needsAgencyName = false,
+  userRole = "owner",
+  isOwner = true,
 }: {
   children: React.ReactNode;
   userPlan?: Plan;
   userEmail?: string;
   avatarUrl?: string | null;
   needsAgencyName?: boolean;
+  userRole?: "owner" | "admin" | "viewer";
+  isOwner?: boolean;
 }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -160,7 +164,19 @@ export function AppShell({
     }
   }, []);
   const SignOutIcon = footerNavigation[0].icon;
-  const accountItems = accountNavigation;
+
+  // Role-based nav: billing is owner-only; viewers additionally lose
+  // Settings (team/billing prefs), Connections (integrations) — matching
+  // the API-level canWrite/isOwner enforcement.
+  const hiddenHrefs = new Set(
+    userRole === "viewer"
+      ? ["/billing", "/dashboard/connections", "/settings"]
+      : !isOwner
+        ? ["/billing"]
+        : []
+  );
+  const visibleMain = mainNavigation.filter((i) => !hiddenHrefs.has(i.href));
+  const accountItems = accountNavigation.filter((i) => !hiddenHrefs.has(i.href));
 
   useEffect(() => {
     setMoreOpen(false);
@@ -228,7 +244,7 @@ export function AppShell({
         )}
 
         <nav className="flex-1 space-y-4 overflow-y-auto p-4">
-          <NavSection title="Main" items={mainNavigation} pathname={pathname} userPlan={userPlan} collapsed={collapsed} />
+          <NavSection title="Main" items={visibleMain} pathname={pathname} userPlan={userPlan} collapsed={collapsed} />
           <NavSection title="Account" items={accountItems} pathname={pathname} userPlan={userPlan} collapsed={collapsed}>
             <Button
               variant="ghost"
@@ -307,7 +323,7 @@ export function AppShell({
         {/* Mobile bottom navigation */}
         <nav className="fixed inset-x-0 bottom-0 z-40 border-t bg-background/80 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden">
           <div className="flex h-16 items-stretch">
-            {[...mainNavigation.slice(0, 3), { name: "More", href: "#more", icon: Ellipsis }].map(
+            {[...visibleMain.slice(0, 3), { name: "More", href: "#more", icon: Ellipsis }].map(
               (item) => {
                 const isMore = item.href === "#more";
                 const locked = !isMore && item.planRequired ? !hasAccess(userPlan, item.planRequired) : false;
@@ -368,7 +384,7 @@ export function AppShell({
               )}
               <div className="space-y-1 p-3">
                 {[
-                  ...mainNavigation.slice(3),
+                  ...visibleMain.slice(3),
                   ...accountItems,
                   ...helpNavigation,
                 ].map(

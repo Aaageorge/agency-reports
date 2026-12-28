@@ -47,7 +47,11 @@ export default async function ClientsPage() {
           {atLimit && " — upgrade your plan to add more"}
         </p>
       </div>
-      <ClientsDashboard clients={(clients ?? []) as Client[]} canAdd={!atLimit} />
+      <ClientsDashboard
+        clients={(clients ?? []) as Client[]}
+        canAdd={!atLimit}
+        readOnly={ctx.role === "viewer"}
+      />
     </div>
   );
 }

@@ -3,7 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
 import { AppShell } from "@/components/app-shell";
 import { SupportWidget } from "@/components/support-widget";
-import { getAgencyContext } from "@/lib/team";
+import { acceptPendingInvites, getAgencyContext } from "@/lib/team";
 import type { Plan } from "@/lib/plan-access";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
@@ -18,6 +18,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   // to avoid potential policy issues that would return null, causing the
   // agency-name banner to show incorrectly.
   const serviceDb = createServiceClient();
+  // Accept pending invites on ANY app page — not just /dashboard — so
+  // members who land directly on a client page resolve their agency.
+  await acceptPendingInvites(user.id, user.email ?? null);
   const ctx = await getAgencyContext(user.id);
   const [{ data: profile }, { data: agencyProfile }, { data: subscription }] = await Promise.all([
     serviceDb.from("profiles").select("*").eq("id", user.id).maybeSingle(),
@@ -39,6 +42,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       userEmail={user.email ?? ""}
       avatarUrl={profile?.avatar_url ?? null}
       needsAgencyName={needsAgencyName}
+      userRole={ctx.role}
+      isOwner={ctx.isOwner}
     >
       {children}
       <SupportWidget />

@@ -148,7 +148,11 @@ export default async function DashboardPage() {
         hasReport={publishedCount > 0}
       />
 
-      <ClientsDashboard clients={(clients ?? []) as Client[]} canAdd={!atLimit} />
+      <ClientsDashboard
+        clients={(clients ?? []) as Client[]}
+        canAdd={!atLimit}
+        readOnly={ctx.role === "viewer"}
+      />
       <AIInsightsPanel userPlan={subscription?.plan ?? "free"} />
       <AlertsPanel userPlan={subscription?.plan ?? "free"} />
       <TemplateLibrary

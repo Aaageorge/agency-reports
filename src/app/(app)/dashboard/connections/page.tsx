@@ -16,6 +16,7 @@ export default async function ConnectionsPage() {
   if (!user) redirect("/login");
 
   const ctx = await getAgencyContext(user.id);
+  if (ctx.role === "viewer") redirect("/dashboard");
 
   // Auto-close sync_runs stuck in 'running' >2min (killed functions).
   await cleanupStuckRuns(ctx.agencyId).catch(() => 0);

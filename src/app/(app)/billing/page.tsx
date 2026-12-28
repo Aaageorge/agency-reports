@@ -38,6 +38,8 @@ export default async function BillingPage({
   if (!user) redirect("/login");
 
   const ctx = await getAgencyContext(user.id);
+  // Billing is owner-only — team members (incl. admins) can't manage it.
+  if (!ctx.isOwner) redirect("/dashboard");
 
   const { data: subscription } = await supabase
     .from("subscriptions")

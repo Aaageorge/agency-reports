@@ -28,7 +28,15 @@ import {
   TableRow,
 } from "@/components/ui/table";
 
-export function ClientsDashboard({ clients, canAdd }: { clients: Client[]; canAdd: boolean }) {
+export function ClientsDashboard({
+  clients,
+  canAdd,
+  readOnly = false,
+}: {
+  clients: Client[];
+  canAdd: boolean;
+  readOnly?: boolean;
+}) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
@@ -71,6 +79,7 @@ export function ClientsDashboard({ clients, canAdd }: { clients: Client[]; canAd
 
   return (
     <div className="space-y-4">
+      {!readOnly && (
       <div className="flex justify-end">
         {canAdd ? (
         <Dialog open={open} onOpenChange={setOpen}>
@@ -119,6 +128,7 @@ export function ClientsDashboard({ clients, canAdd }: { clients: Client[]; canAd
           reason="You've reached your plan's client limit. Upgrade to add more clients."
         />
       </div>
+      )}
 
       {clients.length === 0 ? (
         <motion.div
@@ -182,12 +192,14 @@ export function ClientsDashboard({ clients, canAdd }: { clients: Client[]; canAd
                     )}
                   </TableCell>
                   <TableCell className="text-right">
-                    <Button variant="ghost" size="sm" asChild>
-                      <a href={`/clients/${client.id}`}>
-                        <Settings2 className="h-4 w-4" />
-                        Setup
-                      </a>
-                    </Button>
+                    {!readOnly && (
+                      <Button variant="ghost" size="sm" asChild>
+                        <a href={`/clients/${client.id}`}>
+                          <Settings2 className="h-4 w-4" />
+                          Setup
+                        </a>
+                      </Button>
+                    )}
                   </TableCell>
                 </TableRow>
               ))}
