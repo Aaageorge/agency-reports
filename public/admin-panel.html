@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex, nofollow" />
+<title>Agency Reports — Ops Console</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<style>
+  :root {
+    --bg: #0b0f17; --panel: #111827; --panel2: #1f2937; --border: #273449;
+    --text: #e5e7eb; --muted: #9ca3af; --accent: #3b82f6; --green: #34d399;
+    --red: #f87171; --amber: #fbbf24;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  a { color: var(--accent); }
+  button { font: inherit; cursor: pointer; }
+  input, select { font: inherit; background: var(--panel2); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; }
+  /* ---------- login ---------- */
+  #login { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
+  .login-card { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 32px; width: 100%; max-width: 380px; }
+  .login-card h1 { margin: 0 0 4px; font-size: 20px; }
+  .login-card p { color: var(--muted); margin: 0 0 20px; font-size: 13px; }
+  .login-card label { display: block; font-size: 12px; color: var(--muted); margin: 12px 0 4px; }
+  .login-card input { width: 100%; }
+  .btn { background: var(--accent); color: #fff; border: 0; border-radius: 8px; padding: 9px 16px; font-weight: 600; }
+  .btn:disabled { opacity: .55; cursor: default; }
+  .btn.ghost { background: var(--panel2); color: var(--text); border: 1px solid var(--border); }
+  .btn.danger { background: #7f1d1d; }
+  .btn.sm { padding: 4px 10px; font-size: 12px; border-radius: 6px; }
+  .error { color: var(--red); font-size: 13px; margin-top: 10px; min-height: 18px; }
+  .ok { color: var(--green); font-size: 13px; margin-top: 10px; min-height: 18px; }
+  /* ---------- shell ---------- */
+  #app { display: none; }
+  header { display: flex; align-items: center; gap: 12px; padding: 12px 20px; border-bottom: 1px solid var(--border); background: var(--panel); position: sticky; top: 0; z-index: 10; }
+  header .brand { font-weight: 700; }
+  header .who { color: var(--muted); font-size: 12px; margin-left: auto; }
+  nav.tabs { display: flex; gap: 4px; padding: 10px 20px; background: var(--panel); border-bottom: 1px solid var(--border); overflow-x: auto; position: sticky; top: 53px; z-index: 9; }
+  nav.tabs button { background: none; border: 0; color: var(--muted); padding: 7px 14px; border-radius: 8px; white-space: nowrap; }
+  nav.tabs button.active { background: var(--panel2); color: var(--text); font-weight: 600; }
+  main { padding: 20px; max-width: 1400px; margin: 0 auto; }
+  .grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); margin-bottom: 20px; }
+  .kpi { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+  .kpi .label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+  .kpi .value { font-size: 24px; font-weight: 700; margin-top: 4px; }
+  .kpi .sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 18px; }
+  .card h2 { margin: 0 0 12px; font-size: 15px; }
+  .card h3 { margin: 16px 0 8px; font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+  .toolbar { display: flex; gap: 10px; align-items: center; margin-bottom: 12px; flex-wrap: wrap; }
+  .toolbar input[type=search] { min-width: 240px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; color: var(--muted); font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; padding: 8px 10px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  td { padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  tr:hover td { background: rgba(255,255,255,.02); }
+  .scroll { overflow-x: auto; }
+  .muted { color: var(--muted); }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+  .b-green { background: rgba(52,211,153,.15); color: var(--green); }
+  .b-red { background: rgba(248,113,113,.15); color: var(--red); }
+  .b-amber { background: rgba(251,191,36,.15); color: var(--amber); }
+  .b-blue { background: rgba(59,130,246,.15); color: #93c5fd; }
+  .b-gray { background: rgba(156,163,175,.15); color: var(--muted); }
+  .env-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
+  .env-item { display: flex; justify-content: space-between; padding: 8px 12px; background: var(--panel2); border-radius: 8px; font-size: 13px; }
+  .hidden { display: none !important; }
+  .section { display: none; }
+  .section.active { display: block; }
+  .row-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+  @media (max-width: 700px) { main { padding: 12px; } header .who { display: none; } }
+</style>
+</head>
+<body>
+
+<!-- ============ LOGIN ============ -->
+<div id="login">
+  <div class="login-card">
+    <h1>Ops Console</h1>
+    <p>Agency Reports internal admin. Sign in with an admin account.</p>
+    <form id="loginForm">
+      <label for="email">Email</label>
+      <input id="email" type="email" required autocomplete="username" />
+      <label for="password">Password</label>
+      <input id="password" type="password" required autocomplete="current-password" />
+      <div style="margin-top:18px"><button class="btn" type="submit" id="loginBtn" style="width:100%">Sign in</button></div>
+      <div class="error" id="loginError"></div>
+    </form>
+  </div>
+</div>
+
+<!-- ============ APP ============ -->
+<div id="app">
+  <header>
+    <span class="brand">Agency Reports — Ops</span>
+    <span class="who" id="who"></span>
+    <button class="btn ghost sm" id="logoutBtn">Sign out</button>
+  </header>
+  <nav class="tabs" id="tabs">
+    <button data-tab="overview" class="active">Overview</button>
+    <button data-tab="users">Users</button>
+    <button data-tab="subs">Subscriptions</button>
+    <button data-tab="clients">Clients</button>
+    <button data-tab="team">Team</button>
+    <button data-tab="health">Health</button>
+    <button data-tab="export">Export</button>
+  </nav>
+  <main>
+    <div class="error" id="globalError"></div>
+
+    <!-- OVERVIEW -->
+    <section class="section active" id="sec-overview">
+      <div class="grid" id="kpis"></div>
+      <div class="card"><h2>Recent signups (last 7 days)</h2><div class="scroll"><table id="signupsTable"></table></div></div>
+      <div class="card"><h2>Recent activity</h2><div class="scroll"><table id="activityTable"></table></div></div>
+    </section>
+
+    <!-- USERS -->
+    <section class="section" id="sec-users">
+      <div class="card">
+        <h2>Users</h2>
+        <div class="toolbar">
+          <input type="search" id="userSearch" placeholder="Search email / agency / id…" />
+          <button class="btn ghost sm" onclick="loadUsers()">Refresh</button>
+          <span class="muted" id="userCount"></span>
+        </div>
+        <div class="scroll"><table id="usersTable"></table></div>
+      </div>
+    </section>
+
+    <!-- SUBSCRIPTIONS -->
+    <section class="section" id="sec-subs">
+      <div class="card">
+        <h2>Subscriptions</h2>
+        <p class="muted" style="margin-top:-6px">Direct DB overrides — Stripe remains billing source of truth.</p>
+        <div class="toolbar"><button class="btn ghost sm" onclick="loadSubs()">Refresh</button></div>
+        <div class="scroll"><table id="subsTable"></table></div>
+      </div>
+    </section>
+
+    <!-- CLIENTS -->
+    <section class="section" id="sec-clients">
+      <div class="card">
+        <h2>Clients</h2>
+        <div class="toolbar">
+          <input type="search" id="clientSearch" placeholder="Search name / agency…" />
+          <button class="btn ghost sm" onclick="loadClients()">Refresh</button>
+          <span class="muted" id="clientCount"></span>
+        </div>
+        <div class="scroll"><table id="clientsTable"></table></div>
+      </div>
+    </section>
+
+    <!-- TEAM -->
+    <section class="section" id="sec-team">
+      <div class="card">
+        <h2>Team members</h2>
+        <div class="toolbar"><button class="btn ghost sm" onclick="loadTeam()">Refresh</button></div>
+        <div class="scroll"><table id="teamTable"></table></div>
+      </div>
+    </section>
+
+    <!-- HEALTH -->
+    <section class="section" id="sec-health">
+      <div class="card"><h2>System health</h2><div id="healthBody" class="muted">Loading…</div>
+        <div style="margin-top:12px"><button class="btn ghost sm" onclick="loadHealth()">Re-check</button></div>
+      </div>
+    </section>
+
+    <!-- EXPORT -->
+    <section class="section" id="sec-export">
+      <div class="card"><h2>Data export (CSV)</h2>
+        <div class="toolbar">
+          <button class="btn" onclick="download('users')">Users CSV</button>
+          <button class="btn" onclick="download('subscriptions')">Subscriptions CSV</button>
+          <button class="btn" onclick="download('clients')">Clients CSV</button>
+        </div>
+        <p class="muted">Exports are audit-logged. All actions in this console are recorded in audit_log.</p>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+const SUPABASE_URL = "https://wtzvnmqlugqzbjltddll.supabase.co";
+const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Ind0enZubXFsdWdxemJqbHRkZGxsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxMzA2MTMsImV4cCI6MjExMTcwNjYxM30.ZE8T1XZk-BJeqOnqVb7rS0EbEBUo03u4N-yEiw5Qr6o";
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const fmtDate = (d) => (d ? new Date(d).toLocaleString() : "—");
+const fmtMoney = (n) => "$" + Number(n || 0).toLocaleString();
+
+function b64url(str) {
+  return btoa(unescape(encodeURIComponent(str))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+// Bridge: write the Supabase session into the `sb` cookie in the exact
+// format the Next.js server client expects, so /api/admin-panel/* accepts it.
+function syncCookie(session) {
+  const secure = location.protocol === "https:" ? "; Secure" : "";
+  document.cookie = `sb=base64-${b64url(JSON.stringify(session))}; path=/; max-age=${60 * 60 * 24 * 7}; SameSite=Lax${secure}`;
+}
+
+async function api(path, opts = {}) {
+  const res = await fetch("/api/admin-panel/" + path, {
+    credentials: "same-origin",
+    headers: opts.body ? { "Content-Type": "application/json" } : {},
+    ...opts,
+    body: opts.body ? JSON.stringify(opts.body) : undefined,
+  });
+  const data = await res.json().catch(() => ({}));
+  if (res.status === 403) {
+    showApp(false);
+    $("loginError").textContent = "This account is not an admin.";
+    throw new Error("Forbidden");
+  }
+  if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+  return data;
+}
+
+function showApp(on) {
+  $("app").style.display = on ? "block" : "none";
+  $("login").style.display = on ? "none" : "flex";
+}
+
+// Keep the `sb` cookie in sync whenever Supabase refreshes the session.
+sb.auth.onAuthStateChange((_event, session) => {
+  if (session) syncCookie(session);
+});
+
+async function init() {
+  const { data } = await sb.auth.getSession();
+  if (data.session) {
+    syncCookie(data.session);
+    const { data: userData } = await sb.auth.getUser();
+    if (userData.user) {
+      $("who").textContent = userData.user.email;
+      showApp(true);
+      loadTab("overview");
+      return;
+    }
+  }
+  showApp(false);
+}
+
+$("loginForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  $("loginBtn").disabled = true;
+  $("loginError").textContent = "";
+  const { data, error } = await sb.auth.signInWithPassword({
+    email: $("email").value.trim(),
+    password: $("password").value,
+  });
+  $("loginBtn").disabled = false;
+  if (error || !data.session) {
+    $("loginError").textContent = error ? error.message : "Login failed";
+    return;
+  }
+  syncCookie(data.session);
+  $("who").textContent = data.user.email;
+  showApp(true);
+  loadTab("overview");
+});
+
+$("logoutBtn").addEventListener("click", async () => {
+  await sb.auth.signOut();
+  document.cookie = "sb=; path=/; max-age=0";
+  location.reload();
+});
+
+// ---------- tabs ----------
+const loaders = { overview: loadOverview, users: loadUsers, subs: loadSubs, clients: loadClients, team: loadTeam, health: loadHealth };
+function loadTab(tab) {
+  document.querySelectorAll("nav.tabs button").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
+  document.querySelectorAll(".section").forEach((s) => s.classList.toggle("active", s.id === "sec-" + tab));
+  $("globalError").textContent = "";
+  loaders[tab] && loaders[tab]();
+}
+document.querySelectorAll("nav.tabs button").forEach((b) => b.addEventListener("click", () => loadTab(b.dataset.tab)));
+
+let searchTimer;
+$("userSearch").addEventListener("input", () => { clearTimeout(searchTimer); searchTimer = setTimeout(loadUsers, 350); });
+$("clientSearch").addEventListener("input", () => { clearTimeout(searchTimer); searchTimer = setTimeout(loadClients, 350); });
+
+function fail(e) { $("globalError").textContent = e.message || String(e); }
+
+// ---------- overview ----------
+async function loadOverview() {
+  try {
+    const o = await api("overview");
+    const kpis = [
+      ["MRR", fmtMoney(o.mrr), `${o.activeSubscribers} active · ${o.trialingCount} trialing`],
+      ["Total users", o.totalUsers, `${o.totalAgencies} agencies`],
+      ["Total signups", o.totalSignups, `+${o.signupsToday} today`],
+      ["Active clients", o.activeClients, ""],
+      ["Churn rate", o.churnRate == null ? "—" : o.churnRate.toFixed(1) + "%", "this month"],
+      ["Sync health 24h", o.syncHealth == null ? "—" : o.syncHealth.toFixed(1) + "%", ""],
+      ["Plan distribution", (o.planDistribution || []).map((p) => `${p.name}:${p.value}`).join("  ") || "—", ""],
+    ];
+    $("kpis").innerHTML = kpis.map(([l, v, s]) => `<div class="kpi"><div class="label">${esc(l)}</div><div class="value">${esc(v)}</div><div class="sub">${esc(s)}</div></div>`).join("");
+    $("signupsTable").innerHTML = tableHTML(
+      ["Email", "Agency", "Plan", "Signed up"],
+      (o.recentSignups || []).map((u) => [u.email, u.agencyName, u.plan, fmtDate(u.createdAt)])
+    );
+    $("activityTable").innerHTML = tableHTML(
+      ["Action", "Actor", "When"],
+      (o.recentActivity || []).map((a) => [a.action, a.actor_email || "system", fmtDate(a.created_at)])
+    );
+  } catch (e) { fail(e); }
+}
+
+function tableHTML(headers, rows) {
+  if (!rows.length) return `<tr><td colspan="${headers.length}" class="muted" style="padding:16px">No data.</td></tr>`;
+  return `<thead><tr>${headers.map((h) => `<th>${esc(h)}</th>`).join("")}</tr></thead><tbody>` +
+    rows.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join("")}</tr>`).join("") + "</tbody>";
+}
+
+// ---------- users ----------
+async function loadUsers() {
+  try {
+    const q = encodeURIComponent($("userSearch").value.trim());
+    const { users } = await api("users" + (q ? `?q=${q}` : ""));
+    $("userCount").textContent = `${users.length} users`;
+    $("usersTable").innerHTML = tableHTML(
+      ["Email", "Agency", "Role", "Plan", "Sub status", "Flags", "Joined", "Actions"],
+      users.map((u) => [
+        esc(u.email), esc(u.agencyName),
+        `<select onchange="userAction('${u.id}','set_role',{role:this.value})"><option value="user" ${u.role === "user" ? "selected" : ""}>user</option><option value="admin" ${u.role === "admin" ? "selected" : ""}>admin</option></select>`,
+        `<span class="badge b-blue">${esc(u.plan)}</span>`,
+        `<span class="badge ${u.status === "active" ? "b-green" : u.status === "past_due" ? "b-red" : "b-gray"}">${esc(u.status)}</span>`,
+        (u.abuseBlocked ? `<span class="badge b-red">blocked</span> ` : "") +
+        (u.isSuspicious ? `<span class="badge b-amber" title="${esc(u.suspiciousReason || "")}">suspicious</span>` : "") || `<span class="muted">—</span>`,
+        fmtDate(u.createdAt),
+        `<div class="row-actions">` +
+          `<button class="btn ghost sm" onclick="userAction('${u.id}','set_blocked',{blocked:${!u.abuseBlocked}})">${u.abuseBlocked ? "Unblock" : "Block"}</button>` +
+          `<button class="btn ghost sm" onclick="userAction('${u.id}','set_suspicious',{suspicious:${!u.isSuspicious}})">${u.isSuspicious ? "Unflag" : "Flag"}</button>` +
+          `<button class="btn danger sm" onclick="deleteUser('${u.id}','${esc(u.email)}')">Delete</button>` +
+        `</div>`,
+      ])
+    );
+  } catch (e) { fail(e); }
+}
+
+async function userAction(id, action, extra = {}) {
+  try {
+    await api("users", { method: "POST", body: { id, action, ...extra } });
+    loadUsers();
+  } catch (e) { fail(e); }
+}
+
+function deleteUser(id, email) {
+  const typed = prompt(`DELETE ${email}?\nType DELETE to confirm permanent account deletion:`);
+  if (typed !== "DELETE") return;
+  userAction(id, "delete", { confirm: "DELETE" });
+}
+
+// ---------- subscriptions ----------
+async function loadSubs() {
+  try {
+    const { subscriptions } = await api("subscriptions");
+    $("subsTable").innerHTML = tableHTML(
+      ["Email", "Agency ID", "Plan", "Status", "Period end", "Stripe sub", "Slots", "Save"],
+      subscriptions.map((s) => [
+        esc(s.email), `<span class="muted" title="${esc(s.agency_id)}">${esc(String(s.agency_id).slice(0, 8))}…</span>`,
+        `<select id="plan-${esc(s.agency_id)}"><option value="free" ${s.plan === "free" ? "selected" : ""}>free</option><option value="pro" ${s.plan === "pro" ? "selected" : ""}>pro</option><option value="agency" ${s.plan === "agency" ? "selected" : ""}>agency</option></select>`,
+        `<select id="status-${esc(s.agency_id)}"><option value="active" ${s.status === "active" ? "selected" : ""}>active</option><option value="trialing" ${s.status === "trialing" ? "selected" : ""}>trialing</option><option value="past_due" ${s.status === "past_due" ? "selected" : ""}>past_due</option><option value="cancelled" ${s.status === "cancelled" ? "selected" : ""}>cancelled</option><option value="inactive" ${s.status === "inactive" ? "selected" : ""}>inactive</option></select>`,
+        `<input type="date" id="end-${esc(s.agency_id)}" value="${esc((s.current_period_end || "").slice(0, 10))}" style="width:140px">`,
+        `<span class="muted" style="font-size:11px">${esc(s.stripe_subscription_id || "—")}</span>`,
+        esc(s.consumed_client_slots ?? "—"),
+        `<button class="btn sm" onclick="saveSub('${esc(s.agency_id)}')">Save</button>`,
+      ])
+    );
+  } catch (e) { fail(e); }
+}
+
+async function saveSub(agencyId) {
+  const plan = $("plan-" + agencyId).value;
+  const status = $("status-" + agencyId).value;
+  const end = $("end-" + agencyId).value;
+  const body = { agency_id: agencyId };
+  // compare against nothing — send all editable fields; endpoint updates provided keys
+  if (plan) body.plan = plan;
+  if (status) body.status = status;
+  if (end) body.current_period_end = new Date(end + "T23:59:59Z").toISOString();
+  try {
+    await api("subscriptions", { method: "POST", body });
+    alert("Subscription updated.");
+  } catch (e) { fail(e); }
+}
+
+// ---------- clients ----------
+async function loadClients() {
+  try {
+    const q = encodeURIComponent($("clientSearch").value.trim());
+    const { clients } = await api("clients" + (q ? `?q=${q}` : ""));
+    $("clientCount").textContent = `${clients.length} clients`;
+    $("clientsTable").innerHTML = tableHTML(
+      ["Name", "Agency", "Published", "Integrations", "Status", "Created", "Actions"],
+      clients.map((c) => {
+        const agency = Array.isArray(c.profiles) ? c.profiles[0]?.agency_name : c.profiles?.agency_name;
+        const ints = c.integrations || [];
+        const intSummary = ints.length
+          ? ints.map((i) => `${esc(i.platform)}:${esc(i.status || "?")}`).join(", ")
+          : `<span class="muted">none</span>`;
+        const deleted = !!c.deleted_at;
+        return [
+          esc(c.name), esc(agency || "—"),
+          c.is_published ? `<span class="badge b-green">published</span>` : `<span class="badge b-gray">draft</span>`,
+          intSummary,
+          deleted ? `<span class="badge b-red">deleted</span>` : `<span class="badge b-green">active</span>`,
+          fmtDate(c.created_at),
+          deleted
+            ? `<button class="btn ghost sm" onclick="clientAction('${esc(c.id)}','restore','${esc(c.name)}')">Restore</button>`
+            : `<button class="btn danger sm" onclick="clientAction('${esc(c.id)}','delete','${esc(c.name)}')">Delete</button>`,
+        ];
+      })
+    );
+  } catch (e) { fail(e); }
+}
+
+function clientAction(id, action, name) {
+  if (action === "delete" && !confirm(`Soft-delete client "${name}"? The agency's report link will stop working.`)) return;
+  api("clients", { method: "POST", body: { id, action } })
+    .then(loadClients)
+    .catch(fail);
+}
+
+// ---------- team ----------
+async function loadTeam() {
+  try {
+    const { members } = await api("team");
+    $("teamTable").innerHTML = tableHTML(
+      ["Email", "Agency", "Role", "Status", "Invited", "Joined", "Actions"],
+      members.map((m) => [
+        esc(m.email), `<span class="muted" title="${esc(m.agency_id)}">${esc(String(m.agency_id).slice(0, 8))}…</span>`,
+        `<select onchange="teamAction('${esc(m.id)}','set_role',{role:this.value})"><option value="viewer" ${m.role === "viewer" ? "selected" : ""}>viewer</option><option value="admin" ${m.role === "admin" ? "selected" : ""}>admin</option></select>`,
+        `<select onchange="teamAction('${esc(m.id)}','set_status',{status:this.value})"><option value="invited" ${m.status === "invited" ? "selected" : ""}>invited</option><option value="active" ${m.status === "active" ? "selected" : ""}>active</option><option value="removed" ${m.status === "removed" ? "selected" : ""}>removed</option></select>`,
+        fmtDate(m.created_at), fmtDate(m.joined_at),
+        `<button class="btn danger sm" onclick="teamAction('${esc(m.id)}','delete')">Remove</button>`,
+      ])
+    );
+  } catch (e) { fail(e); }
+}
+
+async function teamAction(id, action, extra = {}) {
+  if (action === "delete" && !confirm("Remove this team member?")) return;
+  try {
+    await api("team", { method: "POST", body: { id, action, ...extra } });
+    loadTeam();
+  } catch (e) { fail(e); }
+}
+
+// ---------- health ----------
+async function loadHealth() {
+  try {
+    const h = await api("health");
+    const envRows = Object.entries(h.env).map(([k, v]) =>
+      `<div class="env-item"><span>${esc(k)}</span><span class="badge ${v ? "b-green" : "b-red"}">${v ? "configured" : "missing"}</span></div>`
+    ).join("");
+    $("healthBody").innerHTML = `
+      <p>Database: <span class="badge ${h.database.ok ? "b-green" : "b-red"}">${h.database.ok ? "connected" : "ERROR — " + esc(h.database.error || "")}</span></p>
+      <p>Sync runs (24h): ${h.sync24h.total} total · ${h.sync24h.success} ok · ${h.sync24h.rate == null ? "—" : h.sync24h.rate + "%"} success</p>
+      <p>Audit events (24h): ${h.auditEvents24h}</p>
+      <h3>Environment</h3><div class="env-grid">${envRows}</div>
+      <p class="muted" style="margin-top:10px">Checked at ${fmtDate(h.checkedAt)} — Sentry/Resend delivery status requires their dashboards; these flags only confirm the keys are set.</p>`;
+  } catch (e) { $("healthBody").textContent = "Failed to load health: " + e.message; }
+}
+
+// ---------- export ----------
+async function download(type) {
+  try {
+    const res = await fetch(`/api/admin-panel/export?type=${type}`, { credentials: "same-origin" });
+    if (!res.ok) {
+      const d = await res.json().catch(() => ({}));
+      fail(new Error(d.error || `Export failed (HTTP ${res.status})`));
+      return;
+    }
+    const blob = await res.blob();
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `${type}.csv`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  } catch (e) { fail(e); }
+}
+
+init();
+</script>
+</body>
+</html>

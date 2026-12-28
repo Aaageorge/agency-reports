@@ -16,7 +16,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   // Service-role fetch for the current user's own profile. This bypasses RLS
   // to avoid potential policy issues that would return null, causing the
-  // agency-name banner to show incorrectly or admin status to be hidden.
+  // agency-name banner to show incorrectly.
   const serviceDb = createServiceClient();
   const ctx = await getAgencyContext(user.id);
   const [{ data: profile }, { data: agencyProfile }, { data: subscription }] = await Promise.all([
@@ -32,7 +32,6 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const needsAgencyName = !agencyProfile?.agency_name?.trim();
 
   const userPlan = (subscription?.plan ?? "free") as Plan;
-  const isAdmin = (profile?.role as string) === "admin";
 
   return (
     <AppShell
@@ -40,7 +39,6 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       userEmail={user.email ?? ""}
       avatarUrl={profile?.avatar_url ?? null}
       needsAgencyName={needsAgencyName}
-      isAdmin={isAdmin}
     >
       {children}
       <SupportWidget />

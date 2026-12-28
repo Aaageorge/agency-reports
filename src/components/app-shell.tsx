@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Bell, ChevronLeft, ChevronRight, Ellipsis, Lock, ShieldCheck } from "lucide-react";
+import { Bell, ChevronLeft, ChevronRight, Ellipsis, Lock } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -16,13 +16,6 @@ import {
   footerNavigation,
   type NavItem,
 } from "@/lib/navigation";
-
-const adminNavItem: NavItem = {
-  name: "Admin Dashboard",
-  href: "/admin",
-  icon: ShieldCheck,
-  badge: "Admin",
-};
 
 function NavLink({
   item,
@@ -143,14 +136,12 @@ export function AppShell({
   userEmail = "",
   avatarUrl = null,
   needsAgencyName = false,
-  isAdmin = false,
 }: {
   children: React.ReactNode;
   userPlan?: Plan;
   userEmail?: string;
   avatarUrl?: string | null;
   needsAgencyName?: boolean;
-  isAdmin?: boolean;
 }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -230,11 +221,6 @@ export function AppShell({
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
                   <span className="truncate text-sm font-medium">{userEmail}</span>
-                  {isAdmin && (
-                    <span className="rounded-full bg-blue-600 px-1.5 py-0.5 text-[10px] font-semibold text-white">
-                      Admin
-                    </span>
-                  )}
                 </div>
               </div>
             </div>
@@ -243,36 +229,6 @@ export function AppShell({
 
         <nav className="flex-1 space-y-4 overflow-y-auto p-4">
           <NavSection title="Main" items={mainNavigation} pathname={pathname} userPlan={userPlan} collapsed={collapsed} />
-          {isAdmin && (
-            <div className="space-y-1">
-              {!collapsed && (
-                <p className="px-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  Admin
-                </p>
-              )}
-              <Link
-                href="/admin"
-                title={collapsed ? "Admin Dashboard" : undefined}
-                className={cn(
-                  "flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors",
-                  collapsed && "justify-center px-2",
-                  pathname.startsWith("/admin")
-                    ? "bg-amber-500 text-white"
-                    : "text-amber-600 hover:bg-amber-50 hover:text-amber-700 dark:text-amber-400 dark:hover:bg-amber-950/40 dark:hover:text-amber-300"
-                )}
-              >
-                <ShieldCheck className="h-4 w-4 shrink-0" />
-                {!collapsed && (
-                  <>
-                    <span className="flex-1">Admin Dashboard</span>
-                    <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-semibold uppercase text-amber-600 dark:text-amber-400">
-                      Admin
-                    </span>
-                  </>
-                )}
-              </Link>
-            </div>
-          )}
           <NavSection title="Account" items={accountItems} pathname={pathname} userPlan={userPlan} collapsed={collapsed}>
             <Button
               variant="ghost"
@@ -406,11 +362,6 @@ export function AppShell({
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
                       <span className="truncate text-sm font-medium">{userEmail}</span>
-                      {isAdmin && (
-                        <span className="rounded-full bg-blue-600 px-1.5 py-0.5 text-[10px] font-semibold text-white">
-                          Admin
-                        </span>
-                      )}
                     </div>
                   </div>
                 </div>
@@ -418,7 +369,6 @@ export function AppShell({
               <div className="space-y-1 p-3">
                 {[
                   ...mainNavigation.slice(3),
-                  ...(isAdmin ? [adminNavItem] : []),
                   ...accountItems,
                   ...helpNavigation,
                 ].map(

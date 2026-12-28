@@ -177,7 +177,7 @@ export async function getAdminSubscriptions() {
   const [{ data: subs }, { data: usersPage }] = await Promise.all([
     db
       .from("subscriptions")
-      .select("agency_id, plan, status, current_period_end, stripe_subscription_id, consumed_client_slots, created_at, updated_at")
+      .select("agency_id, plan, status, current_period_end, stripe_customer_id, stripe_subscription_id, consumed_client_slots, created_at, updated_at")
       .order("created_at", { ascending: false }),
     db.auth.admin.listUsers({ perPage: 500 }),
   ]);
