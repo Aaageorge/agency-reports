@@ -3,6 +3,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { ConnectionsManager } from "@/components/connections-manager";
 import { cleanupStuckRuns } from "@/lib/sync";
+import { getAgencyContext } from "@/lib/team";
 import { Button } from "@/components/ui/button";
 
 export const dynamic = "force-dynamic";
@@ -14,8 +15,10 @@ export default async function ConnectionsPage() {
   } = await supabase.auth.getUser();
   if (!user) redirect("/login");
 
+  const ctx = await getAgencyContext(user.id);
+
   // Auto-close sync_runs stuck in 'running' >2min (killed functions).
-  await cleanupStuckRuns(user.id).catch(() => 0);
+  await cleanupStuckRuns(ctx.agencyId).catch(() => 0);
 
   const [{ data: integrations }, { data: clients }] = await Promise.all([
     supabase
@@ -23,9 +26,9 @@ export default async function ConnectionsPage() {
       .select(
         "id, platform, external_id, account_name, status, client_id, token_expires_at, last_sync_at, last_sync_status, last_sync_error, metadata, created_at"
       )
-      .eq("agency_id", user.id)
+      .eq("agency_id", ctx.agencyId)
       .order("created_at", { ascending: false }),
-    supabase.from("clients").select("id, name").eq("agency_id", user.id).order("name"),
+    supabase.from("clients").select("id, name").eq("agency_id", ctx.agencyId).order("name"),
   ]);
 
   const config = {

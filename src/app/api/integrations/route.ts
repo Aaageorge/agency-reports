@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { cleanupStuckRuns } from "@/lib/sync";
+import { getAgencyContext } from "@/lib/team";
 
 export const dynamic = "force-dynamic";
 
@@ -13,15 +14,17 @@ export async function GET() {
   } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
+  const ctx = await getAgencyContext(user.id);
+
   // Close zombie runs before listing so the UI never shows stuck states.
-  await cleanupStuckRuns(user.id).catch(() => 0);
+  await cleanupStuckRuns(ctx.agencyId).catch(() => 0);
 
   const { data, error } = await supabase
     .from("integrations")
     .select(
       "id, platform, external_id, account_name, status, client_id, token_expires_at, last_sync_at, last_sync_status, last_sync_error, metadata, created_at, updated_at"
     )
-    .eq("agency_id", user.id)
+    .eq("agency_id", ctx.agencyId)
     .order("created_at", { ascending: false });
 
   if (error) {

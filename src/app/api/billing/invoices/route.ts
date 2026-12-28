@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import Stripe from "stripe";
 import { createClient } from "@/lib/supabase/server";
+import { getAgencyContext } from "@/lib/team";
 
 export async function POST() {
   const supabase = createClient();
@@ -9,6 +10,11 @@ export async function POST() {
   } = await supabase.auth.getUser();
   if (!user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  const ctx = await getAgencyContext(user.id);
+  if (!ctx.isOwner) {
+    return NextResponse.json({ invoices: [] });
   }
 
   const secretKey = process.env.STRIPE_SECRET_KEY;

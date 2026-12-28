@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getPlan } from "@/lib/plans";
 import { BillingPlans } from "@/components/billing-plans";
 import { ManageSubscriptionButton } from "@/components/billing-actions";
+import { getAgencyContext } from "@/lib/team";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -36,10 +37,12 @@ export default async function BillingPage({
   } = await supabase.auth.getUser();
   if (!user) redirect("/login");
 
+  const ctx = await getAgencyContext(user.id);
+
   const { data: subscription } = await supabase
     .from("subscriptions")
     .select("*")
-    .eq("agency_id", user.id)
+    .eq("agency_id", ctx.agencyId)
     .maybeSingle();
 
   const plan = getPlan(subscription?.plan);
@@ -94,7 +97,7 @@ export default async function BillingPage({
                 moves to the Free plan.
               </p>
             </div>
-            {subscription.stripe_customer_id && <ManageSubscriptionButton label="Update card" />}
+            {ctx.isOwner && subscription.stripe_customer_id && <ManageSubscriptionButton label="Update card" />}
           </div>
         </div>
       )}
@@ -170,7 +173,7 @@ export default async function BillingPage({
               . After that you&apos;ll be moved to the Free plan.
             </p>
           )}
-          {hasActiveSub && subscription.stripe_customer_id && <ManageSubscriptionButton />}
+          {ctx.isOwner && hasActiveSub && subscription.stripe_customer_id && <ManageSubscriptionButton />}
         </CardContent>
       </Card>
 
@@ -221,13 +224,21 @@ export default async function BillingPage({
         </Card>
       )}
 
-      {/* Available plans */}
+      {/* Available plans — billing is owner-only */}
       <div>
         <h2 className="mb-4 text-xl font-bold">Available plans</h2>
-        <BillingPlans currentPlan={hasActiveSub ? (subscription?.plan ?? null) : null} />
-        <p className="mt-2 text-xs text-muted-foreground">
-          All plans include a 14-day free trial. Cancel anytime from the billing portal.
-        </p>
+        {ctx.isOwner ? (
+          <>
+            <BillingPlans currentPlan={hasActiveSub ? (subscription?.plan ?? null) : null} />
+            <p className="mt-2 text-xs text-muted-foreground">
+              All plans include a 14-day free trial. Cancel anytime from the billing portal.
+            </p>
+          </>
+        ) : (
+          <p className="rounded-lg border bg-muted p-4 text-sm text-muted-foreground">
+            Only the workspace owner can manage billing. Contact them to change the plan.
+          </p>
+        )}
       </div>
     </div>
   );

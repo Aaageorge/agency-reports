@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import type { ParsedRow } from "@/lib/parseFile";
 import { parseBody, importBody } from "@/lib/validation";
+import { getAgencyContext, canWrite } from "@/lib/team";
 
 function normalize(header: string) {
   return header.toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -35,11 +36,16 @@ export async function POST(request: Request, { params }: { params: { id: string 
   } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
+  const teamCtx = await getAgencyContext(user.id);
+  if (!canWrite(teamCtx)) {
+    return NextResponse.json({ error: "Viewers have read-only access" }, { status: 403 });
+  }
+
   const { data: client } = await supabase
     .from("clients")
     .select("id, agency_id")
     .eq("id", params.id)
-    .eq("agency_id", user.id)
+    .eq("agency_id", teamCtx.agencyId)
     .maybeSingle();
   if (!client) return NextResponse.json({ error: "Client not found" }, { status: 404 });
 

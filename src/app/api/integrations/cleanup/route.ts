@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { cleanupStuckRuns } from "@/lib/sync";
+import { getAgencyContext } from "@/lib/team";
 
 export const dynamic = "force-dynamic";
 
@@ -12,6 +13,7 @@ export async function POST() {
   } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const closed = await cleanupStuckRuns(user.id);
+  const ctx = await getAgencyContext(user.id);
+  const closed = await cleanupStuckRuns(ctx.agencyId);
   return NextResponse.json({ closed });
 }

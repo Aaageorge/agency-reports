@@ -1,5 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { getAgencyContext } from "@/lib/team";
 import { ClientSetupForm } from "@/components/client-setup-form";
 import type { Client } from "@/lib/types";
 
@@ -10,11 +11,13 @@ export default async function ClientSetupPage({ params }: { params: { id: string
   } = await supabase.auth.getUser();
   if (!user) redirect("/login");
 
+  const ctx = await getAgencyContext(user.id);
+
   const { data: client } = await supabase
     .from("clients")
     .select("*")
     .eq("id", params.id)
-    .eq("agency_id", user.id)
+    .eq("agency_id", ctx.agencyId)
     .maybeSingle();
 
   if (!client) notFound();

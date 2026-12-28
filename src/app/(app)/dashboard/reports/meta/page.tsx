@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { MetaPerformance } from "@/components/meta-performance";
+import { getAgencyContext } from "@/lib/team";
 
 export const dynamic = "force-dynamic";
 
@@ -23,6 +24,8 @@ export default async function MetaReportsPage({
   } = await supabase.auth.getUser();
   if (!user) redirect("/login");
 
+  const ctx = await getAgencyContext(user.id);
+
   const days = [7, 30, 90].includes(Number(searchParams.days))
     ? Number(searchParams.days)
     : 30;
@@ -35,7 +38,7 @@ export default async function MetaReportsPage({
     .select(
       "campaign_id, campaign_name, date, metrics, integrations(account_name, external_id)"
     )
-    .eq("agency_id", user.id)
+    .eq("agency_id", ctx.agencyId)
     .gte("date", since)
     .order("date", { ascending: false })
     .limit(20000);

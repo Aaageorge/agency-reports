@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { SettingsTabs } from "@/components/settings-tabs";
+import { getAgencyContext } from "@/lib/team";
 import type { Plan } from "@/lib/plan-access";
 
 export default async function SettingsPage() {
@@ -10,10 +11,12 @@ export default async function SettingsPage() {
   } = await supabase.auth.getUser();
   if (!user) redirect("/login");
 
+  const ctx = await getAgencyContext(user.id);
+
   const { data: subscription } = await supabase
     .from("subscriptions")
     .select("plan")
-    .eq("agency_id", user.id)
+    .eq("agency_id", ctx.agencyId)
     .maybeSingle();
 
   return (

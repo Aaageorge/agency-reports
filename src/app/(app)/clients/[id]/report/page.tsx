@@ -57,11 +57,20 @@ export default function ReportEditorPage() {
         router.push("/login");
         return;
       }
+      // Team members act under the owner's agency_id — resolve it from
+      // their own team_members row (RLS lets a member read their own row).
+      const { data: member } = await supabase
+        .from("team_members")
+        .select("agency_id")
+        .eq("user_id", user.id)
+        .eq("status", "active")
+        .maybeSingle();
+      const agencyId = (member?.agency_id as string | undefined) ?? user.id;
       const { data } = await supabase
         .from("clients")
         .select("*")
         .eq("id", params.id)
-        .eq("agency_id", user.id)
+        .eq("agency_id", agencyId)
         .maybeSingle();
       if (!data) {
         setLoading(false);

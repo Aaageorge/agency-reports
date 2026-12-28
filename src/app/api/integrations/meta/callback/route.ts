@@ -9,6 +9,7 @@ import {
 } from "@/lib/meta-oauth";
 import { exchangeLongLivedToken, discoverMetaAccounts, MetaError } from "@/lib/meta";
 import { encryptToken } from "@/lib/token-crypto";
+import { getAgencyContext, canWrite } from "@/lib/team";
 
 export const dynamic = "force-dynamic";
 
@@ -49,6 +50,10 @@ export async function GET(request: NextRequest) {
   }
   if (!verified || !user || verified.userId !== user.id) {
     return fail(origin, "Invalid or expired OAuth state — please try again.");
+  }
+  const teamCtx = await getAgencyContext(user.id);
+  if (!canWrite(teamCtx)) {
+    return fail(origin, "Viewers have read-only access.");
   }
   if (!code) {
     return fail(origin, "Missing authorization code.");
@@ -94,7 +99,7 @@ export async function GET(request: NextRequest) {
     const { data: session, error } = await service
       .from("integration_picker_sessions")
       .insert({
-        agency_id: user.id,
+        agency_id: teamCtx.agencyId,
         provider: "meta",
         payload,
         expires_at: new Date(Date.now() + PICKER_TTL_MS).toISOString(),

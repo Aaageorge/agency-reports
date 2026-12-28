@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { rateLimit, authLimiter } from "@/lib/rate-limit";
 import { createOAuthState, buildMetaAuthUrl, stateCookie } from "@/lib/meta-oauth";
+import { getAgencyContext, canWrite } from "@/lib/team";
 
 export const dynamic = "force-dynamic";
 
@@ -17,6 +18,11 @@ export async function GET(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+  const teamCtx = await getAgencyContext(user.id);
+  if (!canWrite(teamCtx)) {
+    return NextResponse.json({ error: "Viewers have read-only access" }, { status: 403 });
+  }
 
   if (!process.env.META_APP_ID || !process.env.META_APP_SECRET) {
     return NextResponse.json(

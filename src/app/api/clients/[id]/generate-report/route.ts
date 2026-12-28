@@ -273,7 +273,15 @@ export async function POST(request: Request, { params }: { params: { id: string 
   } = await supabase.auth.getUser();
 
   // API-key auth (public v1 API): no session cookie, key identifies agency.
-  let agencyId: string | null = user?.id ?? null;
+  let agencyId: string | null = null;
+  if (user) {
+    const { getAgencyContext, canWrite } = await import("@/lib/team");
+    const teamCtx = await getAgencyContext(user.id);
+    if (!canWrite(teamCtx)) {
+      return NextResponse.json({ error: "Viewers have read-only access" }, { status: 403 });
+    }
+    agencyId = teamCtx.agencyId;
+  }
   if (!user) {
     const apiAuth = await authenticateApiKey(request);
     if (!apiAuth) {

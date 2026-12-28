@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { TemplateLibrary } from "@/components/template-library";
+import { getAgencyContext } from "@/lib/team";
 import type { Plan } from "@/lib/plan-access";
 
 export default async function TemplatesPage() {
@@ -10,9 +11,11 @@ export default async function TemplatesPage() {
   } = await supabase.auth.getUser();
   if (!user) redirect("/login");
 
+  const ctx = await getAgencyContext(user.id);
+
   const [{ data: subscription }, { data: clients }] = await Promise.all([
-    supabase.from("subscriptions").select("plan").eq("agency_id", user.id).maybeSingle(),
-    supabase.from("clients").select("id, name").eq("agency_id", user.id),
+    supabase.from("subscriptions").select("plan").eq("agency_id", ctx.agencyId).maybeSingle(),
+    supabase.from("clients").select("id, name").eq("agency_id", ctx.agencyId),
   ]);
 
   return (

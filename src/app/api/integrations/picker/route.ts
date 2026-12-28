@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
 import { decryptToken } from "@/lib/token-crypto";
+import { getAgencyContext } from "@/lib/team";
 
 export const dynamic = "force-dynamic";
 
@@ -22,6 +23,8 @@ export async function GET(request: Request) {
   } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
+  const ctx = await getAgencyContext(user.id);
+
   const sessionId = new URL(request.url).searchParams.get("sessionId") ?? "";
   if (!/^[0-9a-f-]{36}$/i.test(sessionId)) {
     return NextResponse.json({ error: "Invalid session" }, { status: 400 });
@@ -36,7 +39,7 @@ export async function GET(request: Request) {
 
   if (
     !row ||
-    row.agency_id !== user.id ||
+    row.agency_id !== ctx.agencyId ||
     row.provider !== "meta" ||
     new Date(row.expires_at).getTime() < Date.now()
   ) {

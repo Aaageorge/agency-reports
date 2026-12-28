@@ -6,6 +6,7 @@ import { priceIdFor } from "@/lib/stripe-prices";
 import { rateLimit, apiLimiter } from "@/lib/rate-limit";
 import { logAudit } from "@/lib/audit";
 import { parseBody, checkoutBody } from "@/lib/validation";
+import { getAgencyContext } from "@/lib/team";
 
 const FREE_PLAN = "free";
 
@@ -24,6 +25,12 @@ export async function POST(request: Request) {
   } = await supabase.auth.getUser();
   if (!user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  // Billing is owner-only — team members cannot start checkout.
+  const ctx = await getAgencyContext(user.id);
+  if (!ctx.isOwner) {
+    return NextResponse.json({ error: "Only the workspace owner can manage billing" }, { status: 403 });
   }
 
   const parsed = await parseBody(request, checkoutBody);

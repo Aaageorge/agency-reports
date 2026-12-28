@@ -15,6 +15,7 @@ import {
   effectivePlanId,
   PLAN_HIERARCHY,
 } from "@/lib/plan-access";
+import { getAgencyContext, canWrite } from "@/lib/team";
 
 // POST /api/integrations/manual-save
 //
@@ -34,6 +35,12 @@ export async function POST(request: Request) {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+  const teamCtx = await getAgencyContext(user.id);
+  if (!canWrite(teamCtx)) {
+    return NextResponse.json({ error: "Viewers have read-only access" }, { status: 403 });
+  }
+  const agencyId = teamCtx.agencyId;
 
   if (!process.env.TOKEN_ENCRYPTION_KEY) {
     return NextResponse.json(
@@ -70,7 +77,7 @@ export async function POST(request: Request) {
       .maybeSingle();
     if (
       !sess ||
-      sess.agency_id !== user.id ||
+      sess.agency_id !== agencyId ||
       sess.provider !== "meta" ||
       new Date(sess.expires_at).getTime() < Date.now()
     ) {
@@ -161,7 +168,7 @@ export async function POST(request: Request) {
     const { data: sub } = await supabase
       .from("subscriptions")
       .select("plan, status")
-      .eq("agency_id", user.id)
+      .eq("agency_id", agencyId)
       .maybeSingle();
     const planKey = effectivePlanId(sub);
     const limits = getPlanLimits(planKey);
@@ -181,7 +188,7 @@ export async function POST(request: Request) {
       const { data: existing } = await serviceCheck
         .from("integrations")
         .select("platform")
-        .eq("agency_id", user.id);
+        .eq("agency_id", agencyId);
       const families = new Set(
         (existing ?? []).map((r: { platform: string }) => platformFamily(r.platform))
       );
@@ -204,7 +211,7 @@ export async function POST(request: Request) {
       .from("clients")
       .select("id")
       .eq("id", body.clientId)
-      .eq("agency_id", user.id)
+      .eq("agency_id", agencyId)
       .maybeSingle();
     if (!client) {
       return NextResponse.json({ error: "Client not found" }, { status: 404 });
@@ -262,7 +269,7 @@ export async function POST(request: Request) {
     .from("integrations")
     .upsert(
       {
-        agency_id: user.id,
+        agency_id: agencyId,
         client_id: body.clientId ?? null,
         platform,
         external_id: externalId,

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import Stripe from "stripe";
 import { createClient } from "@/lib/supabase/server";
 import { rateLimit, apiLimiter } from "@/lib/rate-limit";
+import { getAgencyContext } from "@/lib/team";
 
 export async function POST(request: Request) {
   const limited = await rateLimit(request, apiLimiter);
@@ -13,6 +14,11 @@ export async function POST(request: Request) {
   } = await supabase.auth.getUser();
   if (!user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  const ctx = await getAgencyContext(user.id);
+  if (!ctx.isOwner) {
+    return NextResponse.json({ error: "Only the workspace owner can manage billing" }, { status: 403 });
   }
 
   const secretKey = process.env.STRIPE_SECRET_KEY;

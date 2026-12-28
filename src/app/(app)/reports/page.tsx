@@ -8,6 +8,7 @@ import { ExternalLink, FileText } from "lucide-react";
 import type { Client } from "@/lib/types";
 import { TEMPLATES } from "@/lib/templates";
 import { DeleteReportButton } from "@/components/delete-report-button";
+import { getAgencyContext } from "@/lib/team";
 
 export default async function ReportsPage() {
   const supabase = createClient();
@@ -16,10 +17,12 @@ export default async function ReportsPage() {
   } = await supabase.auth.getUser();
   if (!user) redirect("/login");
 
+  const ctx = await getAgencyContext(user.id);
+
   const { data: clients } = await supabase
     .from("clients")
     .select("*")
-    .eq("agency_id", user.id)
+    .eq("agency_id", ctx.agencyId)
     .order("created_at", { ascending: false });
 
   const list = (clients ?? []) as Client[];
