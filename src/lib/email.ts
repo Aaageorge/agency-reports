@@ -4,6 +4,14 @@
 
 const RESEND_URL = "https://api.resend.com/emails";
 
+// Single source of truth for the logo shown at the top of every
+// transactional email. PNG (not SVG) because Outlook/Gmail block SVG.
+export const EMAIL_LOGO_URL =
+  process.env.NEXT_PUBLIC_EMAIL_LOGO_URL ??
+  `${process.env.NEXT_PUBLIC_APP_URL ?? "https://agency-reports.app"}/brand/logo-512.png`;
+
+const LOGO_BLOCK = `<div style="text-align:center;padding:24px 0 16px 0;"><img src="${EMAIL_LOGO_URL}" alt="Agency Reports" width="160" style="display:block;margin:0 auto;max-width:160px;height:auto;" /></div>`;
+
 export function emailEnabled(): boolean {
   return !!process.env.RESEND_API_KEY;
 }
@@ -28,7 +36,7 @@ export async function sendEmail(opts: {
         from,
         to: opts.to,
         subject: opts.subject,
-        html: opts.html,
+        html: LOGO_BLOCK + opts.html,
         text: opts.text,
       }),
     });
