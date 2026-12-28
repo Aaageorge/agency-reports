@@ -83,24 +83,26 @@ export function ProfileForm({ email, agencyName, avatarUrl: initialAvatar }: Pro
       return;
     }
 
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (user) {
-      // upsert — a missing profiles row (e.g. OAuth signup without trigger)
-      // would make a plain update silently affect 0 rows.
-      // Never write an empty agency_name over an existing one: a blank
-      // field means "unchanged", not "delete the agency name".
-      const agencyNameValue = formData.companyName.trim();
-      const { error: profileError } = await supabase.from("profiles").upsert(
-        agencyNameValue
-          ? { id: user.id, agency_name: agencyNameValue }
-          : { id: user.id },
-        { onConflict: "id" }
-      );
-      if (profileError) {
+    // profiles writes go through /api/profile (service role) — the table's
+    // RLS policies had an infinite-recursion bug that 500'd client writes.
+    // Blank company name = "unchanged" → skip the call entirely.
+    const agencyNameValue = formData.companyName.trim();
+    if (agencyNameValue) {
+      try {
+        const res = await fetch("/api/profile", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ agency_name: agencyNameValue }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          setStatus("error");
+          setErrorMsg(data.error ?? `Failed to save profile (${res.status})`);
+          return;
+        }
+      } catch {
         setStatus("error");
-        setErrorMsg(profileError.message);
+        setErrorMsg("Network error — profile was not saved. Please try again.");
         return;
       }
     }
@@ -138,8 +140,17 @@ export function ProfileForm({ email, agencyName, avatarUrl: initialAvatar }: Pro
       return;
     }
     const { data } = supabase.storage.from("avatars").getPublicUrl(path);
+    const res = await fetch("/api/profile", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ avatar_url: data.publicUrl }),
+    });
+    if (!res.ok) {
+      setAvatarError("Avatar uploaded but profile update failed — try again.");
+      setAvatarBusy(false);
+      return;
+    }
     const url = `${data.publicUrl}?t=${Date.now()}`; // bust cache after replace
-    await supabase.from("profiles").update({ avatar_url: data.publicUrl }).eq("id", user.id);
     setAvatarUrl(url);
     setAvatarBusy(false);
     router.refresh();
