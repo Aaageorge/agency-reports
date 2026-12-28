@@ -23,7 +23,7 @@ export const metadata: Metadata = {
     template: "%s | Agency Reports",
   },
   description:
-    "Auto-sync Meta Ads, GA4, Facebook & Instagram into professional white-label client reports. Built by marketers, for agencies. US-based, trusted globally.",
+    "Auto-sync Meta Ads, Facebook & Instagram into professional white-label client reports. Built by marketers, for agencies. US-based, trusted globally.",
   appleWebApp: { capable: true, title: "Agency Reports", statusBarStyle: "default" },
   other: { "mobile-web-app-capable": "yes" },
   icons: {
@@ -38,7 +38,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "Agency Reports — Automated Client Reporting",
     description:
-      "Stop losing Fridays to Excel. Auto-sync Meta Ads + GA4 into white-label reports in minutes.",
+      "Stop losing Fridays to Excel. Auto-sync Meta Ads into white-label reports in minutes.",
     url: "https://agency-reports.app",
     siteName: "Agency Reports",
     images: [
@@ -55,7 +55,7 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "Agency Reports — Automated Client Reporting",
-    description: "Auto-sync Meta Ads + GA4 into white-label reports.",
+    description: "Auto-sync Meta Ads into white-label reports.",
     images: ["/og"],
   },
 };

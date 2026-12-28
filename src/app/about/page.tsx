@@ -26,7 +26,7 @@ export default function AboutPage() {
           <p>
             Agency teams spend hours every week copying numbers from ad platforms into
             spreadsheets and screenshots. We built Agency Reports to automate that
-            work: connect Meta Ads, Facebook, Instagram, and GA4 once, and deliver
+            work: connect Meta Ads, Facebook, and Instagram once, and deliver
             professional white-label client reports automatically.
           </p>
         </section>

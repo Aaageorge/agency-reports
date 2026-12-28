@@ -8,7 +8,7 @@ const features = [
   {
     icon: Link2,
     title: "Connect ad accounts",
-    description: "Auto-sync Meta Ads, Facebook, Instagram & GA4 — no code required.",
+    description: "Auto-sync Meta Ads, Facebook & Instagram — no code required.",
   },
   {
     icon: Palette,
@@ -66,7 +66,7 @@ export default function LandingPage() {
             <span className="text-primary">You deserve your Friday back.</span>
           </h1>
           <p className="mx-auto mt-6 max-w-2xl text-lg text-muted-foreground">
-            Auto-sync Meta Ads, Facebook, Instagram &amp; GA4 into professional
+            Auto-sync Meta Ads, Facebook &amp; Instagram into professional
             white-label reports. Built by marketers with 20+ years of combined
             expertise. US-based. Trusted globally.
           </p>
@@ -162,7 +162,7 @@ export default function LandingPage() {
               {
                 title: "Connect Your Data",
                 description:
-                  "Link Meta Ads, GA4, Facebook, Instagram in 2 minutes. One-time OAuth — no API keys needed.",
+                  "Link Meta Ads, Facebook & Instagram in 2 minutes. One-time OAuth — no API keys needed.",
               },
               {
                 title: "Build Your Report",

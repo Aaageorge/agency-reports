@@ -117,7 +117,7 @@ export async function GET(request: Request) {
               marginTop: 14,
             }}
           >
-            Meta Ads · GA4 · Facebook · Instagram
+            Meta Ads · Facebook · Instagram
           </div>
           <div
             style={{
