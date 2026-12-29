@@ -75,12 +75,38 @@ export default function LandingPage() {
               <Link href="/signup">Start free — no credit card required</Link>
             </Button>
             <Button size="lg" variant="outline" asChild>
-              <Link href="/pricing">See a live report →</Link>
+              <Link href="/demo">See a live report →</Link>
             </Button>
           </div>
           <p className="mt-6 text-sm font-medium text-muted-foreground">
             Free forever plan · No credit card · Setup in 2 minutes
           </p>
+        </section>
+
+        {/* Live sample report — try before you buy */}
+        <section className="mx-auto max-w-6xl px-4 pb-24">
+          <div className="overflow-hidden rounded-2xl border bg-card shadow-sm">
+            <div className="border-b px-6 py-8 text-center">
+              <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
+                See a real report before you sign up
+              </h2>
+              <p className="mx-auto mt-3 max-w-xl text-sm text-muted-foreground">
+                This is an actual report your clients would receive — live ad
+                metrics, AI-written insights, and a clean white-label design.
+                No login required.
+              </p>
+              <Button asChild size="lg" className="mt-6">
+                <Link href="/demo">Open the live sample report →</Link>
+              </Button>
+            </div>
+            {/* Lightweight framed preview — loads the real /demo page */}
+            <iframe
+              src="/demo"
+              title="Live sample report preview"
+              loading="lazy"
+              className="h-[480px] w-full border-0 bg-muted/30 sm:h-[560px]"
+            />
+          </div>
         </section>
 
         {/* Honest social proof — no fake logos or unverified claims */}

@@ -141,16 +141,19 @@ export function ReportView({
   initialData,
   exportOffice = false,
   showPoweredBy = true,
+  disableRefresh = false,
 }: {
   initialData: PublicReportData;
   // Agency plan unlocks Word/PowerPoint export in addition to PDF.
   exportOffice?: boolean;
   // Free-tier reports carry the "Powered by" badge; paid plans remove it.
   showPoweredBy?: boolean;
+  // Demo/static reports: skip the live SWR fetch entirely.
+  disableRefresh?: boolean;
 }) {
   const [templateIndex, setTemplateIndex] = useState(0);
   const reportUrl = `/api/reports/${initialData.client.slug}${templateIndex > 0 ? `?t=${templateIndex}` : ""}`;
-  const { data } = useSWR<PublicReportData>(reportUrl, fetcher, {
+  const { data } = useSWR<PublicReportData>(disableRefresh ? null : reportUrl, fetcher, {
     refreshInterval: 5 * 60 * 1000,
     fallbackData: templateIndex === 0 ? initialData : undefined,
     revalidateOnFocus: false,
@@ -256,11 +259,13 @@ export function ReportView({
             </div>
           </div>
           <div className="flex items-center gap-3 text-xs text-muted-foreground">
+            {!disableRefresh && (
             <span className="no-print hidden items-center gap-2 sm:flex">
               <RefreshCw className="h-3.5 w-3.5" />
               Auto-refreshes every 5 min
               {lastRefresh && ` · Updated ${lastRefresh.toLocaleTimeString()}`}
             </span>
+            )}
             <button
               onClick={() => setFullRange((v) => !v)}
               className="no-print rounded-md border px-3 py-1.5 text-xs font-medium transition hover:bg-accent"
