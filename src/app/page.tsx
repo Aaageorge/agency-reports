@@ -99,13 +99,6 @@ export default function LandingPage() {
                 <Link href="/demo">Open the live sample report →</Link>
               </Button>
             </div>
-            {/* Lightweight framed preview — loads the real /demo page */}
-            <iframe
-              src="/demo"
-              title="Live sample report preview"
-              loading="lazy"
-              className="h-[480px] w-full border-0 bg-muted/30 sm:h-[560px]"
-            />
           </div>
         </section>
 
