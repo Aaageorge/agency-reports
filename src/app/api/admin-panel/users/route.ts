@@ -55,6 +55,9 @@ export async function POST(request: Request) {
     }
 
     if (body.action === "delete") {
+      // clients.user_id FK may lack ON DELETE CASCADE — clear it first so
+      // auth-user deletion doesn't fail on the constraint.
+      await db.from("clients").update({ user_id: null }).eq("user_id", body.id);
       const { error } = await db.auth.admin.deleteUser(body.id);
       if (error) return NextResponse.json({ error: error.message }, { status: 500 });
       void logAudit({

@@ -78,6 +78,8 @@ export async function deleteAccount(service: SupabaseClient, userId: string) {
         name: "Deleted client",
         logo_url: null,
         is_published: false,
+        // clients.user_id FK may lack cascade — clear it so auth deletion works
+        user_id: null,
       })
       .eq("id", c.id);
   }
