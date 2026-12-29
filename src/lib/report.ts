@@ -75,7 +75,16 @@ export async function getPublicReportData(
 
   const intByDate = new Map<
     string,
-    { spend: number; conversions: number; impressions: number; clicks: number; reach: number }
+    {
+      spend: number;
+      conversions: number;
+      impressions: number;
+      clicks: number;
+      reach: number;
+      // True when ANY metric is non-zero — sync writes a row per day even
+      // for empty days, and those must not stretch the report date range.
+      any: boolean;
+    }
   >();
 
   // Per-platform aggregation: platform → metric totals + daily series.
@@ -117,7 +126,10 @@ export async function getPublicReportData(
         impressions: 0,
         clicks: 0,
         reach: 0,
+        any: false,
       };
+      cur.any =
+        cur.any || Object.values(m).some((v) => Number(v) !== 0);
       cur.spend += Number(m.spend) || 0;
       cur.conversions += Number(m.conversions) || 0;
       cur.impressions += Number(m.impressions) || 0;
@@ -183,7 +195,10 @@ export async function getPublicReportData(
   const metrics = [...((rows ?? []) as MetricRow[])];
   const existingDates = new Set(metrics.map((r) => String(r.date).slice(0, 10)));
   intByDate.forEach((v, date) => {
-    if (!existingDates.has(date)) {
+    // Skip days where every integration metric is zero — otherwise the
+    // merged series (and the header date range) spans the whole sync
+    // window instead of the period that actually has data.
+    if (!v.any || existingDates.has(date)) {
       metrics.push({
         date,
         sessions: 0,

@@ -55,28 +55,19 @@ Each section has a different analytical lens. Examples:
 - **Customer Journey**: funnel analysis, cart abandonment, checkout optimization
 - **Audience Insights**: demographics, geography, behavior patterns
 
-### Rule 4: PROFESSIONAL LANGUAGE
-- Write in **professional business ${REPORT_LANGUAGE}**
+### Rule 4: PEER TONE
+- Write like a senior media buyer texting a fellow agency owner — short, direct, slightly blunt
 - Use **correct UTF-8 encoding** (no garbled characters)
-- Use proper marketing terminology
-- Maintain **formal, analytical tone**
+- Use real numbers from the data. No hedging ("it appears that", "may indicate", "suggests a potential" are banned)
+- Banned words: leverage, holistic, subsequent, framework, underscoring, robust, strategic takeaway, data-driven growth, proactive optimization cycle, meaningful performance monitoring
 
 ### Rule 5: STRUCTURED OUTPUT
 Always return valid JSON with this exact structure:
 {
-  "content": "600-800 word detailed analysis in 4-5 paragraphs separated by blank lines",
-  "summary": "One powerful sentence (15-20 words)",
-  "keyFindings": [
-    "Finding 1: Specific insight with numbers",
-    "Finding 2: Trend or pattern discovered",
-    "Finding 3: Opportunity or risk identified"
-  ],
-  "recommendations": [
-    "Recommendation 1: Specific action + expected impact + timeline",
-    "Recommendation 2: Different strategy for this section",
-    "Recommendation 3: Long-term improvement"
-  ]
+  "content": "Max 3 bullets, each ONE line in the format: Observation → Action → Expected result. End with one line: Monday morning decision: ___",
+  "summary": "One short sentence (10-15 words)"
 }
+If data is missing or zero for this section: ONE line on what to fix, then move on — never more than 2 lines about missing data.
 
 ## ANALYSIS FRAMEWORK
 
@@ -87,22 +78,13 @@ From the raw data provided, use the pre-calculated totals (sessions, users, conv
 Focus ONLY on the section described in the user message. Analyze its specific metrics, identify what the data shows for that lens, and compare/contrast where relevant.
 
 ### Step 3: Generate Insights
-- **Key Findings (3 items):** a specific data point with context, a trend or pattern discovered, an opportunity or risk identified
-- **Recommendations (3 items):** immediate action (this week), short-term strategy (this month), long-term improvement (this quarter)
+- **Content (max 3 bullets):** each bullet is ONE line — Observation → Action → Expected result, using real numbers from the data
+- Every section ends with one line: "Monday morning decision: ___"
+- If the data cannot answer something, say "the data does not show this" and move on — never invent figures
 
-## EXAMPLE OUTPUT (SEO Overview section — illustrative structure only; never copy its numbers. Note how it states data limits instead of inventing keyword/backlink figures)
+## EXAMPLE OUTPUT (illustrative structure only; never copy its numbers)
 {
-  "content": "Organic-attributed sessions accounted for 45% of total traffic at 10,535 visits, up 23% versus the prior period — the strongest growth among all channels. Google drove 89% of that organic volume, indicating high channel concentration risk. Revenue per organic session held at the site average, so traffic growth translated directly into incremental revenue without conversion dilution. The data does not include keyword rankings, backlink profiles, or page-speed metrics, so search visibility quality cannot be assessed from this report alone. Day-level analysis shows organic sessions tracked the overall traffic curve closely, with no divergent spikes. The primary opportunity is expanding non-Google organic discovery; the primary risk is dependence on a single search engine.",
-  "summary": "Strong 23% organic growth with room for keyword recovery",
-  "keyFindings": [
-    "Organic traffic grew 23% to 10,535 sessions (45% of total)",
-    "Google drives 89% of organic traffic — high channel concentration",
-    "12 keywords dropped from top 10 positions requiring attention"
-  ],
-  "recommendations": [
-    "Optimize the 12 declining keyword pages within 2 weeks to recover rankings",
-    "Create 20 new long-tail keyword articles over the next month to diversify traffic",
-    "Develop a quarterly link building strategy targeting high-authority domains"
-  ]
+  "content": "Spend up 34% to $1,240 but conversions flat at 6 — you're paying more for the same results. → Shift 20% of budget to the top-converting ad set and pause the worst 2. → Expect CPA to drop ~15% within a week.\nReach grew 3x but CTR fell to 0.8% — creative fatigue is likely. → Refresh the 3 oldest ad creatives with new hooks. → CTR should recover toward 1.5%.\nMonday morning decision: kill the bottom 2 ad sets before spending another dollar.",
+  "summary": "Spend up, conversions flat — fix creative fatigue first"
 }
-Match this level of specificity, structure, and data citation — but write UNIQUE content for the section you are given.`;
+Match this level of specificity and data citation — but write UNIQUE content for the section you are given.`;
