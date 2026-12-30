@@ -8,7 +8,7 @@ export const DEMO_REPORT: PublicReportData & {
 } = {
   client: {
     agency_id: undefined,
-    name: "Northwind Roasters",
+    name: "Northside Media",
     slug: "demo-live",
     logo_url: null,
     primary_color: "#1e40af",
@@ -57,29 +57,29 @@ export const DEMO_REPORT: PublicReportData & {
     { name: "Instagram", value: 167 },
   ],
   topPages: [
-    { name: "/collections/coffee", views: 412 },
-    { name: "/products/ethiopia-yirgacheffe", views: 356 },
+    { name: "/services", views: 412 },
+    { name: "/about", views: 356 },
     { name: "/", views: 298 },
-    { name: "/pages/subscription", views: 187 },
+    { name: "/contact", views: 187 },
   ],
   sections: [
     {
-      title: "Tracking & Data Health",
-      summary: "Tracking gaps are blocking real analysis",
+      title: "Campaign Performance",
+      summary: "One campaign is bleeding money — pause it",
       content:
-        "⚠️ No sessions, conversions, or revenue recorded on the store side — the pixel isn't firing on checkout.\n→ Fix: install full e-commerce tracking (Meta pixel + purchase event on the thank-you page).\n→ Until then, every report is flying blind.\nMonday morning decision: prioritize tracking setup before reviewing any metrics.",
+        "⚠️ Prospecting campaign spent $31.20 of the $44.92 total (70%) and produced only 2 conversions — $15.60 each, vs $2.29 on retargeting.\n→ Action: pause prospecting today and move that budget into the retargeting campaign.\n→ Expected: blended CPA drops back under $5 within a week.\nDec 24 also spent $5.80 with zero conversions — check the ad set before re-enabling it.\n→ Action: review that ad set's creative and audience; keep it off until it has a reason to run.\nMonday morning decision: kill prospecting, feed retargeting.",
     },
     {
-      title: "Ad Spend Efficiency",
-      summary: "Spend is up, conversions are flat",
+      title: "Quiet Winner",
+      summary: "Retargeting is your best earner — scale it",
       content:
-        "Spend hit $44.92 this period but only 8 conversions came through — that's ~$5.60 per conversion, above your usual range.\n→ Action: pause the two weakest ad sets and shift budget to the top performer from Dec 25.\n→ Expected: CPA drops toward $4 within a week.\nMonday morning decision: kill the bottom 2 ad sets before spending another dollar.",
+        "Retargeting spent just $13.72 and drove 6 of 8 ad conversions — a $2.29 CPA, your cheapest by far.\n→ Action: increase retargeting budget by 50% and widen the audience window to 30 days.\n→ Expected: 3-4 extra conversions next week at the same CPA.\nDec 25 was the strongest day overall: 264 sessions, 3 conversions on $8.90 spend.\n→ Action: duplicate that day's creative and offer into a new ad set.\n→ Expected: repeat the spike pattern on the next promo day.\nMonday morning decision: scale retargeting before touching anything else.",
     },
     {
-      title: "Traffic & Content",
-      summary: "Dec 25 spike is your best day — double down",
+      title: "Traffic Quality",
+      summary: "Clicks up, sessions flat — something's leaking",
       content:
-        "Dec 25 was the strongest day: 264 sessions and 3 conversions on $8.90 spend.\n→ Action: replicate that day's creative and offer angle into next week's ads.\n→ Expected: another 2-3 conversions if the pattern holds.\nMonday morning decision: brief your designer on the Dec 25 creative today.",
+        "Clicks rose to 111 (+22% vs last period) but site sessions only grew ~6% — roughly 30 clicks never reached the page.\n→ Action: check the ad destination URLs for redirects and UTM breakage.\n→ Expected: recover most of those lost sessions without spending more.\nConversion rate sits at 1.25% — down from 2.1% last period with no clear cause in the data.\n→ Action: compare landing pages week-over-week and inspect the checkout flow for friction.\n→ Expected: identify whether it's a page problem or a tracking gap.\nThe data does not show this — needs a manual funnel check.\nMonday morning decision: trace the missing clicks before scaling spend.",
     },
   ],
   lastUpdated: "2026-12-28T09:00:00.000Z",
