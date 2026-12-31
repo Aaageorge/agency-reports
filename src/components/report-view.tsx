@@ -106,6 +106,11 @@ const KPI_ICONS: Record<string, React.ElementType> = {
   users: Users,
   conversions: Percent,
   conversion_rate: DollarSign,
+  ctr: Percent,
+  cpm: DollarSign,
+  cpc: DollarSign,
+  cpa: DollarSign,
+  landing_page_views: Eye,
 };
 
 function MetricCard({
@@ -410,12 +415,20 @@ export function ReportView({
                 icon: KPI_ICONS[d.key] ?? BarChart3,
                 color,
               })),
-            ...extras.map((k) => ({
-              title: k.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()),
-              value: formatCompact(p.totals[k]),
-              icon: BarChart3,
-              color,
-            })),
+            ...extras.map((k) => {
+              const v = p.totals[k];
+              const value = /ctr|rate|percent/i.test(k)
+                ? `${v.toFixed(2)}%`
+                : /cpm|cpc|cpa|cost/i.test(k)
+                  ? formatMoney(v)
+                  : formatCompact(v);
+              return {
+                title: k.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()),
+                value,
+                icon: KPI_ICONS[k] ?? BarChart3,
+                color,
+              };
+            }),
           ];
           const chartCfg = PLATFORM_CHARTS[p.platform];
           const chartKeys = (chartCfg?.keys ?? []).filter((k) =>
