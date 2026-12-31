@@ -114,6 +114,7 @@ export async function POST(request: Request) {
     const session = await stripe.checkout.sessions.create({
       mode: "subscription",
       line_items: [{ price: priceId, quantity: 1 }],
+      allow_promotion_codes: true,
       client_reference_id: user.id,
       customer_email: user.email ?? undefined,
       metadata: { agency_id: user.id, agency_name: profile?.agency_name ?? "", plan, billing_interval: interval },
