@@ -11,21 +11,33 @@ const CONTENT_W = PAGE_W - MARGIN * 2;
 // jsPDF's built-in fonts use WinAnsi encoding — arrows, emoji, smart
 // quotes and exotic dashes render as garbage or break spacing. Map
 // everything to plain ASCII/Latin-1 before it reaches doc.text().
+// En/em dashes map to their WinAnsi bytes (0x96/0x97) so they render
+// as real dashes; jsPDF passes C1 bytes through unchanged.
 function ascii(text: string): string {
   return text
     .replace(/[→⇒]/g, "->")
     .replace(/[←]/g, "<-")
     .replace(/[‘’‚‛`´]/g, "'")
     .replace(/[“”„‟]/g, '"')
+    .replace(/–/g, "\u0096")
+    .replace(/—/g, "\u0097")
     .replace(/[‐‑‒―]/g, "-")
     .replace(/…/g, "...")
-    .replace(/[   ]/g, " ")
-    .replace(/[^\x20-\x7E\xA0-\xFF–—]/g, "");
+    .replace(/[   ]/g, " ")
+    .replace(/[^\x20-\x7E\x96\x97\xA0-\xFF]/g, "");
+}
+
+// Some PDF viewers drop the ASCII space glyph (0x20) when it precedes
+// punctuation ($, (, :, ...). A non-breaking space (WinAnsi 0xA0)
+// renders identically but uses a different byte, so the gap survives.
+// Applied in the PDF layer only — the on-screen string is untouched.
+function pdfSafe(text: string): string {
+  return ascii(text).replace(/ (?=[\$():;,.!?])/g, "\u00A0");
 }
 
 function wrap(doc: jsPDF, text: string, size: number): string[] {
   doc.setFontSize(size);
-  return doc.splitTextToSize(ascii(text), CONTENT_W) as string[];
+  return doc.splitTextToSize(pdfSafe(text), CONTENT_W) as string[];
 }
 
 function sectionLabel(doc: jsPDF, label: string, y: number): number {
@@ -65,7 +77,7 @@ function renderSignal(doc: jsPDF, s: MondaySignal): void {
   let y = MARGIN;
 
   // Header
-  const clientName = ascii(s.clientName);
+  const clientName = pdfSafe(s.clientName);
   doc.setFont("helvetica", "bold");
   doc.setFontSize(20);
   doc.setTextColor(15, 23, 42);
@@ -74,13 +86,13 @@ function renderSignal(doc: jsPDF, s: MondaySignal): void {
   doc.setFont("helvetica", "normal");
   doc.setFontSize(13);
   doc.setTextColor(100, 116, 139);
-  doc.text("— Monday Signal", MARGIN + nameW + 3, y + 4);
+  doc.text(pdfSafe("— Monday Signal"), MARGIN + nameW + 3, y + 4);
   y += 12;
 
   if (s.weekLabel) {
     doc.setFontSize(10);
     doc.setTextColor(100, 116, 139);
-    doc.text(ascii(s.weekLabel), MARGIN, y);
+    doc.text(pdfSafe(s.weekLabel), MARGIN, y);
     y += 8;
   }
   y += 4;
@@ -154,9 +166,9 @@ function renderSignal(doc: jsPDF, s: MondaySignal): void {
   doc.setFontSize(9);
   doc.setTextColor(148, 163, 184);
   const prepared = s.agencyName
-    ? `prepared by ${ascii(s.agencyName)}`
+    ? `prepared by ${s.agencyName}`
     : "prepared by your agency";
-  doc.text(`— ${prepared}`, MARGIN, 285);
+  doc.text(pdfSafe(`— ${prepared}`), MARGIN, 285);
 }
 
 /** One-page Monday Signal PDF — the default client-facing output. */
