@@ -68,11 +68,6 @@ interface DailyRow {
   spend: number | string | null;
 }
 
-// Weekday names must come from code, never from the model — it guesses.
-function getWeekday(dateString: string) {
-  return new Date(dateString).toLocaleDateString("en-US", { weekday: "long" });
-}
-
 function calculateTrend(rows: DailyRow[]) {
   if (rows.length < 2) return { growth: "0", trend: "stable" };
   const sorted = [...rows].sort(
@@ -170,7 +165,7 @@ Write a UNIQUE insight for ONE report section only: "${section.title}" (section 
 - Never mention AI, automation, or that this content was generated — write as a human analyst.
 - Tone: short. direct. slightly blunt. Like you're texting a friend who owns an agency and you have 30 seconds.
 - Write in ${REPORT_LANGUAGE} (correct UTF-8).
-- ZERO SPECULATION: every number must come from the data above. Do NOT guess causes (no promotions, weekends, algorithm changes). Do NOT cite industry benchmarks or "typical" figures. If the data cannot answer something, say "the data does not show this" and move on. Weekday names: use ONLY the weekday given in the day labels below — never compute or guess them yourself.
+- ZERO SPECULATION: every number must come from the data above. Do NOT guess causes (no promotions, weekends, algorithm changes). Do NOT cite industry benchmarks or "typical" figures. If the data cannot answer something, say "the data does not show this" and move on.
 - End with ONE line: "Monday morning decision: ___"
 
 ## GOOD EXAMPLE:
@@ -429,9 +424,7 @@ export async function POST(request: Request, { params }: { params: { id: string 
     ? rows.reduce((a, b) => ((b.sessions ?? 0) < (a.sessions ?? 0) ? b : a))
     : null;
   const dayLabel = (r: DailyRow | null) =>
-    r
-      ? `${r.date} (${getWeekday(r.date)}, ${(r.sessions ?? 0).toLocaleString()} sessions)`
-      : "N/A";
+    r ? `${r.date} (${(r.sessions ?? 0).toLocaleString()} sessions)` : "N/A";
 
   // Real per-day source mix so the model can compare best/worst days
   // with actual data instead of guessing channel correlations

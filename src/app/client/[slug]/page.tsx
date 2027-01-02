@@ -4,9 +4,7 @@ import { createPublicClient } from "@/lib/supabase/public";
 import { createServiceClient } from "@/lib/supabase/service";
 import { effectivePlanId } from "@/lib/plan-access";
 import { getPublicReportData } from "@/lib/report";
-import { buildMondaySignal } from "@/lib/monday-signal";
-import { MondaySignalCard } from "@/components/monday-signal";
-import { SignalDownloadButton } from "@/components/signal-download-button";
+import { ReportView } from "@/components/report-view";
 
 // CDN-cache the rendered report for 5 minutes — repeat views are instant.
 export const revalidate = 300;
@@ -14,15 +12,18 @@ export const revalidate = 300;
 export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
   const supabase = createPublicClient();
   const data = await getPublicReportData(supabase, params.slug);
-  return { title: data ? `${data.client.name} — Monday Signal` : "Report" };
+  return { title: data ? `${data.client.name} — Performance Report` : "Report" };
 }
 
 export default async function ClientReportPage({
   params,
+  searchParams,
 }: {
   params: { slug: string };
+  searchParams: { days?: string };
 }) {
   const supabase = createPublicClient();
+  const days = Math.max(0, parseInt(searchParams.days ?? "0", 10) || 0);
 
   // Distinguish "draft report" from "no such report" so preview links
   // don't dead-end on a bare 404.
@@ -47,10 +48,13 @@ export default async function ClientReportPage({
     );
   }
 
-  const data = await getPublicReportData(supabase, params.slug);
+  const data = await getPublicReportData(supabase, params.slug, 0, days);
   if (!data) notFound();
 
-  // Plan gating is based on the REPORT OWNER's subscription.
+  // Plan gating is based on the REPORT OWNER's subscription, not the
+  // viewer's — white-label branding and office exports belong to the
+  // agency that published the report.
+  let exportOffice = false;
   let showPoweredBy = true;
   try {
     const agencyId = data.client.agency_id;
@@ -61,53 +65,19 @@ export default async function ClientReportPage({
         .select("plan, status")
         .eq("agency_id", agencyId)
         .maybeSingle();
-      showPoweredBy = effectivePlanId(sub) === "free";
+      const ownerPlan = effectivePlanId(sub);
+      exportOffice = ownerPlan === "agency";
+      showPoweredBy = ownerPlan === "free";
     }
   } catch {
     // Plan lookup is best-effort — never break the public report.
   }
 
-  const signal = buildMondaySignal(data);
-  const primary = data.client.primary_color || "#1e40af";
-
   return (
-    <div className="min-h-screen bg-muted/30">
-      {/* Client-branded header */}
-      <header className="border-b bg-card">
-        <div className="mx-auto flex max-w-3xl items-center gap-3 px-4 py-5">
-          {data.client.logo_url ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={data.client.logo_url}
-              alt={data.client.name}
-              className="h-10 w-auto max-w-[160px] object-contain"
-            />
-          ) : (
-            <div
-              className="flex h-10 w-10 items-center justify-center rounded-lg font-bold text-white"
-              style={{ backgroundColor: primary }}
-            >
-              {data.client.name.slice(0, 1)}
-            </div>
-          )}
-          <div>
-            <h1 className="text-lg font-bold">{data.client.name}</h1>
-            <p className="text-xs text-muted-foreground">Monday Signal</p>
-          </div>
-        </div>
-      </header>
-
-      <main className="mx-auto max-w-3xl space-y-6 px-4 py-8">
-        <div className="flex justify-end">
-          <SignalDownloadButton report={data} />
-        </div>
-        <MondaySignalCard signal={signal} />
-        {showPoweredBy && (
-          <footer className="pt-4 text-center text-xs text-muted-foreground">
-            Powered by Agency Reports
-          </footer>
-        )}
-      </main>
-    </div>
+    <ReportView
+      initialData={data}
+      exportOffice={exportOffice}
+      showPoweredBy={showPoweredBy}
+    />
   );
 }

@@ -132,16 +132,38 @@ export function buildMondaySignal(report: PublicReportData): MondaySignal {
   const topConv = top ? Number(top.totals.conversions) || 0 : 0;
   const cpa = topConv > 0 ? topSpend / topConv : null;
 
-  // RESULT = one line only ("one result, one decision, one date").
-  const resultHeadline =
-    top && topConv > 0 && cpa !== null
-      ? `${topConv} ad conversions at ${fmtMoney(cpa)} CPA against ${fmtMoney(spend)} spend.`
-      : top
-        ? `${top.label}: ${fmtMoney(topSpend)} spend, ${topConv} conversions.`
-        : `${t.sessions.toLocaleString()} sessions, ${t.conversions} conversions (${t.conversionRate.toFixed(2)}% conversion rate).`;
+  // Best vs worst traffic day for the "why it moved" context.
+  const days = [...(report.trafficOverTime ?? [])].sort(
+    (a, b) => a.date.localeCompare(b.date)
+  );
+  const best = days.reduce<(typeof days)[number] | null>(
+    (a, b) => (!a || b.sessions > a.sessions ? b : a),
+    null
+  );
+  const worst = days.reduce<(typeof days)[number] | null>(
+    (a, b) => (!a || b.sessions < a.sessions ? b : a),
+    null
+  );
+  const bestLabel = best ? fmtDate(best.date) : null;
+  const worstLabel = worst ? fmtDate(worst.date) : null;
+
+  const resultHeadline = top
+    ? `${top.label}: ${fmtMoney(topSpend)} spend, ${topConv} conversions${cpa ? ` (${fmtMoney(cpa)} CPA)` : ""}`
+    : `${t.sessions.toLocaleString()} sessions → ${t.conversions} conversions (${t.revenue > 0 ? `${fmtMoney(t.revenue)} revenue` : "no revenue tracked"})`;
 
   const resultContext: string[] = [];
-  const spendLine: string | null = null;
+  if (best && worst && best !== worst && bestLabel && worstLabel) {
+    resultContext.push(
+      `${bestLabel} was the strongest day (${best.sessions.toLocaleString()} sessions) vs ${worstLabel} (${worst.sessions.toLocaleString()}) — the gap is where the decision is.`
+    );
+  }
+  if (t.sessions > 0 && t.conversions > 0) {
+    resultContext.push(
+      `Site-wide: ${t.sessions.toLocaleString()} sessions, ${t.conversionRate.toFixed(2)}% conversion rate.`
+    );
+  }
+  // NOTE: spend is rendered once via spendLine below — do NOT also push
+  // it into resultContext or the PDF shows "Spend held at" twice.
 
   // DECISION = exactly ONE action ("one result, one decision, one date").
   // Prefer the first AI-extracted action — section order puts the
@@ -184,7 +206,7 @@ export function buildMondaySignal(report: PublicReportData): MondaySignal {
     empty: false,
     resultHeadline,
     resultContext,
-    spendLine,
+    spendLine: spend > 0 ? `Spend held at ${fmtMoney(spend)}.` : null,
     decisions,
     nextWhat: `Confirm whether ${confirmTarget} holds`,
     nextBy,

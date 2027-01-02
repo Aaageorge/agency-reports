@@ -272,7 +272,7 @@ export default function ReportEditorPage() {
           {client.is_published && (
             <Button asChild variant="outline" size="sm">
               <a
-                href={`/owner/${client.id}`}
+                href={`/client/${client.slug}`}
                 target="_blank"
                 rel="noreferrer"
               >
