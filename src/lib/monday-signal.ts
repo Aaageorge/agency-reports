@@ -37,10 +37,19 @@ function fmtDate(d: string): string {
   });
 }
 
-function addDays(dateStr: string, days: number): string {
-  const d = new Date(`${dateStr.slice(0, 10)}T00:00:00`);
-  d.setDate(d.getDate() + days);
-  return d.toISOString().slice(0, 10);
+// Monday Signal cadence: the signal lands the Monday after the report
+// week, and the confirmation checkpoint is the Thursday of that week —
+// i.e. the next Thursday at least 7 days after the period end.
+// Dec 27 (Sun) → Jan 3 + 4 days → Thursday, Jan 7.
+function nextThursday(afterIso: string): string {
+  const d = new Date(`${afterIso.slice(0, 10)}T00:00:00`);
+  d.setDate(d.getDate() + 7);
+  while (d.getDay() !== 4) d.setDate(d.getDate() + 1);
+  return d.toLocaleDateString(undefined, {
+    weekday: "long",
+    month: "short",
+    day: "numeric",
+  });
 }
 
 function weekLabel(range?: { from: string; to: string } | null): string | null {
@@ -68,7 +77,8 @@ function extractActions(report: PublicReportData): string[] {
     for (const line of (s.content ?? "").split("\n")) {
       const m = line.match(/→\s*Action:\s*(.+)/i);
       if (m) {
-        const text = m[1].trim().replace(/\.*$/, "");
+        let text = m[1].trim();
+        if (text) text = text[0].toUpperCase() + text.slice(1);
         if (text && !actions.includes(text)) actions.push(text);
       }
     }
@@ -138,7 +148,7 @@ export function buildMondaySignal(report: PublicReportData): MondaySignal {
   const worstLabel = worst ? fmtDate(worst.date) : null;
 
   const resultHeadline = top
-    ? `${top.label}: ${fmtMoney(topSpend)} spend → ${topConv} conversions${cpa ? ` (${fmtMoney(cpa)} CPA)` : ""}`
+    ? `${top.label}: ${fmtMoney(topSpend)} spend, ${topConv} conversions${cpa ? ` (${fmtMoney(cpa)} CPA)` : ""}`
     : `${t.sessions.toLocaleString()} sessions → ${t.conversions} conversions (${t.revenue > 0 ? `${fmtMoney(t.revenue)} revenue` : "no revenue tracked"})`;
 
   const resultContext: string[] = [];
@@ -152,41 +162,44 @@ export function buildMondaySignal(report: PublicReportData): MondaySignal {
       `Site-wide: ${t.sessions.toLocaleString()} sessions, ${t.conversionRate.toFixed(2)}% conversion rate.`
     );
   }
-  if (spend > 0) {
-    resultContext.push(`Spend held at ${fmtMoney(spend)}.`);
-  }
+  // NOTE: spend is rendered once via spendLine below — do NOT also push
+  // it into resultContext or the PDF shows "Spend held at" twice.
 
-  // Decisions: prefer the AI section actions, fall back to heuristics.
-  let decisions = extractActions(report).slice(0, 3);
-  if (decisions.length === 0) {
-    decisions = [];
-    if (cpa !== null && topConv > 0) {
-      decisions.push(
-        `Review ${top.label} CPA (${fmtMoney(cpa)}) — shift budget toward the cheapest-converting channel if it stays above 2× blended CPA.`
-      );
-    }
-    if (bestLabel) {
-      decisions.push(
-        `Repeat what worked on ${bestLabel} — brief creative on that day's offer and audience.`
-      );
-    }
-    decisions.push(
-      "Confirm tracking fires on every conversion event before the next spend increase."
+  // DECISION = exactly ONE action ("one result, one decision, one date").
+  // Prefer the first AI-extracted action — section order puts the
+  // bleeding campaign first. Fallback: a single heuristic action aimed
+  // at the biggest spend inefficiency (highest-CPA platform).
+  let decision: string | null = extractActions(report)[0] ?? null;
+  if (!decision) {
+    const cpaByPlatform = platforms
+      .map((p) => ({
+        label: p.label,
+        spend: Number(p.totals.spend) || 0,
+        conv: Number(p.totals.conversions) || 0,
+      }))
+      .filter((p) => p.spend > 0)
+      .map((p) => ({ ...p, cpa: p.conv > 0 ? p.spend / p.conv : Infinity }));
+    const bleeding = cpaByPlatform.sort((a, b) => b.cpa - a.cpa)[0];
+    const bestCpa = Math.min(
+      ...cpaByPlatform.filter((p) => p.conv > 0).map((p) => p.cpa),
+      Infinity
     );
+    if (bleeding && bleeding.cpa > bestCpa * 1.5) {
+      decision = `Pause the weakest ${bleeding.label} campaign and shift its budget (${fmtMoney(bleeding.spend)}) toward the cheapest-converting channel.`;
+    } else if (bleeding) {
+      decision = `Review ${bleeding.label} spend (${fmtMoney(bleeding.spend)}) and reallocate toward what converted this week.`;
+    } else {
+      decision = "Confirm tracking fires on every conversion event before the next spend increase.";
+    }
   }
-  decisions = decisions.slice(0, 3);
+  const decisions = [decision];
 
   // Next date: confirm the top-line trend one week out.
   const confirmTarget =
     top && topConv > 0
       ? `${top.label} CPA and conversion volume`
       : "conversion rate and lead volume";
-  const nextBy = report.dateRange?.to
-    ? `by ${new Date(`${addDays(report.dateRange.to, 7)}T00:00:00`).toLocaleDateString(
-        undefined,
-        { weekday: "long", month: "short", day: "numeric" }
-      )}`
-    : null;
+  const nextBy = report.dateRange?.to ? `by ${nextThursday(report.dateRange.to)}` : null;
 
   return {
     ...base,

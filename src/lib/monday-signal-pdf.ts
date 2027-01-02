@@ -8,9 +8,24 @@ const PAGE_W = 210;
 const MARGIN = 18;
 const CONTENT_W = PAGE_W - MARGIN * 2;
 
+// jsPDF's built-in fonts use WinAnsi encoding — arrows, emoji, smart
+// quotes and exotic dashes render as garbage or break spacing. Map
+// everything to plain ASCII/Latin-1 before it reaches doc.text().
+function ascii(text: string): string {
+  return text
+    .replace(/[→⇒]/g, "->")
+    .replace(/[←]/g, "<-")
+    .replace(/[‘’‚‛`´]/g, "'")
+    .replace(/[“”„‟]/g, '"')
+    .replace(/[‐‑‒–—―]/g, "-")
+    .replace(/…/g, "...")
+    .replace(/[   ]/g, " ")
+    .replace(/[^\x20-\x7E\xA0-\xFF]/g, "");
+}
+
 function wrap(doc: jsPDF, text: string, size: number): string[] {
   doc.setFontSize(size);
-  return doc.splitTextToSize(text, CONTENT_W) as string[];
+  return doc.splitTextToSize(ascii(text), CONTENT_W) as string[];
 }
 
 function sectionLabel(doc: jsPDF, label: string, y: number): number {
@@ -49,21 +64,22 @@ function renderSignal(doc: jsPDF, s: MondaySignal): void {
   let y = MARGIN;
 
   // Header
+  const clientName = ascii(s.clientName);
   doc.setFont("helvetica", "bold");
   doc.setFontSize(20);
   doc.setTextColor(15, 23, 42);
-  doc.text(s.clientName, MARGIN, y + 4);
-  const nameW = doc.getTextWidth(s.clientName);
+  doc.text(clientName, MARGIN, y + 4);
+  const nameW = doc.getTextWidth(clientName);
   doc.setFont("helvetica", "normal");
   doc.setFontSize(13);
   doc.setTextColor(100, 116, 139);
-  doc.text("— Monday Signal", MARGIN + nameW + 3, y + 4);
+  doc.text("- Monday Signal", MARGIN + nameW + 3, y + 4);
   y += 12;
 
   if (s.weekLabel) {
     doc.setFontSize(10);
     doc.setTextColor(100, 116, 139);
-    doc.text(s.weekLabel, MARGIN, y);
+    doc.text(ascii(s.weekLabel), MARGIN, y);
     y += 8;
   }
   y += 4;
@@ -85,22 +101,17 @@ function renderSignal(doc: jsPDF, s: MondaySignal): void {
   }
   y += 6;
 
-  // DECISION
+  // DECISION — exactly one action, no numbering
   y = sectionLabel(doc, "Decision", y);
-  s.decisions.forEach((d, i) => {
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(10.5);
-    doc.setTextColor(30, 64, 175);
-    doc.text(`${i + 1}.`, MARGIN, y);
-    const lines = wrap(doc, d, 10.5);
+  for (const d of s.decisions) {
     doc.setFont("helvetica", "normal");
     doc.setTextColor(30, 41, 59);
-    lines.forEach((wl) => {
-      doc.text(wl, MARGIN + 8, y);
+    for (const wl of wrap(doc, d, 10.5)) {
+      doc.text(wl, MARGIN, y);
       y += 5.2;
-    });
+    }
     y += 3;
-  });
+  }
   y += 4;
 
   // NEXT DATE
@@ -141,8 +152,10 @@ function renderSignal(doc: jsPDF, s: MondaySignal): void {
   doc.setFont("helvetica", "normal");
   doc.setFontSize(9);
   doc.setTextColor(148, 163, 184);
-  const prepared = s.agencyName ? `prepared by ${s.agencyName}` : "prepared by your agency";
-  doc.text(`— ${prepared}`, MARGIN, 285);
+  const prepared = s.agencyName
+    ? `prepared by ${ascii(s.agencyName)}`
+    : "prepared by your agency";
+  doc.text(`- ${prepared}`, MARGIN, 285);
 }
 
 /** One-page Monday Signal PDF — the default client-facing output. */

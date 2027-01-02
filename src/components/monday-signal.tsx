@@ -36,11 +36,11 @@ export function MondaySignalCard({ signal }: { signal: MondaySignal }) {
         <p className="text-xs font-semibold uppercase tracking-wide text-blue-700">
           Decision
         </p>
-        <ol className="mt-2 list-decimal space-y-1.5 pl-5 text-sm">
+        <div className="mt-2 space-y-1.5 text-sm">
           {signal.decisions.map((d) => (
-            <li key={d}>{d}</li>
+            <p key={d}>{d}</p>
           ))}
-        </ol>
+        </div>
       </div>
 
       <div className="mt-5">
