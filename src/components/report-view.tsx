@@ -191,6 +191,19 @@ export function ReportView({
   );
   const hasSources = report.trafficSources.length > 0;
   const hasPages = report.topPages.length > 0;
+  // No GA4 integration — when website-source data is absent, the donut
+  // falls back to Meta campaign spend so it always has real data.
+  const campaignDonut = (report.campaigns ?? [])
+    .filter((c) => c.spend > 0)
+    .map((c) => ({
+      name: c.name.length > 28 ? `${c.name.slice(0, 27)}…` : c.name,
+      value: c.spend,
+    }));
+  const donutData =
+    report.trafficSources.length > 0 ? report.trafficSources : campaignDonut;
+  const donutTitle =
+    report.trafficSources.length > 0 ? "Traffic sources" : "Spend by campaign";
+  const hasDonut = donutData.length > 0;
   const platforms = [...(report.platforms ?? [])].sort(
     (a, b) =>
       (PLATFORM_ORDER.indexOf(a.platform) === -1
@@ -202,7 +215,7 @@ export function ReportView({
   );
   const hasWebsiteData =
     hasTrafficData || totals.conversions > 0 || totals.revenue > 0;
-  const hasAnyMetrics = hasWebsiteData || platforms.length > 0 || hasSources || hasPages;
+  const hasAnyMetrics = hasWebsiteData || platforms.length > 0 || hasDonut || hasPages;
 
   // Auto-zoom time series to [min-7d, max+7d]; "Show full range" disables it.
   const DAY_MS = 24 * 60 * 60 * 1000;
@@ -568,9 +581,9 @@ export function ReportView({
         </motion.div>
         )}
 
-        {(hasSources || hasPages) && (
+        {(hasDonut || hasPages) && (
         <div data-pdf-block className="grid gap-6 lg:grid-cols-2">
-          {hasSources && (
+          {hasDonut && (
           <motion.div
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
@@ -578,14 +591,14 @@ export function ReportView({
           >
             <Card className="h-full">
               <CardHeader>
-                <CardTitle>Traffic sources</CardTitle>
+                <CardTitle>{donutTitle}</CardTitle>
               </CardHeader>
               <CardContent>
                 <div className="flex h-64 items-center">
                     <ResponsiveContainer width="55%" height="100%">
                       <PieChart>
-                        <Pie data={report.trafficSources} dataKey="value" nameKey="name" innerRadius={50} outerRadius={80} paddingAngle={2}>
-                          {report.trafficSources.map((_, i) => (
+                        <Pie data={donutData} dataKey="value" nameKey="name" innerRadius={50} outerRadius={80} paddingAngle={2}>
+                          {donutData.map((_, i) => (
                             <Cell key={i} fill={PIE_COLORS[i % PIE_COLORS.length]} />
                           ))}
                         </Pie>
@@ -593,7 +606,7 @@ export function ReportView({
                       </PieChart>
                     </ResponsiveContainer>
                     <ul className="flex-1 space-y-2 text-sm">
-                      {report.trafficSources.map((s, i) => (
+                      {donutData.map((s, i) => (
                         <li key={s.name} className="flex items-center gap-2">
                           <span className="h-3 w-3 rounded-sm" style={{ backgroundColor: PIE_COLORS[i % PIE_COLORS.length] }} />
                           <span className="flex-1 truncate">{s.name}</span>
