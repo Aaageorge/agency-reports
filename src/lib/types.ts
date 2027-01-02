@@ -69,6 +69,14 @@ export interface PlatformReport {
   overTime: { date: string; metrics: Record<string, number> }[];
 }
 
+// Per-campaign totals aggregated from campaign_metrics_daily — used by
+// the Monday Signal to name the cheapest and most expensive campaigns.
+export interface CampaignReport {
+  name: string;
+  spend: number;
+  conversions: number;
+}
+
 export interface PublicReportData {
   client: {
     agency_id?: string;
@@ -103,6 +111,8 @@ export interface PublicReportData {
   }[];
   // Per-platform aggregates (only platforms with data are included).
   platforms?: PlatformReport[];
+  // Per-campaign aggregates (Meta Ads only; absent when no campaign data).
+  campaigns?: CampaignReport[];
   trafficOverTime: { date: string; sessions: number; users: number }[];
   trafficSources: { name: string; value: number }[];
   topPages: { name: string; views: number }[];

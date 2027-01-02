@@ -59,13 +59,14 @@ function weekLabel(range?: { from: string; to: string } | null): string | null {
   ).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}`;
 }
 
-function hasAnyData(report: PublicReportData): boolean {
-  const t = report.totals;
-  if (t.sessions > 0 || t.users > 0 || t.conversions > 0 || t.revenue > 0) {
-    return true;
-  }
-  return (report.platforms ?? []).some((p) =>
-    Object.values(p.totals).some((v) => v !== 0)
+// Empty = no traffic AND no conversions AND negligible spend. Checked
+// before any campaign logic so a dataless report emits ONE tracking
+// decision instead of one per section.
+function isEmpty(report: PublicReportData, spend: number): boolean {
+  return (
+    report.totals.sessions === 0 &&
+    report.totals.conversions === 0 &&
+    spend < 1
   );
 }
 
@@ -94,25 +95,6 @@ export function buildMondaySignal(report: PublicReportData): MondaySignal {
     checklist: [] as string[],
   };
 
-  if (!hasAnyData(report)) {
-    return {
-      ...base,
-      empty: true,
-      resultHeadline: "No data captured this week.",
-      resultContext: [
-        "Tracking not installed — no data to report this week.",
-      ],
-      spendLine: null,
-      decisions: [
-        "Monday decision: install GA4 and the Meta pixel before any budget moves.",
-      ],
-      nextWhat: "Tracking installed and first sync completed",
-      nextBy: null,
-      contingency: "If tracking is not live by then, pause all spend until it is.",
-      checklist: EMPTY_SIGNAL_CHECKLIST,
-    };
-  }
-
   const t = report.totals;
   const platforms = report.platforms ?? [];
 
@@ -123,6 +105,26 @@ export function buildMondaySignal(report: PublicReportData): MondaySignal {
       0
     ) || (report.ads?.spend ?? 0);
 
+  if (isEmpty(report, spend)) {
+    return {
+      ...base,
+      empty: true,
+      resultHeadline: "No data captured this week.",
+      resultContext: [],
+      spendLine: null,
+      decisions: [
+        "Install GA4 and the Meta pixel before any budget moves.",
+      ],
+      nextWhat: "Confirm tracking fires on every conversion event",
+      nextBy: `by ${nextThursday(
+        report.dateRange?.to ?? new Date().toISOString()
+      )}`,
+      contingency:
+        "If it doesn't fire, no spend decisions can be made — tracking comes first.",
+      checklist: EMPTY_SIGNAL_CHECKLIST,
+    };
+  }
+
   // Top platform by spend drives the RESULT line.
   const top = [...platforms].sort(
     (a, b) => (Number(b.totals.spend) || 0) - (Number(a.totals.spend) || 0)
@@ -132,44 +134,57 @@ export function buildMondaySignal(report: PublicReportData): MondaySignal {
   const topConv = top ? Number(top.totals.conversions) || 0 : 0;
   const cpa = topConv > 0 ? topSpend / topConv : null;
 
-  // Best vs worst traffic day for the "why it moved" context.
-  const days = [...(report.trafficOverTime ?? [])].sort(
-    (a, b) => a.date.localeCompare(b.date)
-  );
-  const best = days.reduce<(typeof days)[number] | null>(
-    (a, b) => (!a || b.sessions > a.sessions ? b : a),
-    null
-  );
-  const worst = days.reduce<(typeof days)[number] | null>(
-    (a, b) => (!a || b.sessions < a.sessions ? b : a),
-    null
-  );
-  const bestLabel = best ? fmtDate(best.date) : null;
-  const worstLabel = worst ? fmtDate(worst.date) : null;
+  // RESULT = one headline line + optional campaign breakdown
+  // ("retargeting cheap, prospecting bleeding" — generated from data).
+  const resultHeadline =
+    top && topConv > 0 && cpa !== null
+      ? `${topConv} ad conversions at ${fmtMoney(cpa)} CPA against ${fmtMoney(spend)} spend.`
+      : top
+        ? `${top.label}: ${fmtMoney(topSpend)} spend, ${topConv} conversions.`
+        : `${t.sessions.toLocaleString()} sessions, ${t.conversions} conversions (${t.conversionRate.toFixed(2)}% conversion rate).`;
 
-  const resultHeadline = top
-    ? `${top.label}: ${fmtMoney(topSpend)} spend, ${topConv} conversions${cpa ? ` (${fmtMoney(cpa)} CPA)` : ""}`
-    : `${t.sessions.toLocaleString()} sessions → ${t.conversions} conversions (${t.revenue > 0 ? `${fmtMoney(t.revenue)} revenue` : "no revenue tracked"})`;
+  // Campaign breakdown: cheapest CPA vs most expensive CPA (the bleeder).
+  // Two campaigns → show both; more → best + worst only.
+  const campaigns = (report.campaigns ?? [])
+    .map((c) => ({
+      name: c.name,
+      spend: Number(c.spend) || 0,
+      conv: Number(c.conversions) || 0,
+      cpa: Number(c.conversions) > 0 ? (Number(c.spend) || 0) / Number(c.conversions) : Infinity,
+    }))
+    .filter((c) => c.spend > 0 && Number.isFinite(c.cpa));
+  const bestCamp = [...campaigns].sort((a, b) => a.cpa - b.cpa)[0];
+  const bleeder =
+    campaigns.length > 1
+      ? [...campaigns].sort((a, b) => b.cpa - a.cpa)[0]
+      : undefined;
 
   const resultContext: string[] = [];
-  if (best && worst && best !== worst && bestLabel && worstLabel) {
+  if (bestCamp && bleeder && bestCamp !== bleeder) {
     resultContext.push(
-      `${bestLabel} was the strongest day (${best.sessions.toLocaleString()} sessions) vs ${worstLabel} (${worst.sessions.toLocaleString()}) — the gap is where the decision is.`
+      `${bestCamp.name}: ${fmtMoney(bestCamp.cpa)} CPA (${bestCamp.conv} conversions). ${bleeder.name}: ${fmtMoney(bleeder.cpa)} CPA (${bleeder.conv} conversions).`
+    );
+  } else if (bestCamp) {
+    resultContext.push(
+      `${bestCamp.name}: ${fmtMoney(bestCamp.cpa)} CPA (${bestCamp.conv} conversions).`
     );
   }
-  if (t.sessions > 0 && t.conversions > 0) {
-    resultContext.push(
-      `Site-wide: ${t.sessions.toLocaleString()} sessions, ${t.conversionRate.toFixed(2)}% conversion rate.`
-    );
-  }
-  // NOTE: spend is rendered once via spendLine below — do NOT also push
-  // it into resultContext or the PDF shows "Spend held at" twice.
+  const spendLine: string | null = null;
 
   // DECISION = exactly ONE action ("one result, one decision, one date").
-  // Prefer the first AI-extracted action — section order puts the
-  // bleeding campaign first. Fallback: a single heuristic action aimed
-  // at the biggest spend inefficiency (highest-CPA platform).
+  // Prefer the first AI-extracted action — but it MUST reference the same
+  // bleeder campaign named in RESULT. If it doesn't (or none exists),
+  // generate one aimed at the biggest spend inefficiency.
   let decision: string | null = extractActions(report)[0] ?? null;
+  if (bleeder) {
+    const mentionsBleeder =
+      decision != null &&
+      bleeder.name &&
+      decision.toLowerCase().includes(bleeder.name.toLowerCase());
+    if (!mentionsBleeder) {
+      decision = `Pause ${bleeder.name} today and move its budget (${fmtMoney(bleeder.spend)} spend, ${fmtMoney(bleeder.cpa)} CPA) into ${bestCamp && bestCamp !== bleeder ? bestCamp.name : "the cheapest-converting campaign"} before the next spend cycle.`;
+    }
+  }
   if (!decision) {
     const cpaByPlatform = platforms
       .map((p) => ({
@@ -206,7 +221,7 @@ export function buildMondaySignal(report: PublicReportData): MondaySignal {
     empty: false,
     resultHeadline,
     resultContext,
-    spendLine: spend > 0 ? `Spend held at ${fmtMoney(spend)}.` : null,
+    spendLine,
     decisions,
     nextWhat: `Confirm whether ${confirmTarget} holds`,
     nextBy,

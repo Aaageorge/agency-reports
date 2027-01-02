@@ -46,6 +46,10 @@ export const DEMO_REPORT: PublicReportData & {
       ],
     },
   ],
+  campaigns: [
+    { name: "Retargeting", spend: 1398, conversions: 28 },
+    { name: "Prospecting", spend: 3084, conversions: 12 },
+  ],
   trafficOverTime: [
     { date: "2026-12-22", sessions: 172, users: 131 },
     { date: "2026-12-23", sessions: 205, users: 158 },
@@ -71,13 +75,13 @@ export const DEMO_REPORT: PublicReportData & {
       title: "Campaign Performance",
       summary: "One campaign is bleeding money — pause it first",
       content:
-        "⚠️ Prospecting campaign burned $3,090 of the $4,482 total spend (69%) and produced just 12 conversions — $257 each, vs $50 on retargeting.\n→ Action: pause prospecting today and move that budget into retargeting.\n→ Worth testing: blended CPA could come back under $150 — no guarantee it holds at scale, but the signal is there.\nDec 24 also spent $580 and produced zero conversions — keep that ad set off until there's a reason to run it.\n→ Action: review its creative and audience before re-enabling.\nMonday morning decision: pause this first, before anything else — the 9am move.",
+        "⚠️ Prospecting campaign burned $3,084 of the $4,482 total spend (69%) and produced just 12 conversions — $257 each, vs $50 on retargeting.\n→ Action: pause prospecting today and move that budget into retargeting.\n→ Worth testing: blended CPA could come back under $150 — no guarantee it holds at scale, but the signal is there.\nDec 24 also spent $580 and produced zero conversions — keep that ad set off until there's a reason to run it.\n→ Action: review its creative and audience before re-enabling.\nMonday morning decision: pause this first, before anything else — the 9am move.",
     },
     {
       title: "Quiet Winner",
       summary: "Retargeting is your best earner — scale it second",
       content:
-        "Retargeting spent $1,392 and drove 28 of 40 ad conversions — a $50 CPA, your cheapest by a mile.\n→ Action: raise retargeting budget ~50% and widen the window to 30 days.\n→ Could unlock: a few extra conversions next week at a similar CPA — worth testing; no guarantee it holds at scale, but the signal is there.\nDec 25 was the strongest day: 264 sessions and 15 ad conversions on $890 spend. Note: Dec 25 is Christmas — holiday traffic may be inflating these numbers; compare against Dec 18 (also a Wednesday) for a cleaner baseline.\n→ Action: if Dec 18 confirms the pattern, duplicate that day's creative into a new ad set.\n→ Could unlock: another spike on the next promo day.\nMonday morning decision: then scale this — the 11am move, once the bleed stops.",
+        "Retargeting spent $1,398 and drove 28 of 40 ad conversions — a $50 CPA, your cheapest by a mile.\n→ Action: raise retargeting budget ~50% and widen the window to 30 days.\n→ Could unlock: a few extra conversions next week at a similar CPA — worth testing; no guarantee it holds at scale, but the signal is there.\nDec 25 was the strongest day: 264 sessions and 15 ad conversions on $890 spend. Note: Dec 25 is Christmas — holiday traffic may be inflating these numbers; compare against Dec 18 (also a Wednesday) for a cleaner baseline.\n→ Action: if Dec 18 confirms the pattern, duplicate that day's creative into a new ad set.\n→ Could unlock: another spike on the next promo day.\nMonday morning decision: then scale this — the 11am move, once the bleed stops.",
     },
     {
       title: "Website Analytics",

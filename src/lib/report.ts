@@ -181,6 +181,34 @@ export async function getPublicReportData(
     }
   }
 
+  // Per-campaign totals (Meta Ads) — feeds the Monday Signal breakdown.
+  const campaignMap = new Map<string, { spend: number; conversions: number }>();
+  if (intIds.length > 0) {
+    let campQuery = supabase
+      .from("campaign_metrics_daily")
+      .select("campaign_name, date, metrics")
+      .in("integration_id", intIds);
+    if (days > 0) {
+      const since = new Date(Date.now() - (days - 1) * 24 * 60 * 60 * 1000)
+        .toISOString()
+        .slice(0, 10);
+      campQuery = campQuery.gte("date", since);
+    }
+    const { data: campRows } = await campQuery;
+    for (const r of campRows ?? []) {
+      const name = String(r.campaign_name ?? "").trim() || "Campaign";
+      const m = (r.metrics ?? {}) as Record<string, number>;
+      const cur = campaignMap.get(name) ?? { spend: 0, conversions: 0 };
+      cur.spend += Number(m.spend) || 0;
+      cur.conversions += Number(m.conversions) || 0;
+      campaignMap.set(name, cur);
+    }
+  }
+  const campaigns = Array.from(campaignMap.entries())
+    .filter(([, v]) => v.spend > 0 || v.conversions > 0)
+    .map(([name, v]) => ({ name, ...v }))
+    .sort((a, b) => b.spend - a.spend);
+
   // Only expose platforms that actually have non-zero data.
   const platforms = Array.from(platformTotals.entries())
     .filter(([, totals]) => Array.from(totals.values()).some((v) => v !== 0))
@@ -369,6 +397,7 @@ export async function getPublicReportData(
     topPages,
     ...(hasAds ? { ads: adsTotals, adsOverTime } : {}),
     ...(platforms.length > 0 ? { platforms } : {}),
+    ...(campaigns.length > 0 ? { campaigns } : {}),
     lastUpdated: new Date().toISOString(),
     templateId: effectiveTemplateId ?? null,
     // list of report variants for the template switcher (only when >1)
