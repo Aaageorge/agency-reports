@@ -8,6 +8,7 @@ export const DEMO_REPORT: PublicReportData & {
 } = {
   client: {
     agency_id: undefined,
+    agency_name: "Sample Agency",
     name: "Northside Media",
     slug: "demo-live",
     logo_url: null,

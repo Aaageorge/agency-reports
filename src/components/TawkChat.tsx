@@ -11,7 +11,7 @@ declare global {
 }
 
 // Routes where the chat widget should not appear.
-const EXCLUDED_PREFIXES = ["/login", "/signup", "/billing"];
+const EXCLUDED_PREFIXES = ["/login", "/signup", "/billing", "/client", "/demo"];
 
 export function TawkChat() {
   const pathname = usePathname();

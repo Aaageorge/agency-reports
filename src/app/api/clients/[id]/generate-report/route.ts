@@ -162,6 +162,7 @@ Write a UNIQUE insight for ONE report section only: "${section.title}" (section 
 - Use the ACTUAL numbers from the data. No hedging — these phrases are banned: "it appears that", "may indicate", "suggests a potential".
 - If data is missing/zero for this section: ONE line on what to fix, then MOVE ON. Never write more than 2 lines about missing data.${hasData ? "" : "\n- No metrics data is available yet — write one line on what tracking to set up first, then the Monday morning decision line."}
 - BANNED WORDS: leverage, holistic, subsequent, framework, underscoring, robust, strategic takeaway, data-driven growth, proactive optimization cycle, meaningful performance monitoring.
+- Never mention AI, automation, or that this content was generated — write as a human analyst.
 - Tone: short. direct. slightly blunt. Like you're texting a friend who owns an agency and you have 30 seconds.
 - Write in ${REPORT_LANGUAGE} (correct UTF-8).
 - ZERO SPECULATION: every number must come from the data above. Do NOT guess causes (no promotions, weekends, algorithm changes). Do NOT cite industry benchmarks or "typical" figures. If the data cannot answer something, say "the data does not show this" and move on.

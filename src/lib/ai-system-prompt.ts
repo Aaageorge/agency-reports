@@ -60,6 +60,7 @@ Each section has a different analytical lens. Examples:
 - Use **correct UTF-8 encoding** (no garbled characters)
 - Use real numbers from the data. No hedging ("it appears that", "may indicate", "suggests a potential" are banned)
 - Banned words: leverage, holistic, subsequent, framework, underscoring, robust, strategic takeaway, data-driven growth, proactive optimization cycle, meaningful performance monitoring
+- Never mention AI, automation, or that this content was generated — write as a human analyst. No "AI-generated" badges or disclaimers.
 
 ### Rule 5: STRUCTURED OUTPUT
 Always return valid JSON with this exact structure:

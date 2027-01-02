@@ -2,8 +2,8 @@
 
 import html2canvas from "html2canvas";
 import { jsPDF } from "jspdf";
-import { TEMPLATES } from "@/lib/templates";
 import type { PublicReportData } from "@/lib/types";
+import { fileSlug } from "@/lib/monday-signal";
 
 const EXPORT_ELEMENT_ID = "report-export";
 
@@ -85,24 +85,18 @@ export async function generateReportPDF(data: PublicReportData): Promise<void> {
       }
     }
 
-    // Footer page numbers
+    // Footer: plain page numbers only — no branding watermark.
     const pageCount = pdf.getNumberOfPages();
     for (let i = 1; i <= pageCount; i++) {
       pdf.setPage(i);
       pdf.setFontSize(8);
       pdf.setTextColor(150, 150, 150);
-      pdf.text(
-        `Agency Report co • Page ${i} of ${pageCount}`,
-        PAGE_W / 2,
-        PAGE_H - 6,
-        { align: "center" }
-      );
+      pdf.text(`Page ${i} of ${pageCount}`, PAGE_W / 2, PAGE_H - 6, {
+        align: "center",
+      });
     }
 
-    const templateName =
-      TEMPLATES.find((t) => t.id === data.templateId)?.name ?? "Report";
-    const safeName = `${data.client.name}-${templateName}`.replace(/[^a-z0-9-_]+/gi, "-");
-    pdf.save(`${safeName}.pdf`);
+    pdf.save(`${fileSlug(data.client.name)}-Deep-Dive.pdf`);
   } finally {
     noPrintEls.forEach((el) => (el.style.display = ""));
   }

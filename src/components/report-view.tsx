@@ -168,6 +168,7 @@ export function ReportView({
   const [downloading, setDownloading] = useState(false);
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
   const [fullRange, setFullRange] = useState(false);
+  const [logoFailed, setLogoFailed] = useState(false);
   const primary = report?.client.primary_color || "#1e40af";
 
   useEffect(() => {
@@ -246,9 +247,14 @@ export function ReportView({
       <header data-pdf-block className="border-b bg-card">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-5">
           <div className="flex items-center gap-3">
-            {report.client.logo_url ? (
+            {report.client.logo_url && !logoFailed ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={report.client.logo_url} alt={report.client.name} className="h-10 w-auto max-w-[160px] object-contain" />
+              <img
+                src={report.client.logo_url}
+                alt={report.client.name}
+                className="h-10 w-auto max-w-[160px] object-contain"
+                onError={() => setLogoFailed(true)}
+              />
             ) : (
               <div className="flex h-10 w-10 items-center justify-center rounded-lg font-bold text-white" style={{ backgroundColor: primary }}>
                 {report.client.name.slice(0, 1)}
@@ -300,6 +306,23 @@ export function ReportView({
                         setExportMenuOpen(false);
                         setDownloading(true);
                         try {
+                          const { generateMondaySignalPDF } = await import("@/lib/monday-signal-pdf");
+                          await generateMondaySignalPDF(report);
+                        } catch {
+                          // keep silent — user can retry
+                        } finally {
+                          setDownloading(false);
+                        }
+                      }}
+                    >
+                      Monday Signal (PDF)
+                    </button>
+                    <button
+                      className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs hover:bg-accent"
+                      onClick={async () => {
+                        setExportMenuOpen(false);
+                        setDownloading(true);
+                        try {
                           const { generateReportPDF } = await import("@/lib/generate-pdf");
                           await generateReportPDF(report);
                         } catch {
@@ -309,7 +332,7 @@ export function ReportView({
                         }
                       }}
                     >
-                      PDF report
+                      Deep-dive report (PDF)
                     </button>
                     {exportOffice ? (
                       <>

@@ -2,6 +2,7 @@
 
 import PptxGenJS from "pptxgenjs";
 import type { PublicReportData } from "@/lib/types";
+import { fileSlug } from "@/lib/monday-signal";
 
 function fmt(n: number, digits = 0): string {
   return n.toLocaleString(undefined, { maximumFractionDigits: digits });
@@ -106,7 +107,7 @@ export async function generateReportPPTX(report: PublicReportData): Promise<void
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = `${report.client.slug || "report"}-report.pptx`;
+  a.download = `${fileSlug(report.client.name)}-Deep-Dive.pptx`;
   a.click();
   URL.revokeObjectURL(url);
 }

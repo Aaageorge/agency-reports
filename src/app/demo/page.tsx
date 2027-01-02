@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ReportView } from "@/components/report-view";
+import { MondaySignalCard } from "@/components/monday-signal";
 import { DEMO_REPORT } from "@/lib/demo-data";
+import { buildMondaySignal } from "@/lib/monday-signal";
 import { Button } from "@/components/ui/button";
 
 export const metadata: Metadata = {
@@ -26,6 +28,11 @@ export default function DemoPage() {
           </Button>
         </div>
       </div>
+
+      {/* Monday Signal — the one-page default output */}
+      <section className="border-b bg-muted/20 px-4 py-10">
+        <MondaySignalCard signal={buildMondaySignal(DEMO_REPORT)} />
+      </section>
 
       <ReportView
         initialData={DEMO_REPORT}

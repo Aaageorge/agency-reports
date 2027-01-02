@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { PublicReportData } from "@/lib/types";
 import { TEMPLATES } from "@/lib/templates";
+import { createServiceClient } from "@/lib/supabase/service";
 
 interface MetricRow {
   date: string;
@@ -28,6 +29,23 @@ export async function getPublicReportData(
     .maybeSingle();
 
   if (!client || !client.is_published) return null;
+
+  // Agency name for the "prepared by" line — profiles aren't publicly
+  // readable, so use the service client (this lib is server-only).
+  let agencyName: string | null = null;
+  if (client.agency_id) {
+    try {
+      const service = createServiceClient();
+      const { data: prof } = await service
+        .from("profiles")
+        .select("agency_name")
+        .eq("id", client.agency_id)
+        .maybeSingle();
+      agencyName = (prof?.agency_name as string | null) ?? null;
+    } catch {
+      agencyName = null;
+    }
+  }
 
   // Resolve which template this request targets:
   // index 0 = primary report (template_sections), index N>=1 = templates_applied[N-1]
@@ -331,6 +349,7 @@ export async function getPublicReportData(
   return {
     client: {
       agency_id: client.agency_id,
+      agency_name: agencyName,
       name: client.name,
       slug: client.slug,
       logo_url: client.logo_url,
