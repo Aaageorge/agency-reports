@@ -27,8 +27,8 @@ const features = [
   },
   {
     icon: FileText,
-    title: "PDF & dashboard export",
-    description: "Download a polished PDF or share a live dashboard link that stays up to date.",
+    title: "PDF & link export",
+    description: "Download the one-page Monday Signal PDF or share a live link that stays up to date.",
   },
   {
     icon: ShieldCheck,
@@ -62,20 +62,20 @@ export default function LandingPage() {
       <main className="flex-1">
         <section className="mx-auto max-w-6xl px-4 py-24 text-center">
           <h1 className="text-4xl font-bold tracking-tight sm:text-6xl">
-            Your clients deserve better reports.{" "}
-            <span className="text-primary">You deserve your Friday back.</span>
+            Stop sending 11-page reports.{" "}
+            <span className="text-primary">Send a Monday Signal.</span>
           </h1>
           <p className="mx-auto mt-6 max-w-2xl text-lg text-muted-foreground">
-            Auto-sync Meta Ads, Facebook &amp; Instagram into professional
-            white-label reports. Built by marketers with 20+ years of combined
-            expertise. US-based. Trusted globally.
+            One result. One decision. One date. Auto-sync Meta Ads, Facebook &amp;
+            Instagram into a single page your clients actually read. Built by
+            marketers with 20+ years of combined expertise. US-based.
           </p>
           <div className="mt-10 flex flex-col items-center justify-center gap-4 sm:flex-row">
             <Button size="lg" asChild>
               <Link href="/signup">Start free — no credit card required</Link>
             </Button>
             <Button size="lg" variant="outline" asChild>
-              <Link href="/demo">See a live report →</Link>
+              <Link href="/demo">See the Monday Signal →</Link>
             </Button>
           </div>
           <p className="mt-6 text-sm font-medium text-muted-foreground">
@@ -191,7 +191,7 @@ export default function LandingPage() {
               {
                 title: "Deliver to Clients",
                 description:
-                  "Export PDF or share a live dashboard link. Auto-sync daily — reports stay fresh automatically.",
+                  "Export the Monday Signal PDF or share a live link. Auto-sync daily — the signal stays fresh automatically.",
               },
             ].map((step, i) => (
               <div key={step.title} className="text-center">
@@ -394,7 +394,7 @@ export default function LandingPage() {
               Stop losing Fridays to Excel.
             </h2>
             <p className="mb-8 text-lg text-blue-100">
-              Join agencies that deliver professional reports in minutes, not hours.
+              Join agencies that deliver Monday Signals in minutes, not hours.
             </p>
             <div className="flex flex-col justify-center gap-4 sm:flex-row">
               <Button size="lg" variant="secondary" asChild>

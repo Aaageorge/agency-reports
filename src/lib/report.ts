@@ -19,7 +19,8 @@ export async function getPublicReportData(
   supabase: SupabaseClient,
   slug: string,
   templateIndex = 0,
-  days = 0
+  days = 0,
+  includeDraft = false
 ): Promise<PublicReportData | null> {
   const { data: client } = await supabase
     .from("clients")
@@ -28,7 +29,7 @@ export async function getPublicReportData(
     .is("deleted_at", null)
     .maybeSingle();
 
-  if (!client || !client.is_published) return null;
+  if (!client || (!client.is_published && !includeDraft)) return null;
 
   // Agency name for the "prepared by" line — profiles aren't publicly
   // readable, so use the service client (this lib is server-only).
