@@ -241,18 +241,20 @@ export async function getPublicReportData(
   const metrics = [...((rows ?? []) as MetricRow[])];
   const existingDates = new Set(metrics.map((r) => String(r.date).slice(0, 10)));
   intByDate.forEach((v, date) => {
-    // Skip days where every integration metric is zero — otherwise the
-    // merged series (and the header date range) spans the whole sync
-    // window instead of the period that actually has data.
-    if (!v.any || existingDates.has(date)) {
+    // Only merge days that actually have integration data and aren't
+    // already covered by metrics_daily — zero-filled sync days must not
+    // stretch the report date range, and real ad days must not be lost.
+    // spend/conversions start at 0: the merge loop below adds the
+    // integration values exactly once.
+    if (v.any && !existingDates.has(date)) {
       metrics.push({
         date,
         sessions: 0,
         users: 0,
         pageviews: 0,
-        conversions: v.conversions,
+        conversions: 0,
         revenue: 0,
-        spend: v.spend,
+        spend: 0,
       });
     }
   });

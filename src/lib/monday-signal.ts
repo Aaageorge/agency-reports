@@ -63,9 +63,16 @@ function weekLabel(range?: { from: string; to: string } | null): string | null {
 // before any campaign logic so a dataless report emits ONE tracking
 // decision instead of one per section.
 function isEmpty(report: PublicReportData, spend: number): boolean {
+  // totals.conversions can lag platform totals depending on the merge —
+  // count BOTH so a report with real ad conversions never looks empty.
+  const platformConv = (report.platforms ?? []).reduce(
+    (s, p) => s + (Number(p.totals.conversions) || 0),
+    0
+  );
   return (
     report.totals.sessions === 0 &&
     report.totals.conversions === 0 &&
+    platformConv === 0 &&
     spend < 1
   );
 }
@@ -143,31 +150,47 @@ export function buildMondaySignal(report: PublicReportData): MondaySignal {
         ? `${top.label}: ${fmtMoney(topSpend)} spend, ${topConv} conversions.`
         : `${t.sessions.toLocaleString()} sessions, ${t.conversions} conversions (${t.conversionRate.toFixed(2)}% conversion rate).`;
 
-  // Campaign breakdown: cheapest CPA vs most expensive CPA (the bleeder).
-  // Two campaigns → show both; more → best + worst only.
+  // Campaign breakdown: cheapest CPA vs the bleeder. Campaigns with
+  // spend but ZERO conversions are the biggest bleeders — they must NOT
+  // be filtered out (a missing CPA is the story, not a reason to hide).
   const campaigns = (report.campaigns ?? [])
     .map((c) => ({
       name: c.name,
       spend: Number(c.spend) || 0,
       conv: Number(c.conversions) || 0,
-      cpa: Number(c.conversions) > 0 ? (Number(c.spend) || 0) / Number(c.conversions) : Infinity,
+      cpa:
+        Number(c.conversions) > 0
+          ? (Number(c.spend) || 0) / Number(c.conversions)
+          : null,
     }))
-    .filter((c) => c.spend > 0 && Number.isFinite(c.cpa));
-  const bestCamp = [...campaigns].sort((a, b) => a.cpa - b.cpa)[0];
-  const bleeder =
-    campaigns.length > 1
-      ? [...campaigns].sort((a, b) => b.cpa - a.cpa)[0]
+    .filter((c) => c.spend > 0);
+  const converters = campaigns.filter((c) => c.cpa !== null);
+  const bestCamp = [...converters].sort(
+    (a, b) => (a.cpa ?? 0) - (b.cpa ?? 0)
+  )[0];
+  // Bleeder priority: a zero-conversion campaign with the most spend,
+  // else the highest-CPA converter (only when there's a real contrast).
+  const zeroConvBleeder = [...campaigns]
+    .filter((c) => c.conv === 0)
+    .sort((a, b) => b.spend - a.spend)[0];
+  const cpaBleeder =
+    converters.length > 1
+      ? [...converters].sort((a, b) => (b.cpa ?? 0) - (a.cpa ?? 0))[0]
       : undefined;
+  const bleeder = zeroConvBleeder ?? cpaBleeder;
+
+  const campLine = (c: (typeof campaigns)[number]): string =>
+    c.conv > 0 && c.cpa !== null
+      ? `${c.name}: ${fmtMoney(c.cpa)} CPA (${c.conv} conversions).`
+      : `${c.name}: ${fmtMoney(c.spend)} spend, 0 conversions.`;
 
   const resultContext: string[] = [];
   if (bestCamp && bleeder && bestCamp !== bleeder) {
-    resultContext.push(
-      `${bestCamp.name}: ${fmtMoney(bestCamp.cpa)} CPA (${bestCamp.conv} conversions). ${bleeder.name}: ${fmtMoney(bleeder.cpa)} CPA (${bleeder.conv} conversions).`
-    );
+    resultContext.push(`${campLine(bestCamp)} ${campLine(bleeder)}`);
   } else if (bestCamp) {
-    resultContext.push(
-      `${bestCamp.name}: ${fmtMoney(bestCamp.cpa)} CPA (${bestCamp.conv} conversions).`
-    );
+    resultContext.push(campLine(bestCamp));
+  } else if (bleeder) {
+    resultContext.push(campLine(bleeder));
   }
   const spendLine: string | null = null;
 
@@ -182,7 +205,11 @@ export function buildMondaySignal(report: PublicReportData): MondaySignal {
       bleeder.name &&
       decision.toLowerCase().includes(bleeder.name.toLowerCase());
     if (!mentionsBleeder) {
-      decision = `Pause ${bleeder.name} today and move its budget (${fmtMoney(bleeder.spend)} spend, ${fmtMoney(bleeder.cpa)} CPA) into ${bestCamp && bestCamp !== bleeder ? bestCamp.name : "the cheapest-converting campaign"} before the next spend cycle.`;
+      const bleederStat =
+        bleeder.conv === 0
+          ? `${fmtMoney(bleeder.spend)} spend, zero conversions`
+          : `${fmtMoney(bleeder.spend)} spend, ${fmtMoney(bleeder.cpa ?? 0)} CPA`;
+      decision = `Pause ${bleeder.name} today — it spent ${bleederStat}. Move that budget into ${bestCamp && bestCamp !== bleeder ? bestCamp.name : "the cheapest-converting campaign"} before the next spend cycle.`;
     }
   }
   if (!decision) {
