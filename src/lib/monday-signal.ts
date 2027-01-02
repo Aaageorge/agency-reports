@@ -223,7 +223,7 @@ export function buildMondaySignal(report: PublicReportData): MondaySignal {
     resultContext,
     spendLine,
     decisions,
-    nextWhat: `Confirm whether ${confirmTarget} holds`,
+    nextWhat: `Confirm whether ${confirmTarget} hold`,
     nextBy,
     contingency:
       "If it doesn't hold, revert the budget shift and re-check tracking before spending more.",

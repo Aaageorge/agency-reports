@@ -17,10 +17,10 @@ function ascii(text: string): string {
     .replace(/[←]/g, "<-")
     .replace(/[‘’‚‛`´]/g, "'")
     .replace(/[“”„‟]/g, '"')
-    .replace(/[‐‑‒–—―]/g, "-")
+    .replace(/[‐‑‒―]/g, "-")
     .replace(/…/g, "...")
     .replace(/[   ]/g, " ")
-    .replace(/[^\x20-\x7E\xA0-\xFF]/g, "");
+    .replace(/[^\x20-\x7E\xA0-\xFF–—]/g, "");
 }
 
 function wrap(doc: jsPDF, text: string, size: number): string[] {
@@ -61,6 +61,7 @@ function bodyLines(
 }
 
 function renderSignal(doc: jsPDF, s: MondaySignal): void {
+  doc.setCharSpace(0);
   let y = MARGIN;
 
   // Header
@@ -73,7 +74,7 @@ function renderSignal(doc: jsPDF, s: MondaySignal): void {
   doc.setFont("helvetica", "normal");
   doc.setFontSize(13);
   doc.setTextColor(100, 116, 139);
-  doc.text("- Monday Signal", MARGIN + nameW + 3, y + 4);
+  doc.text("— Monday Signal", MARGIN + nameW + 3, y + 4);
   y += 12;
 
   if (s.weekLabel) {
@@ -155,7 +156,7 @@ function renderSignal(doc: jsPDF, s: MondaySignal): void {
   const prepared = s.agencyName
     ? `prepared by ${ascii(s.agencyName)}`
     : "prepared by your agency";
-  doc.text(`- ${prepared}`, MARGIN, 285);
+  doc.text(`— ${prepared}`, MARGIN, 285);
 }
 
 /** One-page Monday Signal PDF — the default client-facing output. */
